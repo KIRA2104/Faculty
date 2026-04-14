@@ -90,4 +90,4 @@ Point your browser to `http://localhost:5173`.
 Never push `.env` files. Ensure you have properly run `npm audit` and that SSL/TLS certificates and encrypted database volumes are utilized when hosting on AWS or Azure. Database passwords in PostgreSQL must be properly hashed and salt encrypted.
 
 ---
-**License:** Enterprise / Restricted Use. Designed for the MIT-ADT framework.
+
