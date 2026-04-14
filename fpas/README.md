@@ -1,121 +1,93 @@
-# Faculty Performance Appraisal System (FPAS)
+# Faculty Performance Appraisal System (FPAS) 🎓
 
-An enterprise-grade, role-based web application for managing academic faculty performance audits, evaluations, and AI-driven appraisal reports. Designed for MIT-ADT University standard processes.
+An enterprise web application tailored for higher education institutions (specifically MIT-ADT University guidelines) to digitize, calculate, and audit faculty academic performance records.
 
-![Dashboard Preview](https://via.placeholder.com/1000x500.png?text=FPAS+Dashboard+Preview) <!-- Feel free to replace with an actual screenshot of the portal -->
+![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
+![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white)
+![Postgres](https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-3982CE?style=for-the-badge&logo=Prisma&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-Local_AI-black?style=for-the-badge)
 
-## 🌟 Key Features
-- **Hierarchical Role-Based Access:** Dedicated portals for Faculty (Submission), HoD (Department Audit), and Dean (School Finalization).
-- **KPI-Driven Evaluations:** 20+ precise parameters spread across 5 Academic Sections (Teaching, Research, Outreach, Institutional Service, Competencies).
-- **Local AI Report Generation:** Uses open-source local LLMs (via Ollama) to automatically generate written qualitative appraisal summaries entirely for free, bypassing API quotas.
-- **Dynamic Ledger & Intelligence Hub:** Visual performance compasses, analytics, and printable PDF audit logs.
-- **Evidence Management System:** Secure handling of PDF/Image proofs against claimed KPIs.
+## 🌟 Capabilities Overview
+FPAS enforces a strict data pipeline to ensure complete academic integrity across a university. 
+- **Hierarchical Workflow Constraints:** A linear approval pipeline starting from the **Faculty** (self-assessment), pushed to the **Head of Department (HoD)** for auditing/modification, and finally to the **Dean** for locking and final verification.
+- **Auto-Calculated KPIs:** 20+ precise parameters spread across 5 Academic Sections (Teaching, Research, Outreach, Institutional Service, Competencies).
+- **Zero-Cost Audit AI:** Uses a local instance of Ollama (`gemma3:1b`) to generate an intelligent, professional 800-word qualitative performance summary based on the raw metrics without incurring cloud API costs.
+- **Evidence Ledger:** Built-in PDF conversion and radar-chart visualization of faculty performance output vs institutional directives.
+
+> 📘 **Want to know how the code works under the hood?**
+> Read the [EXPLAIN.md](./EXPLAIN.md) file for a complete architectural breakdown, database map, and routing structure.
 
 ---
 
-## 🛠 Tech Stack
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Lucide React (Icons)
-- **Backend:** Node.js, Express, TypeScript, JSON Web Tokens (JWT)
-- **Database:** PostgreSQL mapped internally using Prisma ORM
-- **AI Infrastructure:** Local instance of Ollama (`gemma3:1b`)
+## 🚀 Development Setup Instructions
 
----
+Follow these instructions to clone, set up, and run the FPAS platform locally.
 
-## 🚀 Getting Started
+### Prerequisites (What you need installed)
+- [Node.js](https://nodejs.org/en/) (v18+)
+- [PostgreSQL](https://www.postgresql.org/download/) (Ensure PG is mapped to port 5432)
+- [Ollama](https://ollama.com/) (Required for AI generation feature)
 
-Follow these instructions to clone, set up, and run the FPAS platform locally for development.
-
-### Prerequisites
-Ensure you have the following installed on your machine:
-- [Node.js](https://nodejs.org/en/) (v18 or higher)
-- [PostgreSQL](https://www.postgresql.org/download/) (Ensure a local instance is running, or have a cloud database URL ready)
-- [Ollama](https://ollama.com/) (Required for the local AI Generator)
-
-### 1. Clone the Repository
+### 1. Database & Environment Configuration
 ```bash
 git clone https://github.com/KIRA2104/Faculty.git
-cd Faculty
-```
-
-### 2. Set Up the Backend
-Navigate to the backend directory, install dependencies, and configure your environment.
-
-```bash
-cd backend
+cd Faculty/backend
 npm install
 ```
 
-**Environment Configuration**
-Create a `.env` file in the `backend/` directory and structure it like below:
-
+Create a `.env` file in the `backend/` directory:
 ```env
-# Server details
 PORT=3000
-JWT_SECRET="generate-a-strong-random-key-here"
-
-# Application URL Configurations
+JWT_SECRET="super-secret-key-change-me"
 FRONTEND_URL="http://localhost:5173"
-
-# Prisma PostgreSQL Connection
-# Change 'username', 'password', 'localhost:5432', and 'fpas_db' to match your PG setup.
 DATABASE_URL="postgresql://username:password@localhost:5432/fpas_db?schema=public"
 
-# AI Generator (Ollama)
+# AI Generator settings
 OLLAMA_API_URL="http://127.0.0.1:11434/api/generate"
-# You can change the model if you prefer (e.g., llama3)
 OLLAMA_MODEL="gemma3:1b"
 ```
+*(Replace `username`, `password`, and `fpas_db` with your Postgres shell credentials).*
 
-**Database Initialization & Seeding**
-Push the Prisma schema to your PostgreSQL database and seed it with the default organizational tree (Faculty, HoD, and Dean roles).
+### 2. Seeding the SQL Database
+FPAS ships with an automated seeding script that populates standard KPI definitions and dummy login accounts so you can test the 3-tier hierarchy instantly.
 
 ```bash
 npx prisma db push
 npx prisma db seed
 ```
-*(Check the `backend/prisma/seed-users.ts` file to see the default login credentials created for testing).*
 
-### 3. Set Up Local AI (Ollama)
-Before generating any AI logs through the backend, ensure the desired model is downloaded and actively running on your machine.
+### 3. Firing up the AI Matrix (Ollama)
+The server sends appraisal data to Ollama to write the Dean's final review. Pre-load the AI model:
 ```bash
-# Pull and initialize the NLP model
 ollama run gemma3:1b
 ```
-*(You can exit the prompt once it finishes downloading, Ollama runs automatically in the background).*
+*(It downloads ~1GB the first time. Once you see the prompt, you can shut it down; Ollama serves it in the background dynamically).*
 
-### 4. Set Up the Frontend
-Open a new terminal window/tab to set up the client facing app.
+### 4. Running the Portals
+The architecture relies on running the React frontend and Express backend concurrently.
 
-```bash
-cd frontend
-npm install
-```
-
----
-
-## 🏃 Running the Application
-The FPAS uses concurrent servers. You need to run both the frontend and backend simultaneously.
-
-**Terminal 1 (Backend):**
+**Terminal 1:**
 ```bash
 cd backend
 npm run dev
 ```
 
-**Terminal 2 (Frontend):**
+**Terminal 2:**
 ```bash
 cd frontend
+npm install
 npm run dev
 ```
 
-The application will now be running on `http://localhost:5173`. 
-
-Access the system using the user credentials generated during the `npx prisma db seed` step.
+Point your browser to `http://localhost:5173`. 
+*Login credentials (Dean, HoD, Faculty) are stored in plain text inside the `backend/prisma/seed-users.ts` file for easy demo-ing.*
 
 ---
 
-## 🔒 Security Assumptions
-As currently configured, this repository represents the codebase. **Zero configuration secrets or .env files are stored in git.** When deploying this application for production, assure all ENV variables are securely injected inside your cloud providers (Vercel/Render/AWS). 
+## 🔒 Security Posture
+Never push `.env` files. Ensure you have properly run `npm audit` and that SSL/TLS certificates and encrypted database volumes are utilized when hosting on AWS or Azure. Database passwords in PostgreSQL must be properly hashed and salt encrypted.
 
-## 📝 License
-This project was developed for the MIT-ADT University conceptual framework. See the LICENSE file for details.
+---
+**License:** Enterprise / Restricted Use. Designed for the MIT-ADT framework.
