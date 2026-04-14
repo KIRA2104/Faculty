@@ -1,0 +1,44 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import Login from './pages/Login';
+import FacultyDashboard from './pages/faculty/Dashboard';
+import FacultyHistory from './pages/faculty/History';
+import FacultyGuidelines from './pages/faculty/Guidelines';
+import ArchivePortal from './pages/faculty/ArchivePortal';
+import HodDashboard from './pages/hod/Dashboard';
+import HodReviewPortal from './pages/hod/ReviewPortal';
+import DeanDashboard from './pages/dean/Dashboard';
+import AuditTrail from './pages/dean/AuditTrail';
+import AdminDashboard from './pages/admin/Dashboard';
+
+const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return children;
+};
+
+function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<Login />} />
+          
+          <Route path="/faculty/dashboard" element={<ProtectedRoute><FacultyDashboard /></ProtectedRoute>} />
+          <Route path="/faculty/history" element={<ProtectedRoute><FacultyHistory /></ProtectedRoute>} />
+          <Route path="/faculty/guidelines" element={<ProtectedRoute><FacultyGuidelines /></ProtectedRoute>} />
+          <Route path="/faculty/archive/:id" element={<ProtectedRoute><ArchivePortal /></ProtectedRoute>} />
+          <Route path="/hod/dashboard" element={<ProtectedRoute><HodDashboard /></ProtectedRoute>} />
+          <Route path="/hod/review/:id" element={<ProtectedRoute><HodReviewPortal /></ProtectedRoute>} />
+          <Route path="/dean/dashboard" element={<ProtectedRoute><DeanDashboard /></ProtectedRoute>} />
+          <Route path="/dean/audit" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
+          <Route path="/dean/review/:id" element={<ProtectedRoute><HodReviewPortal /></ProtectedRoute>} />
+          <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+export default App;

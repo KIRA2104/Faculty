@@ -1,0 +1,359 @@
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { useAuth } from '@/context/AuthContext';
+import { KPI_DATA } from '../../data/kpiDefinitions';
+import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
+import { MetricTile } from '@/components/dashboard/MetricTile';
+import { KPIDossierProgress } from '@/components/dashboard/KPIDossierProgress';
+import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
+import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
+import {
+  BookOpen,
+  FlaskConical,
+  Users,
+  Award,
+  LayoutDashboard,
+  History,
+  FileText,
+  Save,
+  Send,
+  CalendarClock,
+  CheckCircle2,
+  AlertTriangle,
+  Flame
+} from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+
+const NAV_ITEMS = [
+  { label: 'Overview', href: '/faculty/dashboard', icon: LayoutDashboard },
+  { label: 'Past Cycles', href: '/faculty/history', icon: History },
+  { label: 'Guidelines', href: '/faculty/guidelines', icon: FileText },
+];
+
+export default function FacultyDashboard() {
+  const [appraisal, setAppraisal] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  useAuth();
+
+  const [scores, setScores] = useState<Record<string, number>>({});
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [remarks, setRemarks] = useState<Record<string, string>>({});
+
+  const [activeSection, setActiveSection] = useState(1);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+
+  // Modal State
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalState, setModalState] = useState<'confirm' | 'submitting' | 'success' | 'error'>('confirm');
+  const [modalError, setModalError] = useState('');
+
+  useEffect(() => {
+    const fetchAppraisal = async () => {
+      try {
+        const res = await axios.get('/api/faculty/appraisal');
+        setAppraisal(res.data.appraisal);
+        if (res.data.appraisal?.kpiScores) {
+          const lScores: Record<string, number> = {};
+          const lInputs: Record<string, string> = {};
+          const lRemarks: Record<string, string> = {};
+          res.data.appraisal.kpiScores.forEach((k: any) => {
+            lScores[k.kpiCode] = k.selfScore || 0;
+            lInputs[k.kpiCode] = k.dataInput?.value || '';
+            lRemarks[k.kpiCode] = k.remarks || '';
+          });
+          setScores(lScores);
+          setInputs(lInputs);
+          setRemarks(lRemarks);
+        }
+      } catch (err) {
+        console.error('Failed to fetch appraisal data', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAppraisal();
+  }, []);
+
+  const getSectionTotal = (section: number) => {
+    const sectionKpis = KPI_DATA.filter(k => k.section === section);
+    const sum = sectionKpis.reduce((acc, k) => acc + (scores[k.code] || 0), 0);
+    const max = [0, 125, 50, 50, 30][section];
+    return Math.min(sum, max);
+  };
+
+  const getGrandTotal = () => {
+    return getSectionTotal(1) + getSectionTotal(2) + getSectionTotal(3) + getSectionTotal(4);
+  };
+
+  const handleInputChange = (code: string, value: string, max: number) => {
+    setInputs(prev => ({ ...prev, [code]: value }));
+    let numVal = parseFloat(value);
+    if (isNaN(numVal)) numVal = 0;
+
+    let computedScore = 0;
+    const kpi = KPI_DATA.find(k => k.code === code);
+    if (!kpi) return;
+
+    // Scoring logic (simplified engine for UI feedback)
+    if (kpi.type === 'SLAB' && code === '1.1') {
+      if (numVal >= 100) computedScore = 15;
+      else if (numVal >= 90) computedScore = 13;
+      else if (numVal >= 80) computedScore = 11;
+      else if (numVal >= 70) computedScore = 8;
+      else computedScore = 5;
+    } else if (kpi.type === 'COUNT_MULTIPLY') {
+      let multiplier = 2;
+      if (code === '1.2') multiplier = 3;
+      if (code === '1.7') multiplier = 5;
+      if (kpi.section === 2) multiplier = 5;
+      computedScore = Math.min(numVal * multiplier, max);
+    } else {
+      computedScore = Math.min(numVal, max);
+    }
+
+    setScores(prev => ({ ...prev, [code]: computedScore }));
+  };
+
+  const saveKpiData = async (code: string) => {
+    try {
+      setSaveStatus('saving');
+      await axios.put(`/api/faculty/appraisal/kpi/${code}`, {
+        dataInput: { value: inputs[code] },
+        selfScore: scores[code],
+        remarks: remarks[code]
+      });
+      setSaveStatus('saved');
+      setTimeout(() => setSaveStatus('idle'), 2000);
+    } catch (e) {
+      console.error('Error saving KPI data');
+      setSaveStatus('idle');
+    }
+  };
+
+  const handleRequestSubmit = () => {
+    setModalState('confirm');
+    setModalOpen(true);
+  };
+
+  const handleFinalCommit = async () => {
+    try {
+      setModalState('submitting');
+      await axios.post('/api/faculty/appraisal/submit');
+      setAppraisal((prev: any) => ({ ...prev, status: 'SUBMITTED' }));
+      setModalState('success');
+    } catch (err: any) {
+      setModalState('error');
+      setModalError(err.response?.data?.error || 'Submission failed.');
+    }
+  };
+
+  if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing Registry...</div>;
+
+  const isDraft = appraisal?.status === 'DRAFT';
+  const sectionKpis = KPI_DATA.filter(k => k.section === activeSection);
+  const sectionTitle = [
+    '',
+    'I: Teaching Performance',
+    'II: Research & Innovation',
+    'III: Co-curricular & Outreach',
+    'IV: University Contributions'
+  ][activeSection];
+
+  return (
+    <DashboardLayout navItems={NAV_ITEMS}>
+      {/* HUD AREA */}
+      <div className="flex flex-col lg:flex-row gap-8 mb-10">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <MetricTile
+            label="Current Appraisal Total"
+            value={getGrandTotal()}
+            subValue="/ 300"
+            icon={Award}
+            trend="neutral"
+          />
+          {/* DEADLINE PULSE CARD */}
+          {(() => {
+            const deadline = appraisal?.cycle?.selfDeadline ? new Date(appraisal.cycle.selfDeadline) : null;
+            const start = appraisal?.cycle?.startDate ? new Date(appraisal.cycle.startDate) : null;
+            const now = new Date();
+            const daysLeft = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / 86400000) : null;
+            const totalDays = (deadline && start) ? Math.ceil((deadline.getTime() - start.getTime()) / 86400000) : null;
+            const elapsed = (daysLeft !== null && totalDays !== null) ? Math.max(0, Math.min(100, ((totalDays - daysLeft) / totalDays) * 100)) : 0;
+            const isSubmitted = ['SUBMITTED','HOD_REVIEW','DEAN_REVIEW','APPROVED','LOCKED'].includes(appraisal?.status);
+
+            const urgency = isSubmitted
+              ? { color: '#16a34a', bg: 'bg-emerald-50', border: 'border-emerald-200', label: 'Submitted', Icon: CheckCircle2 }
+              : daysLeft === null
+              ? { color: '#6b7280', bg: 'bg-gray-50', border: 'border-gray-200', label: 'No Cycle', Icon: CalendarClock }
+              : daysLeft <= 3
+              ? { color: '#dc2626', bg: 'bg-red-50', border: 'border-red-200', label: 'Critical', Icon: Flame }
+              : daysLeft <= 10
+              ? { color: '#d97706', bg: 'bg-amber-50', border: 'border-amber-200', label: 'Urgent', Icon: AlertTriangle }
+              : { color: '#1a2744', bg: 'bg-academic-paper', border: 'border-academic-border', label: 'On Track', Icon: CalendarClock };
+
+            const { color, bg, border, label, Icon } = urgency;
+            const radius = 38;
+            const circumference = 2 * Math.PI * radius;
+            const dash = circumference * (elapsed / 100);
+
+            return (
+              <div className={cn('relative overflow-hidden rounded-sm border p-6 flex flex-col justify-between', bg, border)} style={{ minHeight: 180 }}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Submission Deadline</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color }}>{label}</p>
+                  </div>
+                  <Icon size={18} style={{ color }} />
+                </div>
+
+                <div className="flex items-center gap-6 mt-4">
+                  {/* Ring clock */}
+                  <svg width="90" height="90" viewBox="0 0 90 90" className="shrink-0">
+                    <circle cx="45" cy="45" r={radius} fill="none" stroke="#e8e0d4" strokeWidth="6" />
+                    <circle
+                      cx="45" cy="45" r={radius} fill="none"
+                      stroke={color} strokeWidth="6"
+                      strokeDasharray={`${dash} ${circumference}`}
+                      strokeLinecap="round"
+                      transform="rotate(-90 45 45)"
+                      style={{ transition: 'stroke-dasharray 1s ease' }}
+                    />
+                    {isSubmitted ? (
+                      <text x="45" y="51" textAnchor="middle" fontSize="11" fontWeight="800" fill={color} fontFamily="serif">✓</text>
+                    ) : (
+                      <>
+                        <text x="45" y="47" textAnchor="middle" fontSize="16" fontWeight="800" fill={color} fontFamily="serif">{daysLeft ?? '—'}</text>
+                        <text x="45" y="60" textAnchor="middle" fontSize="8" fill="#6b7280" letterSpacing="0.05em">DAYS</text>
+                      </>
+                    )}
+                  </svg>
+
+                  <div className="flex flex-col gap-1">
+                    {isSubmitted ? (
+                      <p className="text-xs font-semibold text-emerald-700">Appraisal submitted.<br/>Awaiting HoD review.</p>
+                    ) : deadline ? (
+                      <>
+                        <p className="text-xs font-semibold text-academic-dark">Due {deadline.toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
+                        <p className="text-[10px] text-academic-slate">{Math.round(elapsed)}% of window elapsed</p>
+                        {daysLeft !== null && daysLeft <= 5 && <p className="text-[10px] font-bold" style={{ color }}>⚡ Submit before deadline!</p>}
+                      </>
+                    ) : (
+                      <p className="text-xs text-academic-slate italic">No active cycle found.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+        <div className="w-full lg:w-[400px]">
+          <KPIDossierProgress appraisal={appraisal} inputs={inputs} />
+        </div>
+      </div>
+
+      {/* SECTION NAV & TABLE */}
+      <div className="space-y-8">
+        <div className="flex flex-wrap gap-4 border-b border-academic-border pb-6">
+          {[
+            { id: 1, label: 'Section I: Teaching', icon: BookOpen },
+            { id: 2, label: 'Section II: Research', icon: FlaskConical },
+            { id: 3, label: 'Section III: Outreach', icon: Users },
+            { id: 4, label: 'Section IV: Service', icon: Award }
+          ].map(section => (
+            <button
+              key={section.id}
+              onClick={() => setActiveSection(section.id)}
+              className={cn(
+                "flex items-center gap-3 px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border",
+                activeSection === section.id
+                  ? "bg-academic-dark text-white border-academic-dark shadow-md"
+                  : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
+              )}
+            >
+              <section.icon size={14} />
+              {section.label}
+            </button>
+          ))}
+
+          <div className="ml-auto flex items-center gap-4">
+            {saveStatus === 'saving' && <span className="text-[10px] font-bold text-academic-gold uppercase animate-pulse">Syncing...</span>}
+            {saveStatus === 'saved' && <span className="text-[10px] font-bold text-emerald-600 uppercase">Registry Updated</span>}
+            {isDraft && (
+              <button
+                onClick={handleRequestSubmit}
+                className="bg-academic-gold hover:bg-academic-dark text-white px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-widest shadow-lg flex items-center gap-2 transition-all active:scale-95"
+              >
+                <Send size={14} /> Final Submission
+              </button>
+            )}
+          </div>
+        </div>
+
+        <AcademicLedger
+          title={sectionTitle}
+          data={sectionKpis}
+          keyExtractor={(k) => k.code}
+          columns={[
+            {
+              header: 'KPI Description',
+              accessor: (k) => (
+                <div className="max-w-md">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-[10px] bg-academic-paper px-1.5 py-0.5 border border-academic-border">{k.code}</span>
+                    <span className="font-serif font-bold text-base">{k.title}</span>
+                  </div>
+                  <p className="text-xs text-academic-slate leading-relaxed">{k.description}</p>
+                </div>
+              ),
+              className: "w-1/2"
+            },
+            {
+              header: 'Your Input',
+              accessor: (k) => (
+                <div className="px-4">
+                  <Input
+                    disabled={!isDraft}
+                    className="h-10 text-center font-bold border-academic-border focus:ring-academic-dark"
+                    value={inputs[k.code] || ''}
+                    onChange={(e) => handleInputChange(k.code, e.target.value, k.max)}
+                    onBlur={() => saveKpiData(k.code)}
+                  />
+                  <p className="text-[9px] text-center mt-2 text-academic-slate italic">{k.formulaDesc}</p>
+                </div>
+              ),
+              className: "w-[150px]"
+            },
+            {
+              header: 'Self Score',
+              accessor: (k) => (
+                <div className="text-center">
+                  <span className="text-2xl font-serif font-black text-academic-dark">{scores[k.code] || 0}</span>
+                  <span className="text-[9px] block font-bold text-academic-slate mt-1 italic">Max: {k.max}</span>
+                </div>
+              ),
+              className: "w-[100px]"
+            },
+            {
+              header: 'Supporting Evidence',
+              accessor: () => (
+                <button disabled={!isDraft} className="text-[10px] font-bold uppercase tracking-wider text-academic-gold hover:text-academic-dark flex items-center gap-1">
+                  📎 Upload Proof
+                </button>
+              ),
+              className: "w-[150px]"
+            }
+          ]}
+        />
+      </div>
+
+      <ConfirmationModal
+        isOpen={modalOpen}
+        state={modalState as any}
+        onClose={() => setModalOpen(false)}
+        onConfirm={handleFinalCommit}
+        errorMessage={modalError}
+      />
+    </DashboardLayout>
+  );
+}

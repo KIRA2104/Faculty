@@ -1,0 +1,355 @@
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+const kpiMasterData = [
+  // ── SECTION I: TEACHING, LEARNING & EVALUATION (Raw Max: 125) ──
+  {
+    kpiCode: "1.1", sectionNumber: 1, name: "Teaching Workload Completion", maxMarks: 15, formulaType: "SLAB",
+    formulaConfig: {
+      inputField: "completionPct",
+      slabs: [
+        { min: 100, max: 100, score: 15 },
+        { min: 90,  max: 99,  score: 13 },
+        { min: 80,  max: 89,  score: 11 },
+        { min: 70,  max: 79,  score: 8  },
+        { min: 0,   max: 69,  score: 5  }
+      ]
+    },
+    proofRequirements: ["Timetable report", "Attendance register", "Workload allocation letter"]
+  },
+  {
+    kpiCode: "1.2", sectionNumber: 1, name: "Innovative Teaching Methods", maxMarks: 15, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "methodsCount", multiplier: 3, cap: 15 },
+    proofRequirements: ["Lesson plans showing method", "Student work samples", "Peer observation report"]
+  },
+  {
+    kpiCode: "1.3", sectionNumber: 1, name: "Extra Teaching / Remedial Classes", maxMarks: 10, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "sessionsCount", multiplier: 2, cap: 10 },
+    proofRequirements: ["Remedial class attendance", "HoD approval", "Slow learner list"]
+  },
+  {
+    kpiCode: "1.4", sectionNumber: 1, name: "Examination Duties", maxMarks: 10, formulaType: "COMPOSITE_CAPPED",
+    formulaConfig: {
+      cap: 10,
+      components: [
+        { field: "papersSetting", weight: 3, max: 2 },
+        { field: "evalDuties",    weight: 2, max: 2 },
+        { field: "invigSlots",    weight: 1, max: 2 },
+        { field: "qbSubmitted",   weight: 2, max: 1 }
+      ]
+    },
+    proofRequirements: ["Exam duty memo", "Paper setting letter", "QB submission acknowledgement"]
+  },
+  {
+    kpiCode: "1.5", sectionNumber: 1, name: "Student Pass Percentage", maxMarks: 10, formulaType: "SLAB",
+    formulaConfig: {
+      inputField: "avgPassPct",
+      slabs: [
+        { min: 90, max: 100, score: 10 },
+        { min: 80, max: 89,  score: 8  },
+        { min: 70, max: 79,  score: 6  },
+        { min: 60, max: 69,  score: 4  },
+        { min: 50, max: 59,  score: 2  },
+        { min: 0,  max: 49,  score: 0  }
+      ]
+    },
+    proofRequirements: ["Result sheet from CoE", "Course-wise pass % signed by HoD"]
+  },
+  {
+    kpiCode: "1.6", sectionNumber: 1, name: "Student Feedback Score", maxMarks: 10, formulaType: "SLAB",
+    formulaConfig: {
+      inputField: "avgFeedback",
+      slabs: [
+        { min: 4.5, max: 5.0, score: 10 },
+        { min: 4.0, max: 4.49, score: 8 },
+        { min: 3.5, max: 3.99, score: 6 },
+        { min: 3.0, max: 3.49, score: 4 },
+        { min: 0,   max: 2.99, score: 2 }
+      ]
+    },
+    proofRequirements: ["ERP feedback report (semester-wise)", "HoD verification"]
+  },
+  {
+    kpiCode: "1.7", sectionNumber: 1, name: "Course Revision / New Courses", maxMarks: 10, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "coursesCount", multiplier: 5, cap: 10 },
+    proofRequirements: ["BoS minutes", "Academic Council resolution", "New/revised syllabus"]
+  },
+  {
+    kpiCode: "1.8", sectionNumber: 1, name: "Stakeholder Feedback Collection", maxMarks: 10, formulaType: "COMPOSITE",
+    formulaConfig: {
+      components: [
+        { field: "studentDone",   value: 5   },
+        { field: "alumniDone",    value: 2.5 },
+        { field: "industryDone",  value: 2.5 }
+      ]
+    },
+    proofRequirements: ["Min 4 filled forms per type", "Analysis report", "Action taken report"]
+  },
+  {
+    kpiCode: "1.9", sectionNumber: 1, name: "Course File & Lesson Plan Preparation", maxMarks: 25, formulaType: "SLAB",
+    formulaConfig: {
+      inputField: "completionPct",
+      slabs: [
+        { min: 100, max: 100, score: 25 },
+        { min: 90,  max: 99,  score: 22 },
+        { min: 80,  max: 89,  score: 18 },
+        { min: 70,  max: 79,  score: 14 },
+        { min: 60,  max: 69,  score: 10 },
+        { min: 0,   max: 59,  score: 5  }
+      ]
+    },
+    proofRequirements: ["Course file checklist signed by HoD", "Portal upload timestamp"]
+  },
+  {
+    kpiCode: "1.10", sectionNumber: 1, name: "Mentor-Mentee Meetings", maxMarks: 10, formulaType: "COMPOSITE",
+    formulaConfig: {
+      components: [
+        { field: "meetingsHeld",    value: 2.5 },
+        { field: "docsMainained",   value: 2.5 },
+        { field: "casesHandled",    value: 2.5 },
+        { field: "impactEvidence",  value: 2.5 }
+      ]
+    },
+    proofRequirements: ["Meeting register", "Mentee record file", "Referral letters", "Impact records"]
+  },
+
+  // ── SECTION II: RESEARCH, PUBLICATIONS & INNOVATION ──
+  {
+    kpiCode: "2.1", sectionNumber: 2, name: "Research Papers (Indexed Journals)", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      items: "papers",
+      weights: { "1st": 25, "2nd": 25, "3rd": 15, "4th": 15, "5th+": 10 }
+    },
+    proofRequirements: ["Paper first page", "Scopus/WoS proof", "DOI link", "UGC-CARE verification"]
+  },
+  {
+    kpiCode: "2.2", sectionNumber: 2, name: "Books / Book Chapters / Conference Papers", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      components: [
+        { field: "books",          weight: 25 },
+        { field: "bookChapters",   weight: 15 },
+        { field: "editedVolumes",  weight: 15 },
+        { field: "confPapers",     weight: 20 }
+      ]
+    },
+    proofRequirements: ["ISBN page", "Publisher letter", "Conference proceedings", "Chapter proof"]
+  },
+  {
+    kpiCode: "2.3", sectionNumber: 2, name: "Funded Research Projects", maxMarks: 50, formulaType: "MAX_CATEGORY",
+    formulaConfig: {
+      categories: [
+        { field: "externalSanctioned", score: 50 },
+        { field: "internalSanctioned", score: 25 },
+        { field: "externalApplied",    score: 20 },
+        { field: "internalApplied",    score: 10 }
+      ],
+      coPiMultiplier: 0.7
+    },
+    proofRequirements: ["Sanction letter", "Proposal acknowledgement", "Expenditure certificate"]
+  },
+  {
+    kpiCode: "2.4", sectionNumber: 2, name: "Consultancy / Corporate Training", maxMarks: 50, formulaType: "THRESHOLD",
+    formulaConfig: {
+      inputField: "revenueInr",
+      thresholds: [
+        { min: 25000, score: 50 },
+        { min: 1,     score: 25 },
+        { min: 0,     score: 0  }
+      ]
+    },
+    proofRequirements: ["Consultancy agreement", "Payment receipt", "CA-certified statement"]
+  },
+  {
+    kpiCode: "2.5", sectionNumber: 2, name: "Student Research Outcomes", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      items: "outcomes",
+      weights: {
+        "Student Patent Filed":           20,
+        "Student Paper Published":        15,
+        "Hackathon Win (State/National)": 20,
+        "Copyright Registered":           5,
+        "Seed Funding Received":          20
+      }
+    },
+    proofRequirements: ["Patent receipt", "Student paper", "Hackathon certificate", "Copyright cert", "Funding letter"]
+  },
+  {
+    kpiCode: "2.6", sectionNumber: 2, name: "Professional Development (FDP / MOOC / Certification)", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      items: "programmes",
+      weights: {
+        "MOOC (≥4 weeks)":        25,
+        "FDP (2 weeks)":          20,
+        "FDP (1 week)":           10,
+        "Global Certification":   20,
+        "Refresher/Orientation":  25
+      }
+    },
+    proofRequirements: ["MOOC certificate with dates", "FDP certificate", "Certification verification URL"]
+  },
+  {
+    kpiCode: "2.7", sectionNumber: 2, name: "Invited Talks / Expert Lectures / Reviewer", maxMarks: 50, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 5, cap: 50 },
+    proofRequirements: ["Invitation letter", "Event brochure", "Certificate", "Reviewer appointment email"]
+  },
+  {
+    kpiCode: "2.8", sectionNumber: 2, name: "Conferences / Workshops Organised", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      components: [
+        { field: "intlEvents",      weight: 25 },
+        { field: "nationalEvents",  weight: 20 },
+        { field: "univEvents",      weight: 10 }
+      ]
+    },
+    proofRequirements: ["Event proceedings", "Organising committee order", "Photos", "Participant list"]
+  },
+  {
+    kpiCode: "2.9", sectionNumber: 2, name: "E-Content / Digital Initiatives", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      components: [
+        { field: "swayamCourses",    weight: 25 },
+        { field: "automationTools",  weight: 20 },
+        { field: "lmsModules",       weight: 10 }
+      ]
+    },
+    proofRequirements: ["Course URL", "LMS screenshots", "YouTube analytics", "Deployment report"]
+  },
+  {
+    kpiCode: "2.10", sectionNumber: 2, name: "Patents / IPR", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      components: [
+        { field: "patentsGranted",    weight: 25 },
+        { field: "patentsPublished",  weight: 10 },
+        { field: "patentsFiled",      weight: 10 },
+        { field: "copyrights",        weight: 5  },
+        { field: "designReg",         weight: 10 }
+      ]
+    },
+    proofRequirements: ["Patent/copyright/design certificates from IPO"]
+  },
+  {
+    kpiCode: "2.11", sectionNumber: 2, name: "Industry MoUs & Collaborations", maxMarks: 50, formulaType: "WEIGHTED_SUM_CAPPED",
+    formulaConfig: {
+      cap: 50,
+      items: "mous",
+      perItemComponents: [
+        { field: "signed",          value: 15 },
+        { field: "activityDone",    value: 10 }
+      ]
+    },
+    proofRequirements: ["Signed MoU", "Activity report", "Exchange/internship records"]
+  },
+
+  // ── SECTION III: CO-CURRICULAR & DEVELOPMENT (Raw Max: 50) ──
+  {
+    kpiCode: "3.1", sectionNumber: 3, name: "Student Co-curricular Activities", maxMarks: 10, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 2, cap: 10 },
+    proofRequirements: ["Office order", "Event report with photos", "Student list"]
+  },
+  {
+    kpiCode: "3.2", sectionNumber: 3, name: "Extension & Social Outreach", maxMarks: 10, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 2, cap: 10 },
+    proofRequirements: ["Activity report with photos", "Community feedback", "Camp report"]
+  },
+  {
+    kpiCode: "3.3", sectionNumber: 3, name: "Sports & Cultural Events", maxMarks: 10, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 2, cap: 10 },
+    proofRequirements: ["Event certificate", "Photos", "Award certificate"]
+  },
+  {
+    kpiCode: "3.4", sectionNumber: 3, name: "Industry Interaction (Capacity Building)", maxMarks: 10, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 2, cap: 10 },
+    proofRequirements: ["Guest lecture report", "Visit report", "Internship letters", "VAC certificate"]
+  },
+  {
+    kpiCode: "3.5", sectionNumber: 3, name: "Academic / Administrative Responsibilities", maxMarks: 10, formulaType: "ROLE_BASED",
+    formulaConfig: {
+      roles: { "Head": 10, "Member": 7, "None": 0 }
+    },
+    proofRequirements: ["Office order", "Committee minutes", "Annual report"]
+  },
+
+  // ── SECTION IV: CONTRIBUTION TO UNIVERSITY & SOCIETY (Raw Max: 30) ──
+  {
+    kpiCode: "4.1", sectionNumber: 4, name: "Contribution to University", maxMarks: 8, formulaType: "COMPOSITE_CAPPED",
+    formulaConfig: {
+      cap: 8,
+      components: [
+        { field: "committeeCount", weight: 8 },
+        { field: "eventCount",     weight: 4 }
+      ]
+    },
+    proofRequirements: ["Appointment letter", "Meeting minutes"]
+  },
+  {
+    kpiCode: "4.2", sectionNumber: 4, name: "Contribution to Institute", maxMarks: 8, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 4, cap: 8 },
+    proofRequirements: ["Department report", "Coordination documentation"]
+  },
+  {
+    kpiCode: "4.3", sectionNumber: 4, name: "Contribution to Trust", maxMarks: 6, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "initiativesCount", multiplier: 3, cap: 6 },
+    proofRequirements: ["Trust communication", "Meeting minutes"]
+  },
+  {
+    kpiCode: "4.4", sectionNumber: 4, name: "Contribution to Society", maxMarks: 8, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 4, cap: 8 },
+    proofRequirements: ["Activity report with photos", "Beneficiary list"]
+  },
+
+  // ── SECTION V: PROFESSIONAL QUALITIES (Raw Max: 45) ──
+  { kpiCode: "5.1", sectionNumber: 5, name: "Flexibility", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.2", sectionNumber: 5, name: "Responsiveness", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.3", sectionNumber: 5, name: "Innovation", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.4", sectionNumber: 5, name: "Initiative & Risk-Taking", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.5", sectionNumber: 5, name: "Interpersonal Skills", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.6", sectionNumber: 5, name: "Collaboration", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.7", sectionNumber: 5, name: "Leadership", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.8", sectionNumber: 5, name: "Feedback Seeking", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
+  { kpiCode: "5.9", sectionNumber: 5, name: "Self-Improvement", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] }
+];
+
+const designationWeights = [
+  { designation: "Professor",           s1Max: 100, s2Max: 70, s3Max: 40, s4Max: 30, s5Max: 60 },
+  { designation: "AssociateProfessor",  s1Max: 110, s2Max: 60, s3Max: 45, s4Max: 30, s5Max: 55 },
+  { designation: "AssistantProfessor",  s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 }
+];
+
+async function main() {
+  console.log('Seeding database...');
+
+  for (const kpi of kpiMasterData) {
+    await prisma.kpiMaster.upsert({
+      where: { kpiCode: kpi.kpiCode },
+      update: kpi,
+      create: kpi,
+    });
+  }
+  
+  for (const weight of designationWeights) {
+    await prisma.designationWeight.upsert({
+      where: { designation: weight.designation },
+      update: weight,
+      create: weight,
+    });
+  }
+
+  console.log('Seeding complete.');
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
