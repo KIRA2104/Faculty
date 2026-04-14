@@ -81,12 +81,12 @@ export const ConfirmationModal = ({
               {title || (
                 state === 'confirm' ? 'Finalise Submission' :
                 state === 'submitting' ? 'Syncing with Registry...' :
-                state === 'success' ? 'Dossier Sealed' :
+                state === 'success' ? 'Appraisal Sealed' :
                 'Submission Blocked'
               )}
             </h3>
             <p className="text-sm text-academic-slate leading-relaxed px-4">
-              {state === 'success' ? (successMessage || 'Dossier Sealed') : 
+              {state === 'success' ? (successMessage || 'Appraisal Sealed') : 
                state === 'error' ? (errorMessage || 'An unexpected error occurred.') :
                (description || 'Your academic appraisal will be locked and forwarded.')}
             </p>

@@ -63,7 +63,7 @@ export default function ArchivePortal() {
               <ShieldCheck size={12} /> Registry Archive
             </div>
             <span className="text-academic-paper/40 text-[10px] font-bold uppercase tracking-widest">
-              Dossier ID: {appraisal?.id.slice(0, 8)}
+              Appraisal ID: {appraisal?.id.slice(0, 8)}
             </span>
           </div>
 

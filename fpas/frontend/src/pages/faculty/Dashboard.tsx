@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { MetricTile } from '@/components/dashboard/MetricTile';
-import { KPIDossierProgress } from '@/components/dashboard/KPIDossierProgress';
+import { KPIAppraisalProgress } from '@/components/dashboard/KPIAppraisalProgress';
 import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
 import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
 import {
@@ -248,7 +248,7 @@ export default function FacultyDashboard() {
           })()}
         </div>
         <div className="w-full lg:w-[400px]">
-          <KPIDossierProgress appraisal={appraisal} inputs={inputs} />
+          <KPIAppraisalProgress appraisal={appraisal} inputs={inputs} />
         </div>
       </div>
 

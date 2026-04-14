@@ -81,7 +81,7 @@ router.get('/appraisal/:id', async (req: any, res) => {
       }
     });
 
-    if (!appraisal) return res.status(404).json({ error: 'Dossier not found or unauthorized' });
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found or unauthorized' });
 
     res.json({ appraisal });
   } catch (error: any) {

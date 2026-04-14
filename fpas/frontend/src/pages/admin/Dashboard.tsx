@@ -210,7 +210,7 @@ export default function AdminDashboard() {
                 header: 'Audit Action',
                 accessor: (f: AppraisalRecord) => (
                   <button className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-academic-dark hover:text-academic-gold transition-colors">
-                    Dossier <ArrowRight size={12} />
+                    Appraisal <ArrowRight size={12} />
                   </button>
                 ),
                 className: "text-right"

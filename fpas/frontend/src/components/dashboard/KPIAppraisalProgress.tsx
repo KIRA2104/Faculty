@@ -3,13 +3,13 @@ import { cn } from '@/lib/utils';
 import { CheckCircle2, Circle, ListFilter } from 'lucide-react';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 
-interface KPIDossierProgressProps {
+interface KPIAppraisalProgressProps {
   appraisal: any;
   inputs: Record<string, string>;
   className?: string;
 }
 
-export const KPIDossierProgress = ({ appraisal, inputs, className }: KPIDossierProgressProps) => {
+export const KPIAppraisalProgress = ({ appraisal, inputs, className }: KPIAppraisalProgressProps) => {
   const facultyKpis = KPI_DATA.filter(k => k.section <= 4);
   const totalKpis = facultyKpis.length;
   const completedKpis = facultyKpis.filter(k => inputs[k.code] && inputs[k.code] !== '').length;

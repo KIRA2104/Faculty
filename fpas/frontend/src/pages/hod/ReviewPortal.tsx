@@ -71,7 +71,7 @@ export default function AuditorReviewPortal() {
         setLocalScores(scores);
         setLocalRemarks(remarks);
       } catch (err) {
-        console.error('Failed to fetch dossier', err);
+        console.error('Failed to fetch appraisal', err);
       } finally {
         setLoading(false);
       }
@@ -138,7 +138,7 @@ export default function AuditorReviewPortal() {
     }
   };
 
-  if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing Personnel Dossier...</div>;
+  if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing Personnel Record...</div>;
 
   const sectionKpis = KPI_DATA.filter(k => k.section === activeSection);
   const sectionTitle = [
@@ -437,7 +437,7 @@ export default function AuditorReviewPortal() {
                       {scoreObj?.selfScore || 0}
                     </div>
                     <button className="text-[9px] font-bold text-academic-gold bg-academic-paper border border-academic-border px-2 py-0.5 rounded-sm mt-1 uppercase opacity-0 group-hover:opacity-100 transition-all flex items-center mx-auto">
-                      <Eye size={8} className="mr-1" /> Dossier
+                      <Eye size={8} className="mr-1" /> Appraisal
                     </button>
                   </div>
                 );
@@ -553,11 +553,11 @@ export default function AuditorReviewPortal() {
         title={isDeanMode ? "Finalize Academic Audit?" : "Forward to Dean?"}
         description={isDeanMode
           ? "This action will permanently lock the registry for this candidate and generate the final AI performance report. You cannot undo this."
-          : "The current dossier and verified scores will be forwarded to the Dean for final validation and registry lock."
+          : "The current appraisal and verified scores will be forwarded to the Dean for final validation and registry lock."
         }
         successMessage={isDeanMode
           ? "Audit Finalized. Registry entry has been successfully locked."
-          : "Dossier Forwarded. Oversight has been transferred to the Dean."
+          : "Appraisal Forwarded. Oversight has been transferred to the Dean."
         }
         errorMessage={errorMessage}
         confirmText={isDeanMode ? "Apply Final Lock" : "Proceed to Forward"}

@@ -185,7 +185,7 @@ export default function DeanDashboard() {
                     onClick={() => navigate(`/dean/review/${appraisalId}`)}
                     className="text-[10px] font-bold uppercase tracking-widest text-academic-dark p-0 h-auto hover:text-academic-gold"
                   >
-                    View dossier
+                    View appraisal
                   </Button>
                   {isActionable && (
                     <Button

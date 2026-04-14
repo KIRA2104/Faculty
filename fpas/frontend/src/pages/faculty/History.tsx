@@ -61,7 +61,7 @@ export default function FacultyHistory() {
             <History size={32} />
           </div>
           <h3 className="font-serif text-xl font-bold text-academic-dark italic">No Historic Records Found</h3>
-          <p className="text-sm text-academic-slate mt-2">You are currently in your first appraisal cycle. Future dossiers will appear here once finalized.</p>
+          <p className="text-sm text-academic-slate mt-2">You are currently in your first appraisal cycle. Future appraisals will appear here once finalized.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -78,7 +78,7 @@ export default function FacultyHistory() {
                   </div>
                   {app.status === 'LOCKED' && <ShieldCheck size={16} className="text-emerald-400" />}
                 </div>
-                <h3 className="font-serif text-xl font-bold italic tracking-tight">Academic Performance Dossier</h3>
+                <h3 className="font-serif text-xl font-bold italic tracking-tight">Academic Performance Appraisal</h3>
                 <div className="absolute top-0 right-0 w-32 h-32 bg-academic-gold/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
               </div>
 
