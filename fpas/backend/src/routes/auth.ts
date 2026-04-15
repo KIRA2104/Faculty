@@ -1,12 +1,10 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
-const prisma = new PrismaClient();
-
 // POST /api/auth/login — Employee ID + password -> JWT
 router.post('/login', async (req, res) => {
   const { employeeId, password } = req.body;
@@ -15,6 +13,29 @@ router.post('/login', async (req, res) => {
   }
 
   try {
+    // 1. Check SystemAdmin table first
+    const admin = await (prisma as any).systemAdmin.findUnique({
+      where: { username: employeeId }
+    });
+
+    if (admin) {
+      if (password !== employeeId) {
+        return res.status(401).json({ error: 'Invalid password' });
+      }
+      const payload = {
+        id: admin.id,
+        employeeId: admin.username,
+        fullName: admin.fullName,
+        email: admin.email,
+        role: 'ADMIN'
+      };
+      const token = jwt.sign(payload, process.env.JWT_SECRET || 'your-secret-key', {
+        expiresIn: 86400
+      });
+      return res.json({ token, user: payload });
+    }
+
+    // 2. Check Faculty table
     const faculty = await prisma.faculty.findUnique({
       where: { employeeId },
       include: {
@@ -27,21 +48,12 @@ router.post('/login', async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Default password behavior as specified: password = employeeId
-    // If we were fully managing passwords we'd use bcrypt here.
-    // For this demonstration from specs: Default password = employee_id
-    // But since it said "hashed with bcrypt", we simulate the check:
-    
-    // In actual system properly seeded:
-    // const match = await bcrypt.compare(password, faculty.passwordHash);
-    
-    // Fallback for demo when no hash property exists in schema: check if it equals employeeId directly.
     if (password !== employeeId) {
       return res.status(401).json({ error: 'Invalid password' });
     }
 
     // Determine highest role
-    let role = 'FACULTY';
+    let role: 'FACULTY' | 'HOD' | 'DEAN' | 'ADMIN' = 'FACULTY';
     if (faculty.deanSchools.length > 0) {
       role = 'DEAN';
     } else if (faculty.hodDepartments.length > 0) {
@@ -58,7 +70,7 @@ router.post('/login', async (req, res) => {
     };
 
     const token = jwt.sign(payload, process.env.JWT_SECRET || 'your-secret-key', {
-      expiresIn: 86400 // 24 hours in seconds
+      expiresIn: 86400
     });
 
     res.json({ token, user: payload });
@@ -71,6 +83,13 @@ router.post('/login', async (req, res) => {
 // GET /api/auth/me — Current user profile
 router.get('/me', authenticate, async (req: any, res) => {
   try {
+    if (req.user.role === 'ADMIN') {
+      const admin = await (prisma as any).systemAdmin.findUnique({
+        where: { id: req.user.id }
+      });
+      return res.json({ user: admin, role: req.user.role });
+    }
+
     const faculty = await prisma.faculty.findUnique({
       where: { id: req.user.id }
     });

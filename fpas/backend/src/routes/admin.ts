@@ -1,128 +1,187 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
-import { authenticate } from '../middleware/auth';
+import prisma from '../lib/prisma';
+
+import { authenticate, requireRole } from '../middleware/auth';
 import multer from 'multer';
 import fs from 'fs';
+import { parse } from 'csv-parse/sync';
 
 const router = Router();
-const prisma = new PrismaClient();
+
 const upload = multer({ dest: 'uploads/csv/' });
 
-// Basic CSV parsing utility for admin processing
-function parseCSV(filePath: string): any[] {
-  const content = fs.readFileSync(filePath, 'utf-8');
-  const lines = content.split('\n').filter(l => l.trim() !== '');
-  if (lines.length < 2) return [];
-  
-  const headers = lines[0].split(',').map(h => h.trim());
-  const results = [];
-  
-  for (let i = 1; i < lines.length; i++) {
-    const values = lines[i].split(',').map(v => v.trim());
-    const obj: any = {};
-    headers.forEach((h, index) => {
-      obj[h] = values[index];
-    });
-    results.push(obj);
-  }
-  return results;
-}
+// Protect all admin routes
+router.use(authenticate, requireRole(['ADMIN']));
 
 // POST /api/admin/faculty/import-csv
 router.post('/faculty/import-csv', upload.single('file'), async (req: any, res) => {
   if (!req.file) return res.status(400).json({ error: 'CSV file required' });
   
   let recordsCount = 0;
+  let skippedCount = 0;
+  const errors: string[] = [];
   
   try {
-    const records = parseCSV(req.file.path);
+    const fileContent = fs.readFileSync(req.file.path, 'utf-8');
+    const records = parse(fileContent, {
+      columns: true,
+      skip_empty_lines: true,
+      trim: true
+    }) as any[];
     
-    // Process each faculty
+    // Process each faculty row
     for (const record of records) {
-      if (!record.employee_id) continue;
+      // Normalize keys to lowercase for easier mapping
+      const row: any = {};
+      Object.keys(record).forEach(key => {
+        row[key.toLowerCase().replace(/[\s_]/g, '')] = record[key];
+      });
+
+      const employeeId = row.employeeid || row.id || record.employee_id;
+      if (!employeeId) {
+        skippedCount++;
+        errors.push(`Row missing employee_id/id column`);
+        continue;
+      }
       
-      // Auto create school
-      let school = await prisma.school.findFirst({ where: { name: record.school_name }});
-      if (!school && record.school_name) {
-        school = await prisma.school.create({ data: { name: record.school_name } });
+      const email = row.email || record.email;
+      const fullName = row.fullname || row.name || record.full_name;
+      const schoolName = row.schoolname || row.school || record.school_name;
+      const deptName = row.departmentname || row.department || record.department_name;
+
+      if (!email || !fullName || !deptName) {
+        skippedCount++;
+        errors.push(`Faculty ${employeeId} missing required info (name, email, or department)`);
+        continue;
+      }
+      
+      // Auto create/fetch school
+      let schoolId = null;
+      if (schoolName) {
+        let school = await prisma.school.findFirst({ where: { name: { equals: schoolName, mode: 'insensitive' } } });
+        if (!school) {
+          school = await prisma.school.create({ data: { name: schoolName } });
+        }
+        schoolId = school.id;
       }
 
-      // Auto create department
-      let department = await prisma.department.findFirst({ where: { name: record.department_name }});
-      if (!department && record.department_name && school) {
+      // Auto create/fetch department
+      let department = await prisma.department.findFirst({ 
+        where: { 
+          name: { equals: deptName, mode: 'insensitive' },
+          schoolId: schoolId || undefined
+        } 
+      });
+      if (!department && schoolId) {
         department = await prisma.department.create({ 
-          data: { name: record.department_name, schoolId: school.id } 
+          data: { name: deptName, schoolId } 
         });
       }
 
-      if (!department) continue;
-      
-      // Parse dates
-      let dateOfJoining = new Date();
-      if (record.date_of_joining) {
-        dateOfJoining = new Date(record.date_of_joining);
+      if (!department) {
+        skippedCount++;
+        errors.push(`Faculty ${employeeId}: Could not resolve department/school`);
+        continue;
       }
       
-      // Upsert Faculty (Using employee_id as default primary login structure mapping)
-      const faculty = await prisma.faculty.upsert({
-        where: { employeeId: record.employee_id },
-        update: {
-          fullName: record.full_name,
-          email: record.email,
-          designation: record.designation === 'Associate Professor' ? 'AssociateProfessor' 
-                       : (record.designation === 'Assistant Professor' ? 'AssistantProfessor' : 'Professor'),
-          qualification: record.qualification || '',
-          departmentId: department.id
-        },
-        create: {
-          employeeId: record.employee_id,
-          fullName: record.full_name,
-          email: record.email,
-          designation: record.designation === 'Associate Professor' ? 'AssociateProfessor' 
-                       : (record.designation === 'Assistant Professor' ? 'AssistantProfessor' : 'Professor'),
-          qualification: record.qualification || '',
-          dateOfJoining,
-          departmentId: department.id
+      // Map Designation
+      let designation: any = 'AssistantProfessor';
+      const rawDesig = (row.designation || '').toLowerCase().replace(/\s/g, '');
+      if (rawDesig.includes('associate')) designation = 'AssociateProfessor';
+      else if (rawDesig.includes('prof')) {
+        if (!rawDesig.includes('asst') && !rawDesig.includes('assistant')) designation = 'Professor';
+      }
+
+      // Pack anything extra into metadata
+      const knownKeys = ['employeeid', 'id', 'fullname', 'name', 'email', 'designation', 'schoolname', 'school', 'departmentname', 'department', 'qualification', 'dateofjoining', 'joiningdate', 'phonenumber', 'phone', 'dateofbirth', 'dob', 'gender', 'specialization', 'experience', 'experienceyears', 'hodemployeeid', 'deanemployeeid'];
+      const metadata: any = {};
+      Object.keys(record).forEach(originalKey => {
+        const normalizedKey = originalKey.toLowerCase().replace(/[\s_]/g, '');
+        if (!knownKeys.includes(normalizedKey)) {
+          metadata[originalKey] = record[originalKey];
         }
+      });
+      
+      // Upsert Faculty 
+      await prisma.faculty.upsert({
+        where: { employeeId: String(employeeId) },
+        update: {
+          fullName,
+          email,
+          designation,
+          qualification: row.qualification || record.qualification || '',
+          phoneNumber: row.phonenumber || row.phone || record.phone || null,
+          dateOfBirth: (row.dateofbirth || row.dob) ? new Date(row.dateofbirth || row.dob) : null,
+          gender: row.gender || null,
+          specialization: row.specialization || null,
+          experienceYears: (row.experience || row.experienceyears) ? parseFloat(row.experience || row.experienceyears) : null,
+          departmentId: department.id,
+          metadata
+        } as any,
+        create: {
+          employeeId: String(employeeId),
+          fullName,
+          email,
+          designation,
+          qualification: row.qualification || record.qualification || '',
+          phoneNumber: row.phonenumber || row.phone || record.phone || null,
+          dateOfBirth: (row.dateofbirth || row.dob) ? new Date(row.dateofbirth || row.dob) : null,
+          gender: row.gender || null,
+          specialization: row.specialization || null,
+          experienceYears: (row.experience || row.experienceyears) ? parseFloat(row.experience || row.experienceyears) : null,
+          dateOfJoining: (row.dateofjoining || row.joiningdate) ? new Date(row.dateofjoining || row.joiningdate) : new Date(),
+          departmentId: department.id,
+          metadata
+        } as any
       });
       
       recordsCount++;
     }
     
-    // Re-sweep to process HoD and Dean Links
+    // Process HOD and Dean links after all faculty are in place
     for (const record of records) {
-      if (!record.employee_id) continue;
+      const row: any = {};
+      Object.keys(record).forEach(key => row[key.toLowerCase().replace(/[\s_]/g, '')] = record[key]);
       
-      const self = await prisma.faculty.findUnique({ where: { employeeId: record.employee_id }});
-      if (!self) continue;
+      const employeeId = row.employeeid || row.id || record.employee_id;
+      const hodId = row.hodemployeeid || record.hod_employee_id;
+      const deanId = row.deanemployeeid || record.dean_employee_id;
 
-      if (record.hod_employee_id) {
-         const hod = await prisma.faculty.findUnique({ where: { employeeId: record.hod_employee_id }});
-         if (hod) {
-            await prisma.department.updateMany({
-              where: { id: self.departmentId },
-              data: { hodFacultyId: hod.id }
-            });
-         }
+      if (hodId) {
+        const [faculty, hod] = await Promise.all([
+          prisma.faculty.findUnique({ where: { employeeId: String(employeeId) } }),
+          prisma.faculty.findUnique({ where: { employeeId: String(hodId) } })
+        ]);
+        if (faculty && hod) {
+          await prisma.department.update({
+            where: { id: faculty.departmentId },
+            data: { hodFacultyId: hod.id }
+          });
+        }
       }
 
-      if (record.dean_employee_id) {
-         const dean = await prisma.faculty.findUnique({ where: { employeeId: record.dean_employee_id }});
-         const d = await prisma.department.findUnique({ where: { id: self.departmentId }, include: { school: true }});
-         if (dean && d) {
-            await prisma.school.update({
-              where: { id: d.school.id },
-              data: { deanFacultyId: dean.id }
-            });
-         }
+      if (deanId) {
+        const faculty = await prisma.faculty.findUnique({ 
+          where: { employeeId: String(employeeId) },
+          include: { department: { include: { school: true } } }
+        });
+        const dean = await prisma.faculty.findUnique({ where: { employeeId: String(deanId) } });
+        if (faculty && dean && faculty.department.school) {
+          await prisma.school.update({
+            where: { id: faculty.department.school.id },
+            data: { deanFacultyId: dean.id }
+          });
+        }
       }
     }
     
-    // Clean up file
     fs.unlinkSync(req.file.path);
-    
-    res.json({ message: `Successfully imported ${recordsCount} faculty records.` });
+    res.json({ 
+      message: `Import completed: ${recordsCount} updated/added, ${skippedCount} skipped.`,
+      errors: errors.length > 0 ? errors : undefined
+    });
   } catch (error: any) {
+    console.error("Import CSV Error:", error);
     res.status(500).json({ error: error.message });
   }
 });

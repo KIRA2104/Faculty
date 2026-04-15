@@ -16,6 +16,12 @@ model Faculty {
   designation    Designation
   qualification  String
   dateOfJoining  DateTime
+  phoneNumber    String?
+  dateOfBirth    DateTime?
+  gender         String?
+  specialization String?
+  experienceYears Float?
+  metadata       Json?        @default("{}")
   isActive       Boolean      @default(true)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -129,6 +135,15 @@ model DesignationWeight {
   s3Max       Float
   s4Max       Float
   s5Max       Float
+}
+
+model SystemAdmin {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  fullName  String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 enum Designation {

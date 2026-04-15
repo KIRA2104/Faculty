@@ -1,12 +1,10 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
 import { authenticate } from '../middleware/auth';
 import multer from 'multer';
 import path from 'path';
 
 const router = Router();
-const prisma = new PrismaClient();
-
 // Configure local multer storage
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {

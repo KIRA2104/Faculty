@@ -1,11 +1,12 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
+
 import { authenticate, requireRole } from '../middleware/auth';
 import { recalculateAppraisalTotals } from '../services/scoringEngine';
 import { generateAiReport } from '../services/aiReportService';
 
 const router = Router();
-const prisma = new PrismaClient();
+
 
 router.use(authenticate, requireRole(['HOD']));
 
