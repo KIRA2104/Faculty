@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
@@ -7,6 +8,8 @@ import { MetricTile } from '@/components/dashboard/MetricTile';
 import { KPIAppraisalProgress } from '@/components/dashboard/KPIAppraisalProgress';
 import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
 import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
+import WorkloadGrid from '@/components/kpi-forms/WorkloadGrid';
+import InnovativeTeachingGrid from '@/components/kpi-forms/InnovativeTeachingGrid';
 import {
   BookOpen,
   FlaskConical,
@@ -34,6 +37,8 @@ const NAV_ITEMS = [
 export default function FacultyDashboard() {
   const [appraisal, setAppraisal] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
+  const navigate = useNavigate();
   useAuth();
 
   const [scores, setScores] = useState<Record<string, number>>({});
@@ -59,7 +64,8 @@ export default function FacultyDashboard() {
           const lRemarks: Record<string, string> = {};
           res.data.appraisal.kpiScores.forEach((k: any) => {
             lScores[k.kpiCode] = k.selfScore || 0;
-            lInputs[k.kpiCode] = k.dataInput?.value || '';
+            const di = typeof k.dataInput === 'string' ? JSON.parse(k.dataInput || '{}') : k.dataInput;
+            lInputs[k.kpiCode] = di?.value || (di?.rows ? `${di.rows.length} course(s)` : '');
             lRemarks[k.kpiCode] = k.remarks || '';
           });
           setScores(lScores);
@@ -148,6 +154,12 @@ export default function FacultyDashboard() {
     }
   };
 
+  const handleRowClick = (k: any) => {
+    if (k.code === '1.1' || k.code === '1.2') {
+      setExpandedKpi(k.code);
+    }
+  };
+
   if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing Registry...</div>;
 
   const isDraft = appraisal?.status === 'DRAFT';
@@ -163,188 +175,252 @@ export default function FacultyDashboard() {
   return (
     <DashboardLayout navItems={NAV_ITEMS}>
       {/* HUD AREA */}
-      <div className="flex flex-col lg:flex-row gap-8 mb-10">
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <MetricTile
-            label="Current Appraisal Total"
-            value={getGrandTotal()}
-            subValue="/ 300"
-            icon={Award}
-            trend="neutral"
-          />
-          {/* DEADLINE PULSE CARD */}
-          {(() => {
-            const deadline = appraisal?.cycle?.selfDeadline ? new Date(appraisal.cycle.selfDeadline) : null;
-            const start = appraisal?.cycle?.startDate ? new Date(appraisal.cycle.startDate) : null;
-            const now = new Date();
-            const daysLeft = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / 86400000) : null;
-            const totalDays = (deadline && start) ? Math.ceil((deadline.getTime() - start.getTime()) / 86400000) : null;
-            const elapsed = (daysLeft !== null && totalDays !== null) ? Math.max(0, Math.min(100, ((totalDays - daysLeft) / totalDays) * 100)) : 0;
-            const isSubmitted = ['SUBMITTED','HOD_REVIEW','DEAN_REVIEW','APPROVED','LOCKED'].includes(appraisal?.status);
+      {!expandedKpi && (
+        <div className="flex flex-col lg:flex-row gap-8 mb-10 animate-in fade-in slide-in-from-top-4 duration-500">
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <MetricTile
+              label="Current Appraisal Total"
+              value={getGrandTotal()}
+              subValue="/ 300"
+              icon={Award}
+              trend="neutral"
+            />
+            {/* DEADLINE PULSE CARD */}
+            {(() => {
+              const deadline = appraisal?.cycle?.selfDeadline ? new Date(appraisal.cycle.selfDeadline) : null;
+              const start = appraisal?.cycle?.startDate ? new Date(appraisal.cycle.startDate) : null;
+              const now = new Date();
+              const daysLeft = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / 86400000) : null;
+              const totalDays = (deadline && start) ? Math.ceil((deadline.getTime() - start.getTime()) / 86400000) : null;
+              const elapsed = (daysLeft !== null && totalDays !== null) ? Math.max(0, Math.min(100, ((totalDays - daysLeft) / totalDays) * 100)) : 0;
+              const isSubmitted = ['SUBMITTED','HOD_REVIEW','DEAN_REVIEW','APPROVED','LOCKED'].includes(appraisal?.status);
 
-            const urgency = isSubmitted
-              ? { color: '#16a34a', bg: 'bg-emerald-50', border: 'border-emerald-200', label: 'Submitted', Icon: CheckCircle2 }
-              : daysLeft === null
-              ? { color: '#6b7280', bg: 'bg-gray-50', border: 'border-gray-200', label: 'No Cycle', Icon: CalendarClock }
-              : daysLeft <= 3
-              ? { color: '#dc2626', bg: 'bg-red-50', border: 'border-red-200', label: 'Critical', Icon: Flame }
-              : daysLeft <= 10
-              ? { color: '#d97706', bg: 'bg-amber-50', border: 'border-amber-200', label: 'Urgent', Icon: AlertTriangle }
-              : { color: '#1a2744', bg: 'bg-academic-paper', border: 'border-academic-border', label: 'On Track', Icon: CalendarClock };
+              const urgency = isSubmitted
+                ? { color: '#16a34a', bg: 'bg-emerald-50', border: 'border-emerald-200', label: 'Submitted', Icon: CheckCircle2 }
+                : daysLeft === null
+                ? { color: '#6b7280', bg: 'bg-gray-50', border: 'border-gray-200', label: 'No Cycle', Icon: CalendarClock }
+                : daysLeft <= 3
+                ? { color: '#dc2626', bg: 'bg-red-50', border: 'border-red-200', label: 'Critical', Icon: Flame }
+                : daysLeft <= 10
+                ? { color: '#d97706', bg: 'bg-amber-50', border: 'border-amber-200', label: 'Urgent', Icon: AlertTriangle }
+                : { color: '#1a2744', bg: 'bg-academic-paper', border: 'border-academic-border', label: 'On Track', Icon: CalendarClock };
 
-            const { color, bg, border, label, Icon } = urgency;
-            const radius = 38;
-            const circumference = 2 * Math.PI * radius;
-            const dash = circumference * (elapsed / 100);
+              const { color, bg, border, label, Icon } = urgency;
+              const radius = 38;
+              const circumference = 2 * Math.PI * radius;
+              const dash = circumference * (elapsed / 100);
 
-            return (
-              <div className={cn('relative overflow-hidden rounded-sm border p-6 flex flex-col justify-between', bg, border)} style={{ minHeight: 180 }}>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Submission Deadline</p>
-                    <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color }}>{label}</p>
+              return (
+                <div className={cn('relative overflow-hidden rounded-sm border p-6 flex flex-col justify-between', bg, border)} style={{ minHeight: 180 }}>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Submission Deadline</p>
+                      <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color }}>{label}</p>
+                    </div>
+                    <Icon size={18} style={{ color }} />
                   </div>
-                  <Icon size={18} style={{ color }} />
-                </div>
 
-                <div className="flex items-center gap-6 mt-4">
-                  {/* Ring clock */}
-                  <svg width="90" height="90" viewBox="0 0 90 90" className="shrink-0">
-                    <circle cx="45" cy="45" r={radius} fill="none" stroke="#e8e0d4" strokeWidth="6" />
-                    <circle
-                      cx="45" cy="45" r={radius} fill="none"
-                      stroke={color} strokeWidth="6"
-                      strokeDasharray={`${dash} ${circumference}`}
-                      strokeLinecap="round"
-                      transform="rotate(-90 45 45)"
-                      style={{ transition: 'stroke-dasharray 1s ease' }}
-                    />
-                    {isSubmitted ? (
-                      <text x="45" y="51" textAnchor="middle" fontSize="11" fontWeight="800" fill={color} fontFamily="serif">✓</text>
-                    ) : (
-                      <>
-                        <text x="45" y="47" textAnchor="middle" fontSize="16" fontWeight="800" fill={color} fontFamily="serif">{daysLeft ?? '—'}</text>
-                        <text x="45" y="60" textAnchor="middle" fontSize="8" fill="#6b7280" letterSpacing="0.05em">DAYS</text>
-                      </>
-                    )}
-                  </svg>
+                  <div className="flex items-center gap-6 mt-4">
+                    {/* Ring clock */}
+                    <svg width="90" height="90" viewBox="0 0 90 90" className="shrink-0">
+                      <circle cx="45" cy="45" r={radius} fill="none" stroke="#e8e0d4" strokeWidth="6" />
+                      <circle
+                        cx="45" cy="45" r={radius} fill="none"
+                        stroke={color} strokeWidth="6"
+                        strokeDasharray={`${dash} ${circumference}`}
+                        strokeLinecap="round"
+                        transform="rotate(-90 45 45)"
+                        style={{ transition: 'stroke-dasharray 1s ease' }}
+                      />
+                      {isSubmitted ? (
+                        <text x="45" y="51" textAnchor="middle" fontSize="11" fontWeight="800" fill={color} fontFamily="serif">✓</text>
+                      ) : (
+                        <>
+                          <text x="45" y="47" textAnchor="middle" fontSize="16" fontWeight="800" fill={color} fontFamily="serif">{daysLeft ?? '—'}</text>
+                          <text x="45" y="60" textAnchor="middle" fontSize="8" fill="#6b7280" letterSpacing="0.05em">DAYS</text>
+                        </>
+                      )}
+                    </svg>
 
-                  <div className="flex flex-col gap-1">
-                    {isSubmitted ? (
-                      <p className="text-xs font-semibold text-emerald-700">Appraisal submitted.<br/>Awaiting HoD review.</p>
-                    ) : deadline ? (
-                      <>
-                        <p className="text-xs font-semibold text-academic-dark">Due {deadline.toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
-                        <p className="text-[10px] text-academic-slate">{Math.round(elapsed)}% of window elapsed</p>
-                        {daysLeft !== null && daysLeft <= 5 && <p className="text-[10px] font-bold" style={{ color }}>⚡ Submit before deadline!</p>}
-                      </>
-                    ) : (
-                      <p className="text-xs text-academic-slate italic">No active cycle found.</p>
-                    )}
+                    <div className="flex flex-col gap-1">
+                      {isSubmitted ? (
+                        <p className="text-xs font-semibold text-emerald-700">Appraisal submitted.<br/>Awaiting HoD review.</p>
+                      ) : deadline ? (
+                        <>
+                          <p className="text-xs font-semibold text-academic-dark">Due {deadline.toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
+                          <p className="text-[10px] text-academic-slate">{Math.round(elapsed)}% of window elapsed</p>
+                          {daysLeft !== null && daysLeft <= 5 && <p className="text-[10px] font-bold" style={{ color }}>⚡ Submit before deadline!</p>}
+                        </>
+                      ) : (
+                        <p className="text-xs text-academic-slate italic">No active cycle found.</p>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
+          </div>
+          <div className="w-full lg:w-[400px]">
+            <KPIAppraisalProgress appraisal={appraisal} inputs={inputs} />
+          </div>
         </div>
-        <div className="w-full lg:w-[400px]">
-          <KPIAppraisalProgress appraisal={appraisal} inputs={inputs} />
-        </div>
-      </div>
+      )}
 
       {/* SECTION NAV & TABLE */}
       <div className="space-y-8">
-        <div className="flex flex-wrap gap-4 border-b border-academic-border pb-6">
-          {[
-            { id: 1, label: 'Section I: Teaching', icon: BookOpen },
-            { id: 2, label: 'Section II: Research', icon: FlaskConical },
-            { id: 3, label: 'Section III: Outreach', icon: Users },
-            { id: 4, label: 'Section IV: Service', icon: Award }
-          ].map(section => (
-            <button
-              key={section.id}
-              onClick={() => setActiveSection(section.id)}
-              className={cn(
-                "flex items-center gap-3 px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border",
-                activeSection === section.id
-                  ? "bg-academic-dark text-white border-academic-dark shadow-md"
-                  : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
-              )}
-            >
-              <section.icon size={14} />
-              {section.label}
-            </button>
-          ))}
-
-          <div className="ml-auto flex items-center gap-4">
-            {saveStatus === 'saving' && <span className="text-[10px] font-bold text-academic-gold uppercase animate-pulse">Syncing...</span>}
-            {saveStatus === 'saved' && <span className="text-[10px] font-bold text-emerald-600 uppercase">Registry Updated</span>}
-            {isDraft && (
+        {!expandedKpi && (
+          <div className="flex flex-wrap gap-4 border-b border-academic-border pb-6 animate-in fade-in slide-in-from-left-4 duration-500">
+            {[
+              { id: 1, label: 'Section I: Teaching', icon: BookOpen },
+              { id: 2, label: 'Section II: Research', icon: FlaskConical },
+              { id: 3, label: 'Section III: Outreach', icon: Users },
+              { id: 4, label: 'Section IV: Service', icon: Award }
+            ].map(section => (
               <button
-                onClick={handleRequestSubmit}
-                className="bg-academic-gold hover:bg-academic-dark text-white px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-widest shadow-lg flex items-center gap-2 transition-all active:scale-95"
+                key={section.id}
+                onClick={() => setActiveSection(section.id)}
+                className={cn(
+                  "flex items-center gap-3 px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border",
+                  activeSection === section.id
+                    ? "bg-academic-dark text-white border-academic-dark shadow-md"
+                    : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
+                )}
               >
-                <Send size={14} /> Final Submission
+                <section.icon size={14} />
+                {section.label}
               </button>
-            )}
-          </div>
-        </div>
+            ))}
 
-        <AcademicLedger
-          title={sectionTitle}
-          data={sectionKpis}
-          keyExtractor={(k) => k.code}
-          columns={[
-            {
-              header: 'KPI Description',
-              accessor: (k) => (
-                <div className="max-w-md">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-mono text-[10px] bg-academic-paper px-1.5 py-0.5 border border-academic-border">{k.code}</span>
-                    <span className="font-serif font-bold text-base">{k.title}</span>
-                  </div>
-                  <p className="text-xs text-academic-slate leading-relaxed">{k.description}</p>
-                </div>
-              ),
-              className: "w-1/2"
-            },
-            {
-              header: 'Your Input',
-              accessor: (k) => (
-                <div className="px-4">
-                  <Input
-                    disabled={!isDraft}
-                    className="h-10 text-center font-bold border-academic-border focus:ring-academic-dark"
-                    value={inputs[k.code] || ''}
-                    onChange={(e) => handleInputChange(k.code, e.target.value, k.max)}
-                    onBlur={() => saveKpiData(k.code)}
-                  />
-                  <p className="text-[9px] text-center mt-2 text-academic-slate italic">{k.formulaDesc}</p>
-                </div>
-              ),
-              className: "w-[150px]"
-            },
-            {
-              header: 'Self Score',
-              accessor: (k) => (
-                <div className="text-center">
-                  <span className="text-2xl font-serif font-black text-academic-dark">{scores[k.code] || 0}</span>
-                  <span className="text-[9px] block font-bold text-academic-slate mt-1 italic">Max: {k.max}</span>
-                </div>
-              ),
-              className: "w-[100px]"
-            },
-            {
-              header: 'Supporting Evidence',
-              accessor: () => (
-                <button disabled={!isDraft} className="text-[10px] font-bold uppercase tracking-wider text-academic-gold hover:text-academic-dark flex items-center gap-1">
-                  📎 Upload Proof
+            <div className="ml-auto flex items-center gap-4">
+              {saveStatus === 'saving' && <span className="text-[10px] font-bold text-academic-gold uppercase animate-pulse">Syncing...</span>}
+              {saveStatus === 'saved' && <span className="text-[10px] font-bold text-emerald-600 uppercase">Registry Updated</span>}
+              {isDraft && (
+                <button
+                  onClick={handleRequestSubmit}
+                  className="bg-academic-gold hover:bg-academic-dark text-white px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-widest shadow-lg flex items-center gap-2 transition-all active:scale-95"
+                >
+                  <Send size={14} /> Final Submission
                 </button>
-              ),
-              className: "w-[150px]"
-            }
-          ]}
-        />
+              )}
+            </div>
+          </div>
+        )}
+
+        {expandedKpi === '1.1' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <WorkloadGrid 
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.1')?.dataInput}
+              onDataChange={(data) => {
+                const computedScore = data.grandCompletionPct >= 100 ? 15 : 
+                                    data.grandCompletionPct >= 90 ? 13 : 
+                                    data.grandCompletionPct >= 80 ? 11 : 
+                                    data.grandCompletionPct >= 70 ? 8 : 5;
+                setScores(prev => ({ ...prev, '1.1': computedScore }));
+              }}
+              onAutoSave={async (data) => {
+                const computedScore = data.grandCompletionPct >= 100 ? 15 : 
+                                    data.grandCompletionPct >= 90 ? 13 : 
+                                    data.grandCompletionPct >= 80 ? 11 : 
+                                    data.grandCompletionPct >= 70 ? 8 : 5;
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.1`, {
+                  dataInput: data,
+                  selfScore: computedScore
+                });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              } }
+              onClose={() => setExpandedKpi(null)}
+            />
+          </div>
+        ) : expandedKpi === '1.2' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <InnovativeTeachingGrid 
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.2')?.dataInput}
+              onDataChange={(data) => {
+                setScores(prev => ({ ...prev, '1.2': data.calculatedScore }));
+              }}
+              onAutoSave={async (data) => {
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.2`, {
+                  dataInput: data,
+                  selfScore: data.calculatedScore
+                });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              } }
+              onClose={() => setExpandedKpi(null)}
+            />
+          </div>
+        ) : (
+          <div className="animate-in fade-in duration-700">
+            <AcademicLedger
+              title={sectionTitle}
+              data={sectionKpis}
+              keyExtractor={(k) => k.code}
+              onRowClick={handleRowClick}
+              columns={[
+                {
+                  header: 'KPI Description',
+                  accessor: (k) => (
+                    <div className="max-w-md">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-mono text-[10px] bg-academic-paper px-1.5 py-0.5 border border-academic-border">{k.code}</span>
+                        <span className="font-serif font-bold text-base">{k.title}</span>
+                      </div>
+                      <p className="text-xs text-academic-slate leading-relaxed">{k.description}</p>
+                    </div>
+                  ),
+                  className: "w-1/2"
+                },
+                {
+                  header: 'Your Input',
+                  accessor: (k) => (
+                    <div className="px-4">
+                      {k.code === '1.1' ? (
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.1'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : (
+                        <Input
+                          disabled={!isDraft}
+                          className="h-10 text-center font-bold border-academic-border focus:ring-academic-dark"
+                          value={inputs[k.code] || ''}
+                          onChange={(e) => handleInputChange(k.code, e.target.value, k.max)}
+                          onBlur={() => saveKpiData(k.code)}
+                        />
+                      )}
+                      <p className="text-[9px] text-center mt-2 text-academic-slate italic">{k.formulaDesc}</p>
+                    </div>
+                  ),
+                  className: "w-[150px]"
+                },
+                {
+                  header: 'Self Score',
+                  accessor: (k) => (
+                    <div className="text-center">
+                      <span className="text-2xl font-serif font-black text-academic-dark">{scores[k.code] || 0}</span>
+                      <span className="text-[9px] block font-bold text-academic-slate mt-1 italic">Max: {k.max}</span>
+                    </div>
+                  ),
+                  className: "w-[100px]"
+                },
+                {
+                  header: 'Supporting Evidence',
+                  accessor: () => (
+                    <button disabled={!isDraft} className="text-[10px] font-bold uppercase tracking-wider text-academic-gold hover:text-academic-dark flex items-center gap-1">
+                      📎 Upload Proof
+                    </button>
+                  ),
+                  className: "w-[150px]"
+                }
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       <ConfirmationModal

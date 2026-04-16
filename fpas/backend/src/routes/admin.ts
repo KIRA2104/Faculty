@@ -58,7 +58,7 @@ router.post('/faculty/import-csv', upload.single('file'), async (req: any, res) 
       // Auto create/fetch school
       let schoolId = null;
       if (schoolName) {
-        let school = await prisma.school.findFirst({ where: { name: { equals: schoolName, mode: 'insensitive' } } });
+        let school = await prisma.school.findFirst({ where: { name: schoolName } });
         if (!school) {
           school = await prisma.school.create({ data: { name: schoolName } });
         }
@@ -68,7 +68,7 @@ router.post('/faculty/import-csv', upload.single('file'), async (req: any, res) 
       // Auto create/fetch department
       let department = await prisma.department.findFirst({ 
         where: { 
-          name: { equals: deptName, mode: 'insensitive' },
+          name: deptName,
           schoolId: schoolId || undefined
         } 
       });
