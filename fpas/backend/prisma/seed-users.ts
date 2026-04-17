@@ -25,7 +25,7 @@ async function main() {
 
   const depts = [deptA, deptB, deptC];
 
-  // 3. Create the Dean 
+
   const dean = await prisma.faculty.create({
     data: {
       employeeId: 'DEAN001',

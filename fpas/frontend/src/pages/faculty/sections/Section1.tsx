@@ -7,7 +7,7 @@ const slabCalc = (val: number, slabs: { min: number, max: number, score: number 
   return 0;
 };
 
-export default function Section1({ appraisal, scores, setScore, isDraft }: any) {
+export default function Section1({ scores, setScore, isDraft }: any) {
   const [openKpi, setOpenKpi] = useState<string | null>(null);
 
   const toggleKpi = (code: string) => {
