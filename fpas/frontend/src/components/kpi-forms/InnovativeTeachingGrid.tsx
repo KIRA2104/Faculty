@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, FlaskConical } from 'lucide-react';
+import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, FlaskConical, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface InnovativeMethodRow {
@@ -18,6 +18,7 @@ interface InnovativeTeachingGridProps {
   onDataChange: (data: any) => void;
   onAutoSave?: (data: any) => void;
   onClose?: () => void;
+  onNext?: () => void;
 }
 
 const METHOD_TYPES = [
@@ -32,7 +33,7 @@ const METHOD_TYPES = [
   'Simulation'
 ];
 
-const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initialData, onDataChange, onAutoSave, onClose }) => {
+const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initialData, onDataChange, onAutoSave, onClose, onNext }) => {
   const [rows, setRows] = useState<InnovativeMethodRow[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
     if (data?.rows && Array.isArray(data.rows) && data.rows.length > 0) {
@@ -304,6 +305,14 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
           >
             Finalize
           </button>
+          {onNext && (
+            <button
+              onClick={onNext}
+              className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
+            >
+              Next KPI <ChevronRight size={12} />
+            </button>
+          )}
         </div>
       </div>
     </div>

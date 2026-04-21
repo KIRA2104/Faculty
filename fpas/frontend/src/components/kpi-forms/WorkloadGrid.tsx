@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Upload, Calculator, Info, InfoIcon, X, ChevronLeft, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Upload, Calculator, Info, InfoIcon, X, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface WorkloadRow {
@@ -21,9 +21,10 @@ interface WorkloadGridProps {
   onDataChange: (data: any) => void;
   onAutoSave?: (data: any) => void;
   onClose?: () => void;
+  onNext?: () => void;
 }
 
-const WorkloadGrid: React.FC<WorkloadGridProps> = ({ initialData, onDataChange, onAutoSave, onClose }) => {
+const WorkloadGrid: React.FC<WorkloadGridProps> = ({ initialData, onDataChange, onAutoSave, onClose, onNext }) => {
   const [rows, setRows] = useState<WorkloadRow[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
     if (data?.rows && Array.isArray(data.rows) && data.rows.length > 0) {
@@ -380,6 +381,14 @@ const WorkloadGrid: React.FC<WorkloadGridProps> = ({ initialData, onDataChange, 
           >
             Finalize
           </button>
+          {onNext && (
+            <button
+              onClick={onNext}
+              className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
+            >
+              Next KPI <ChevronRight size={12} />
+            </button>
+          )}
         </div>
       </div>
     </div>

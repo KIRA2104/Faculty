@@ -10,6 +10,12 @@ import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
 import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
 import WorkloadGrid from '@/components/kpi-forms/WorkloadGrid';
 import InnovativeTeachingGrid from '@/components/kpi-forms/InnovativeTeachingGrid';
+import RemedialTeachingGrid from '@/components/kpi-forms/RemedialTeachingGrid';
+import ExaminationDutiesGrid from '@/components/kpi-forms/ExaminationDutiesGrid';
+import StudentPassGrid from '@/components/kpi-forms/StudentPassGrid';
+import StudentFeedbackGrid from '@/components/kpi-forms/StudentFeedbackGrid';
+import CourseRevisionGrid from '@/components/kpi-forms/CourseRevisionGrid';
+import StakeholderFeedbackGrid from '@/components/kpi-forms/StakeholderFeedbackGrid';
 import {
   BookOpen,
   FlaskConical,
@@ -155,7 +161,7 @@ export default function FacultyDashboard() {
   };
 
   const handleRowClick = (k: any) => {
-    if (k.code === '1.1' || k.code === '1.2') {
+    if (['1.1','1.2','1.3','1.4','1.5','1.6','1.7','1.8'].includes(k.code)) {
       setExpandedKpi(k.code);
     }
   };
@@ -331,6 +337,7 @@ export default function FacultyDashboard() {
                 setTimeout(() => setSaveStatus('idle'), 2000);
               } }
               onClose={() => setExpandedKpi(null)}
+              onNext={() => setExpandedKpi('1.2')}
             />
           </div>
         ) : expandedKpi === '1.2' ? (
@@ -349,6 +356,111 @@ export default function FacultyDashboard() {
                 setSaveStatus('saved');
                 setTimeout(() => setSaveStatus('idle'), 2000);
               } }
+              onClose={() => setExpandedKpi(null)}
+              onNext={() => setExpandedKpi('1.3')}
+            />
+          </div>
+        ) : expandedKpi === '1.3' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <RemedialTeachingGrid
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.3')?.dataInput}
+              onDataChange={(data) => {
+                setScores(prev => ({ ...prev, '1.3': data.calculatedScore }));
+              }}
+              onAutoSave={async (data) => {
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.3`, {
+                  dataInput: data,
+                  selfScore: data.calculatedScore
+                });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              }}
+              onClose={() => setExpandedKpi(null)}
+              onNext={() => setExpandedKpi('1.4')}
+            />
+          </div>
+        ) : expandedKpi === '1.4' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <ExaminationDutiesGrid
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.4')?.dataInput}
+              onDataChange={(data) => {
+                setScores(prev => ({ ...prev, '1.4': data.calculatedScore }));
+              }}
+              onAutoSave={async (data) => {
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.4`, {
+                  dataInput: data,
+                  selfScore: data.calculatedScore
+                });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              }}
+              onClose={() => setExpandedKpi(null)}
+              onNext={() => setExpandedKpi('1.5')}
+            />
+          </div>
+        ) : expandedKpi === '1.5' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <StudentPassGrid
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.5')?.dataInput}
+              onDataChange={(data) => {
+                setScores(prev => ({ ...prev, '1.5': data.calculatedScore }));
+              }}
+              onAutoSave={async (data) => {
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.5`, {
+                  dataInput: data,
+                  selfScore: data.calculatedScore
+                });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              }}
+              onClose={() => setExpandedKpi(null)}
+              onNext={() => setExpandedKpi('1.6')}
+            />
+          </div>
+        ) : expandedKpi === '1.6' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <StudentFeedbackGrid
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.6')?.dataInput}
+              onDataChange={(data) => { setScores(prev => ({ ...prev, '1.6': data.calculatedScore })); }}
+              onAutoSave={async (data) => {
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.6`, { dataInput: data, selfScore: data.calculatedScore });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              }}
+              onClose={() => setExpandedKpi(null)}
+              onNext={() => setExpandedKpi('1.7')}
+            />
+          </div>
+        ) : expandedKpi === '1.7' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <CourseRevisionGrid
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.7')?.dataInput}
+              onDataChange={(data) => { setScores(prev => ({ ...prev, '1.7': data.calculatedScore })); }}
+              onAutoSave={async (data) => {
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.7`, { dataInput: data, selfScore: data.calculatedScore });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              }}
+              onClose={() => setExpandedKpi(null)}
+              onNext={() => setExpandedKpi('1.8')}
+            />
+          </div>
+        ) : expandedKpi === '1.8' ? (
+          <div className="animate-in slide-in-from-bottom-8 duration-500">
+            <StakeholderFeedbackGrid
+              initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === '1.8')?.dataInput}
+              onDataChange={(data) => { setScores(prev => ({ ...prev, '1.8': data.calculatedScore })); }}
+              onAutoSave={async (data) => {
+                setSaveStatus('saving');
+                await axios.put(`/api/faculty/appraisal/kpi/1.8`, { dataInput: data, selfScore: data.calculatedScore });
+                setSaveStatus('saved');
+                setTimeout(() => setSaveStatus('idle'), 2000);
+              }}
               onClose={() => setExpandedKpi(null)}
             />
           </div>
@@ -380,6 +492,55 @@ export default function FacultyDashboard() {
                       {k.code === '1.1' ? (
                         <button 
                           onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.1'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : k.code === '1.2' ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.2'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : k.code === '1.3' ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.3'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : k.code === '1.4' ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.4'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : k.code === '1.5' ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.5'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : k.code === '1.6' ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.6'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : k.code === '1.7' ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.7'); }}
+                          className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
+                        >
+                          Open Ledger
+                        </button>
+                      ) : k.code === '1.8' ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedKpi('1.8'); }}
                           className="w-full h-10 bg-academic-dark text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-academic-slate transition-all"
                         >
                           Open Ledger
