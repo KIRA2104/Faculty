@@ -1,5 +1,6 @@
 import { type ReactNode, useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import axios from 'axios';
 import { LucideIcon, LogOut, HelpCircle, Bell, Settings, X, User, Mail, Briefcase, Hash, ShieldCheck, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link, useLocation } from 'react-router-dom';
@@ -30,27 +31,29 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const res = await fetch('/api/notifications');
-      if (!res.ok) return;
-      const data = await res.json();
-      // Preserve client-side read state for items already seen
+      const res = await axios.get('/api/notifications');
+      const data = res.data;
+      
+      // Merge logic: keep local read state for derived, use DB state for persistent
       setNotifications(prev => {
         const readIds = new Set(prev.filter((n: any) => n.read).map((n: any) => n.id));
         return (data.notifications || []).map((n: any) => ({
           ...n,
-          read: readIds.has(n.id) ? true : n.read,
+          read: n.persistent ? n.read : (readIds.has(n.id) ? true : n.read),
         }));
       });
     } catch (e) {
-      // Silent fail — bell just shows 0 if API is down
+      // Silent fail
     }
   }, []);
 
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60_000); // Poll every 60s
-    return () => clearInterval(interval);
-  }, [fetchNotifications]);
+    if (user) {
+      fetchNotifications();
+      const interval = setInterval(fetchNotifications, 60_000); 
+      return () => clearInterval(interval);
+    }
+  }, [fetchNotifications, user]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -62,7 +65,21 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const markAllRead = () => setNotifications(ns => ns.map(n => ({ ...n, read: true })));
+  const markRead = async (id: string, persistent?: boolean) => {
+    if (persistent) {
+      try {
+        await axios.put(`/api/notifications/${id}/read`);
+      } catch (e) { console.error('Failed to mark read', e); }
+    }
+    setNotifications(ns => ns.map(n => n.id === id ? { ...n, read: true } : n));
+  };
+
+  const markAllRead = () => {
+    notifications.forEach(n => {
+      if (!n.read) markRead(n.id, n.persistent);
+    });
+  };
+
 
   return (
     <div className="min-h-screen bg-academic-paper flex text-academic-dark font-sans selection:bg-academic-gold selection:text-white">
@@ -167,7 +184,14 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
                     {notifications.length === 0 ? (
                       <p className="text-center py-8 text-academic-slate text-xs italic">No notifications</p>
                     ) : notifications.map(n => (
-                      <div key={n.id} className={cn("flex gap-3 px-4 py-3 transition-colors", !n.read && "bg-academic-paper/50")}>
+                      <div 
+                        key={n.id} 
+                        onClick={() => markRead(n.id, n.persistent)}
+                        className={cn(
+                          "flex gap-3 px-4 py-3 transition-colors cursor-pointer hover:bg-academic-paper", 
+                          !n.read && "bg-academic-paper/50"
+                        )}
+                      >
                         <div className={cn("mt-0.5 w-1.5 h-1.5 rounded-full shrink-0", !n.read ? "bg-academic-gold" : "bg-transparent")} />
                         <div className="flex-1 min-w-0">
                           <p className={cn("text-[11px] leading-snug", !n.read ? "text-academic-dark font-semibold" : "text-academic-slate")}>{n.message}</p>
@@ -177,6 +201,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
                         </div>
                       </div>
                     ))}
+
                   </div>
                   <div className="px-4 py-2 border-t border-academic-border bg-academic-paper/30 text-center">
                     <span className="text-[9px] text-academic-slate uppercase tracking-widest">System Notifications</span>

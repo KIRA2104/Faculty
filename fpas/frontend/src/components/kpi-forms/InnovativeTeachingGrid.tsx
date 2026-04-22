@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, FlaskConical, ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
+
 import { BaseGridProps } from './types';
 
 interface InnovativeMethodRow {

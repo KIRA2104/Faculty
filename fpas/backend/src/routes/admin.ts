@@ -288,6 +288,17 @@ router.get('/analytics', async (req: any, res) => {
       return { year: c.academicYear, score: Math.round((avg._avg?.grandTotal || 0) * 10) / 10 };
     }));
 
+    // 6. Recent Appraisals for administrative oversight
+    const recentAppraisals = await prisma.appraisal.findMany({
+      take: 10,
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        faculty: {
+          include: { department: true }
+        }
+      }
+    });
+
     res.json({
       metrics: {
         totalFaculty,
@@ -297,8 +308,28 @@ router.get('/analytics', async (req: any, res) => {
       },
       deptStats,
       statusStats: statusCounts.map(s => ({ status: s.status, count: s._count.id })),
-      trendData
+      trendData,
+      recentAppraisals
     });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/admin/appraisal/:appraisalId/reset
+router.post('/appraisal/:appraisalId/reset', async (req: any, res) => {
+  const { appraisalId } = req.params;
+  try {
+    const appraisal = await prisma.appraisal.update({
+      where: { id: appraisalId },
+      data: { 
+        status: 'DRAFT',
+        // Invalidate AI report as it needs regeneration after re-submission
+        aiReportText: null,
+        aiGeneratedAt: null
+      }
+    });
+    res.json({ message: 'Appraisal reset to DRAFT status', appraisal });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

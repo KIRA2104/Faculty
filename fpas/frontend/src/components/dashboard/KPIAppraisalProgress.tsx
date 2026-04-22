@@ -1,6 +1,5 @@
-import React from 'react';
 import { cn } from '@/lib/utils';
-import { CheckCircle2, Circle, ListFilter } from 'lucide-react';
+import { CheckCircle2, Circle } from 'lucide-react';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 
 interface KPIAppraisalProgressProps {
@@ -15,11 +14,6 @@ export const KPIAppraisalProgress = ({ appraisal, inputs, className }: KPIApprai
   const completedKpis = facultyKpis.filter(k => inputs[k.code] && inputs[k.code] !== '').length;
   const progressPercent = Math.round((completedKpis / totalKpis) * 100);
 
-  // Evidence tracking: Find KPIs with scores but no evidence
-  const missingEvidenceKpis = facultyKpis.filter(k => {
-    const kpiScore = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
-    return kpiScore && kpiScore.selfScore > 0 && (!kpiScore.evidenceFiles || kpiScore.evidenceFiles.length === 0);
-  });
 
   const sections = [
     { id: 1, label: 'Teaching' },

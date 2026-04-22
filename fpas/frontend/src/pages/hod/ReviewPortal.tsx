@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
 import { AuditAdjustmentModal } from '@/components/dashboard/AuditAdjustmentModal';
+import { KpiModalWrapper } from '@/components/kpi-forms/KpiModalWrapper';
+import { getNextKpiCode, getPreviousKpiCode, KpiCode } from '@/components/kpi-forms/types';
 
 export default function AuditorReviewPortal() {
   const { id } = useParams();
@@ -51,6 +53,29 @@ export default function AuditorReviewPortal() {
   // AI Report State
   const [showAiReport, setShowAiReport] = useState(false);
 
+  // Full Ledger View State
+  const [selectedKpiForLedger, setSelectedKpiForLedger] = useState<any>(null);
+
+  const handleNextKpi = () => {
+    if (selectedKpiForLedger) {
+      const nextCode = getNextKpiCode(selectedKpiForLedger.code as KpiCode);
+      if (nextCode) {
+        const nextKpi = KPI_DATA.find(k => k.code === nextCode);
+        if (nextKpi) setSelectedKpiForLedger(nextKpi);
+      }
+    }
+  };
+
+  const handlePreviousKpi = () => {
+    if (selectedKpiForLedger) {
+      const prevCode = getPreviousKpiCode(selectedKpiForLedger.code as KpiCode);
+      if (prevCode) {
+        const prevKpi = KPI_DATA.find(k => k.code === prevCode);
+        if (prevKpi) setSelectedKpiForLedger(prevKpi);
+      }
+    }
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -58,20 +83,29 @@ export default function AuditorReviewPortal() {
         // GET /api/hod/appraisal/:id or /api/dean/appraisal/:id
         const res = await axios.get(`${apiBase}/appraisal/${id}`);
         const app = res.data.appraisal;
+        if (!app) {
+          setAppraisal(null);
+          setLoading(false);
+          return;
+        }
+
         setAppraisal(app);
         setFaculty(app.faculty);
 
         // Initialize local state for scores
         const scores: Record<string, number> = {};
         const remarks: Record<string, string> = {};
-        app.kpiScores.forEach((k: any) => {
-          scores[k.kpiCode] = isDeanMode ? (k.deanScore ?? k.hodScore ?? k.selfScore) : (k.hodScore ?? k.selfScore);
-          remarks[k.kpiCode] = k.remarks || '';
-        });
+        if (app.kpiScores) {
+          app.kpiScores.forEach((k: any) => {
+            scores[k.kpiCode] = isDeanMode ? (k.deanScore ?? k.hodScore ?? k.selfScore) : (k.hodScore ?? k.selfScore);
+            remarks[k.kpiCode] = k.remarks || '';
+          });
+        }
         setLocalScores(scores);
         setLocalRemarks(remarks);
       } catch (err) {
         console.error('Failed to fetch appraisal', err);
+        setAppraisal(null);
       } finally {
         setLoading(false);
       }
@@ -140,6 +174,28 @@ export default function AuditorReviewPortal() {
 
   if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing Personnel Record...</div>;
 
+  if (!appraisal) {
+    return (
+      <DashboardLayout navItems={[{ label: `Back to ${roleLabel} Dash`, href: isDeanMode ? '/dean/dashboard' : '/hod/dashboard', icon: ArrowLeft }]}>
+        <div className="h-[60vh] flex flex-col items-center justify-center bg-white border border-academic-border rounded-sm shadow-sm p-12 text-center">
+          <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-6 border border-red-100">
+            <X size={32} />
+          </div>
+          <h2 className="font-serif text-3xl font-bold text-academic-dark italic mb-2">Record Not Found</h2>
+          <p className="text-academic-slate max-w-md mx-auto mb-8">
+            The appraisal dossier you are attempting to audit does not exist in the active registry or may have been archived.
+          </p>
+          <Button 
+            onClick={() => navigate(isDeanMode ? '/dean/dashboard' : '/hod/dashboard')}
+            className="bg-academic-dark text-white font-bold"
+          >
+            <ArrowLeft className="mr-2" size={16} /> Return to Dashboard
+          </Button>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
   const sectionKpis = KPI_DATA.filter(k => k.section === activeSection);
   const sectionTitle = [
     '',
@@ -197,13 +253,13 @@ export default function AuditorReviewPortal() {
                   View AI Audit
                 </Button>
               )}
-              <Button
-                variant="outline"
-                className="border-white/20 text-white hover:bg-white/10"
+              <button
                 onClick={() => navigate(isDeanMode ? '/dean/dashboard' : '/hod/dashboard')}
+                className="flex items-center gap-2 px-6 py-2.5 border border-white/10 text-white/50 hover:text-white hover:bg-white/5 hover:border-white/30 transition-all font-serif italic text-sm rounded-sm group"
               >
+                <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
                 Exit Audit
-              </Button>
+              </button>
               <Button
                 disabled={!isEditable}
                 className="bg-academic-gold text-academic-dark hover:bg-academic-gold/90 font-bold"
@@ -328,19 +384,19 @@ export default function AuditorReviewPortal() {
                       type="number" min={1} max={5}
                       disabled={!isHoDMe || !isEditable}
                       className={cn(
-                        "w-16 text-center font-serif font-black text-xl p-2 rounded-sm border outline-none transition-all",
+                        "w-16 text-center font-serif font-black text-2xl p-2 rounded-sm border outline-none transition-all",
                         !isHoDMe ? "bg-academic-paper text-academic-slate border-academic-border cursor-not-allowed" :
-                          "bg-white text-academic-dark border-academic-border focus:border-academic-dark"
+                          "bg-white text-academic-dark border-academic-border focus:border-academic-dark shadow-inner"
                       )}
                       value={isHoDMe ? (localScores[k.code] ?? 0) : (scoreObj?.hodScore ?? 0)}
                       onChange={(e) => isHoDMe && setLocalScores(p => ({ ...p, [k.code]: parseFloat(e.target.value) || 0 }))}
                       onBlur={() => isHoDMe && isEditable && saveKPI(k.code)}
                     />
-                    <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic">Scale 1–5</span>
+                    <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic">Rating scale 1–5</span>
                   </div>
                 );
               },
-              className: "w-[120px]"
+              className: "w-[120px] bg-academic-paper/20"
             },
             ...(isDeanMode ? [
               {
@@ -356,12 +412,12 @@ export default function AuditorReviewPortal() {
                         <input
                           type="number" min={1} max={5}
                           step="1"
-                          className="w-16 text-center font-serif font-black text-xl p-2 rounded-sm border bg-white text-academic-dark border-academic-border focus:border-academic-dark outline-none transition-all"
+                          className="w-16 text-center font-serif font-black text-2xl p-2 rounded-sm border bg-white text-academic-dark border-academic-border focus:border-academic-dark outline-none transition-all shadow-inner"
                           value={scoreVal}
                           onChange={(e) => setLocalScores(p => ({ ...p, [k.code]: parseFloat(e.target.value) || 0 }))}
                           onBlur={() => isEditable && saveKPI(k.code)}
                         />
-                        <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic">Scale 1–5</span>
+                        <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic">Rating scale 1–5</span>
                         {savingKpi === k.code && (
                           <div className="w-3 h-3 border border-academic-gold border-t-transparent rounded-full animate-spin mt-1" />
                         )}
@@ -371,14 +427,14 @@ export default function AuditorReviewPortal() {
 
                   return (
                     <div className="flex flex-col items-center gap-1">
-                      <div className="w-16 text-center font-serif font-black text-xl p-2 rounded-sm border bg-academic-paper text-academic-slate border-academic-border cursor-not-allowed">
+                      <div className="w-16 text-center font-serif font-black text-2xl p-2 rounded-sm border bg-academic-paper text-academic-slate border-academic-border cursor-not-allowed">
                         {scoreVal}
                       </div>
-                      <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic">Dean Input</span>
+                      <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic text-center">Dean rating</span>
                     </div>
                   );
                 },
-                className: "w-[120px]"
+                className: "w-[120px] bg-academic-paper/20 border-l border-academic-border"
               },
               {
                 header: 'Auditor Consensus',
@@ -389,14 +445,14 @@ export default function AuditorReviewPortal() {
                   const avg = Math.round((h + d) / 2);
                   return (
                     <div className="text-center">
-                      <div className="text-2xl font-serif font-black text-academic-gold">
+                      <div className="text-3xl font-serif font-black text-[#4a148c]">
                         {avg}
                       </div>
-                      <span className="text-[8px] font-bold text-academic-gold uppercase tracking-widest italic">Averaged</span>
+                      <span className="text-[8px] font-bold text-[#4a148c] uppercase tracking-widest italic font-serif">Consensus</span>
                     </div>
                   );
                 },
-                className: "w-[120px]"
+                className: "w-[120px] bg-[#f3e5f5] border-l border-academic-border"
               }
             ] : []),
             {
@@ -436,7 +492,10 @@ export default function AuditorReviewPortal() {
                     <div className="text-2xl font-serif font-black text-academic-slate/60 group-hover:text-academic-dark transition-colors">
                       {scoreObj?.selfScore || 0}
                     </div>
-                    <button className="text-[9px] font-bold text-academic-gold bg-academic-paper border border-academic-border px-2 py-0.5 rounded-sm mt-1 uppercase opacity-0 group-hover:opacity-100 transition-all flex items-center mx-auto">
+                    <button 
+                      onClick={() => setSelectedKpiForLedger(k)}
+                      className="text-[9px] font-bold text-academic-gold bg-academic-paper border border-academic-border px-2 py-0.5 rounded-sm mt-1 uppercase opacity-0 group-hover:opacity-100 transition-all flex items-center mx-auto hover:bg-academic-gold hover:text-white"
+                    >
                       <Eye size={8} className="mr-1" /> Appraisal
                     </button>
                   </div>
@@ -574,6 +633,66 @@ export default function AuditorReviewPortal() {
         saving={adjustmentSaving}
         isDean={isDeanMode}
       />
+
+      {/* FULL EVIDENCE LEDGER VIEW (READ-ONLY) */}
+      {selectedKpiForLedger && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div 
+            className="absolute inset-0 bg-academic-dark/80 backdrop-blur-xl animate-in fade-in duration-300"
+            onClick={() => setSelectedKpiForLedger(null)}
+          />
+          <div className="relative w-full max-w-6xl h-[90vh] bg-white rounded-sm shadow-2xl border border-academic-gold/30 overflow-hidden flex flex-col animate-in zoom-in-95 duration-300">
+            {/* Modal Header */}
+            <div className="bg-academic-dark p-6 border-b border-academic-gold/20 flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-academic-gold/10 border border-academic-gold/30 flex items-center justify-center rounded-sm">
+                  <span className="font-serif font-black text-xl text-academic-gold">{selectedKpiForLedger.code}</span>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-[10px] font-bold text-academic-gold uppercase tracking-widest">Audit Registry View</span>
+                    <span className="text-white/20 text-[10px] uppercase font-bold tracking-tighter">• Read Only Perspective</span>
+                  </div>
+                  <h3 className="text-white font-serif text-2xl font-bold italic">{selectedKpiForLedger.title}</h3>
+                </div>
+              </div>
+              <button 
+                onClick={() => setSelectedKpiForLedger(null)}
+                className="text-white/40 hover:text-white transition-colors p-2"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            {/* Modal Body: The Specialized Grid */}
+            <div className="flex-1 overflow-y-auto bg-academic-paper/30 p-1">
+              <KpiModalWrapper
+                kpiCode={selectedKpiForLedger.code}
+                initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === selectedKpiForLedger.code)?.dataInput}
+                isReadOnly={true}
+                onClose={() => setSelectedKpiForLedger(null)}
+                onNext={handleNextKpi}
+                onPrevious={handlePreviousKpi}
+                onDataChange={() => {}} // No-op as it's read only
+              />
+            </div>
+
+            {/* Modal Footer */}
+            <div className="bg-academic-paper p-4 border-t border-academic-border flex justify-between items-center text-academic-slate italic text-[10px] shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-academic-gold animate-pulse" />
+                <span>Personnel record evidence is locked during the audit phase.</span>
+              </div>
+              <button
+                onClick={() => setSelectedKpiForLedger(null)}
+                className="bg-academic-dark text-white px-8 py-2 text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-black transition-all"
+              >
+                Close Record
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }

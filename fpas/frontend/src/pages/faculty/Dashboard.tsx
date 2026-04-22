@@ -9,6 +9,7 @@ import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
 import { KpiModalWrapper } from '@/components/kpi-forms/KpiModalWrapper';
 import { getNextKpiCode, getPreviousKpiCode, KpiCode } from '@/components/kpi-forms/types';
+import { FacultyIntelligenceCard } from '@/components/dashboard/FacultyIntelligenceCard';
 import {
   BookOpen,
   FlaskConical,
@@ -77,6 +78,8 @@ export default function FacultyDashboard() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalState, setModalState] = useState<'confirm' | 'submitting' | 'success' | 'error'>('confirm');
   const [modalError, setModalError] = useState('');
+
+  // AI Insights are now handled by the FacultyIntelligenceCard component
 
   useEffect(() => {
     const fetchAppraisal = async () => {
@@ -147,6 +150,30 @@ export default function FacultyDashboard() {
       // Update inputs string for the side progress tracker
       const displayValue = data.rows ? `${data.rows.length} entry(s)` : (data.value || 'Completed');
       setInputs(prev => ({ ...prev, [kpiCode]: displayValue }));
+
+      // Deep update of the appraisal object to ensure modal re-opens with latest data
+      setAppraisal((prev: any) => {
+        if (!prev) return prev;
+        const newKpiScores = [...(prev.kpiScores || [])];
+        const index = newKpiScores.findIndex((s: any) => s.kpiCode === kpiCode);
+        
+        if (index !== -1) {
+          newKpiScores[index] = { 
+            ...newKpiScores[index], 
+            dataInput: data, 
+            selfScore: finalScore 
+          };
+        } else {
+          newKpiScores.push({ 
+            kpiCode, 
+            dataInput: data, 
+            selfScore: finalScore,
+            evidenceFiles: [] 
+          });
+        }
+        
+        return { ...prev, kpiScores: newKpiScores };
+      });
       
       setSaveStatus('saved');
       setSaveError(null);
@@ -293,64 +320,17 @@ export default function FacultyDashboard() {
               );
             })()}
 
-            {/* PERFORMANCE RADAR */}
-            {(() => {
-              const radarData = {
-                labels: ['Teaching', 'Research', 'Outreach', 'Service'],
-                datasets: [
-                  {
-                    label: 'Score',
-                    data: [
-                      getSectionTotal(1),
-                      getSectionTotal(2),
-                      getSectionTotal(3),
-                      getSectionTotal(4)
-                    ],
-                    backgroundColor: 'rgba(217, 119, 6, 0.25)', // academic-gold with transparency
-                    borderColor: 'rgba(217, 119, 6, 1)',
-                    borderWidth: 1.5,
-                  },
-                  {
-                    label: 'Max',
-                    data: [
-                      sectionMax?.s1 || 125,
-                      sectionMax?.s2 || 50,
-                      sectionMax?.s3 || 50,
-                      sectionMax?.s4 || 30
-                    ],
-                    backgroundColor: 'rgba(232, 224, 212, 0.1)',
-                    borderColor: 'rgba(232, 224, 212, 1)',
-                    borderWidth: 1,
-                    borderDash: [5, 5]
-                  }
-                ],
-              };
-
-              const radarOptions = {
-                scales: {
-                  r: {
-                    ticks: { display: false, maxTicksLimit: 3 },
-                    grid: { color: '#f3f4f6' },
-                    angleLines: { color: '#e5e7eb' },
-                    pointLabels: { font: { family: 'ui-serif, Georgia, serif', size: 9, weight: 700 }, color: '#1a2744' }
-                  }
-                },
-                plugins: { legend: { display: false }, tooltip: { enabled: true } },
-                maintainAspectRatio: false,
-              };
-
-              return (
-                <div className="relative overflow-hidden rounded-sm border p-4 bg-white border-[#e8e0d4] shadow-sm flex flex-col" style={{ minHeight: 180 }}>
-                  <div className="flex items-start justify-between absolute top-4 left-4 right-4 z-10">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate/60">Performance Radar</p>
-                    <Flame size={14} className="text-academic-gold" />
-                  </div>
-                  <div className="flex-1 w-full mt-4">
-                    <Radar data={radarData as any} options={radarOptions} />
-                  </div>
-                </div>
-              );
-            })()}
+            {/* AI GROWTH INSIGHTS */}
+            {/* AI GROWTH INSIGHTS - Only shown after submission */}
+            {appraisal?.status !== 'DRAFT' && (
+              <FacultyIntelligenceCard 
+                appraisalId={appraisal?.id || null} 
+                facultyName={user?.fullName || null}
+                status={appraisal?.status}
+                isFaculty={true}
+                className="min-h-[180px]"
+              />
+            )}
           </div>
           <div className="w-full lg:w-[400px]">
             <KPIAppraisalProgress appraisal={appraisal} inputs={inputs} />

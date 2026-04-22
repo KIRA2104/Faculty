@@ -107,10 +107,10 @@ export function StatusPieChart({ data }: { data: any[] }) {
       legend: {
         position: 'right' as const,
         labels: {
-          font: { family: 'Outfit', size: 10, weight: 'bold' as const },
+          font: { family: 'Outfit', size: 9, weight: 'bold' as const },
           color: ACADEMIC_COLORS.dark,
           usePointStyle: true,
-          padding: 20
+          padding: 8
         }
       },
       tooltip: {

@@ -1,0 +1,35 @@
+src/components/dashboard/KPIAppraisalProgress.tsx(11,40): error TS6133: 'appraisal' is declared but its value is never read.
+src/components/kpi-forms/InvitedTalksGrid.tsx(16,7): error TS6133: 'ACTIVITY_TYPES' is declared but its value is never read.
+src/components/kpi-forms/ProfessionalDevGrid.tsx(16,7): error TS6133: 'PROGRAMME_TYPES' is declared but its value is never read.
+src/components/kpi-forms/StudentResearchGrid.tsx(19,7): error TS6133: 'GUIDE_TYPES' is declared but its value is never read.
+src/components/kpi-forms/StudentResearchGrid.tsx(20,7): error TS6133: 'LEVELS' is declared but its value is never read.
+src/components/kpi-forms/StudentResearchGrid.tsx(21,7): error TS6133: 'STATUS_OPTIONS' is declared but its value is never read.
+src/components/kpi-forms/types.ts(1,1): error TS6133: 'ReactNode' is declared but its value is never read.
+src/components/kpi-forms/WorkloadGrid.tsx(2,32): error TS6133: 'Calculator' is declared but its value is never read.
+src/components/kpi-forms/WorkloadGrid.tsx(2,44): error TS6133: 'Info' is declared but its value is never read.
+src/components/kpi-forms/WorkloadGrid.tsx(2,50): error TS6133: 'InfoIcon' is declared but its value is never read.
+src/components/kpi-forms/WorkloadGrid.tsx(2,60): error TS6133: 'X' is declared but its value is never read.
+src/pages/admin/Dashboard.tsx(18,3): error TS6133: 'Settings' is declared but its value is never read.
+src/pages/admin/Dashboard.tsx(60,30): error TS6133: 'deptsRes' is declared but its value is never read.
+src/pages/dean/AuditTrail.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/dean/AuditTrail.tsx(28,9): error TS6133: 'navigate' is declared but its value is never read.
+src/pages/dean/Dashboard.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/dean/Dashboard.tsx(8,3): error TS6133: 'ShieldCheck' is declared but its value is never read.
+src/pages/dean/Dashboard.tsx(16,3): error TS6133: 'ArrowRight' is declared but its value is never read.
+src/pages/faculty/ArchivePortal.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/faculty/ArchivePortal.tsx(14,3): error TS6133: 'Eye' is declared but its value is never read.
+src/pages/faculty/ArchivePortal.tsx(15,3): error TS6133: 'Menu' is declared but its value is never read.
+src/pages/faculty/Dashboard.tsx(21,3): error TS6133: 'CalendarClock' is declared but its value is never read.
+src/pages/faculty/Dashboard.tsx(36,1): error TS6133: 'Radar' is declared but its value is never read.
+src/pages/faculty/Dashboard.tsx(70,10): error TS6133: 'remarks' is declared but its value is never read.
+src/pages/faculty/Guidelines.tsx(3,1): error TS6133: 'cn' is declared but its value is never read.
+src/pages/faculty/History.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/faculty/History.tsx(11,3): error TS6133: 'ExternalLink' is declared but its value is never read.
+src/pages/hod/Dashboard.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/hod/Dashboard.tsx(29,9): error TS6133: 'user' is declared but its value is never read.
+src/pages/hod/Dashboard.tsx(133,21): error TS6133: 'canReview' is declared but its value is never read.
+src/pages/hod/ReviewPortal.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/pages/hod/ReviewPortal.tsx(1,38): error TS6133: 'useMemo' is declared but its value is never read.
+src/pages/hod/ReviewPortal.tsx(15,3): error TS6133: 'Save' is declared but its value is never read.
+src/pages/hod/ReviewPortal.tsx(575,9): error TS2322: Type '{ isOpen: boolean; onClose: () => void; kpi: any; appraisal: any; currentValue: number; currentRemarks: string; onSave: (score: number, remarks: string) => Promise<void>; saving: boolean; isDean: boolean; }' is not assignable to type 'IntrinsicAttributes & AuditAdjustmentModalProps'.
+  Property 'isDean' does not exist on type 'IntrinsicAttributes & AuditAdjustmentModalProps'.

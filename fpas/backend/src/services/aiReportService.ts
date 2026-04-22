@@ -1,5 +1,5 @@
-// Uses local Ollama for AI report generation (no API key / rate limits)
-const OLLAMA_URL = 'http://localhost:11434/api/chat';
+// Uses local Ollama for AI operations (no API key / rate limits required)
+const OLLAMA_URL = 'http://127.0.0.1:11434/api/chat';
 const OLLAMA_MODEL = 'gemma3:1b';
 
 export async function generateAiReport(
@@ -63,7 +63,6 @@ Output the report now. Do not add any text after the Recommendations section.`;
 
   // Strip conversational wrappers the model might add
   const cleanOutput = (raw: string): string => {
-    // Remove leading conversational lines (e.g. "Okay, here's...", "Sure!", "Of course!")
     const lines = raw.split('\n');
     let start = 0;
     for (let i = 0; i < Math.min(5, lines.length); i++) {
@@ -74,7 +73,6 @@ Output the report now. Do not add any text after the Recommendations section.`;
         break;
       }
     }
-    // Remove trailing "would you like..." follow-up questions
     const text = lines.slice(start).join('\n');
     const cutoffs = ['\n\nTo further', '\n\nWould you', '\n\n---\n\n*To', '\n\nNote:', '\n\nPlease note'];
     let result = text;
@@ -98,18 +96,78 @@ Output the report now. Do not add any text after the Recommendations section.`;
     });
 
     if (!response.ok) {
-      throw new Error(`Ollama error: ${response.status} ${await response.text()}`);
+      throw new Error(`Ollama error: ${response.status}`);
     }
 
     const data = await response.json() as any;
     const rawText = data?.message?.content;
     if (!rawText) throw new Error('No content in Ollama response');
 
-    const text = cleanOutput(rawText);
-    console.log('AI report generated successfully.');
-    return text;
+    return cleanOutput(rawText);
   } catch (error) {
     console.error('AI Generation Error: ', error);
-    return 'AI report generation failed. Ensure Ollama is running (ollama serve) with gemma3:1b model.';
+    return 'AI report generation failed. Ensure Ollama is running (ollama serve).';
+  }
+}
+
+export async function getGrowthInsights(
+  facultyData: any,
+  appraisalData: any,
+  kpiScores: any[]
+): Promise<any> {
+  const kpiDataStr = kpiScores
+    .map(k => {
+      const inputs = typeof k.dataInput === 'string' ? k.dataInput : JSON.stringify(k.dataInput);
+      return `KPI ${k.kpiCode}: Score=${k.computedScore || 0}, Raw Data=${inputs}`;
+    })
+    .join('\n');
+
+  const prompt = `Analyze the following Academic Performance Appraisal data for ${facultyData.fullName} (${facultyData.designation}).
+Identify professional areas for growth (weaknesses/gaps) and provide highly actionable academic recommendations.
+Keep it strictly under 50 words per recommendation. Maintain an encouraging and highly professional tone.
+
+KPI Data Summary:
+${kpiDataStr}
+
+Overall Score: ${appraisalData.grandTotal} / 300
+
+OUTPUT FORMAT: Return ONLY a valid JSON object with this exact structure:
+{
+  "professionalSummary": "A 2-sentence encouraging summary of their overall profile and trajectory.",
+  "growthAreas": [
+    { "focus": "Name of area", "recommendation": "Specific actionable advice" }
+  ]
+}`;
+
+  try {
+    console.log(`Generating Growth Insights via Ollama (${OLLAMA_MODEL})...`);
+    const response = await fetch(OLLAMA_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        messages: [{ role: 'user', content: prompt }],
+        stream: false,
+        format: 'json'
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Ollama error: ${response.status}`);
+    }
+
+    const data = await response.json() as any;
+    const rawText = data?.message?.content;
+    
+    if (rawText) {
+      return JSON.parse(rawText);
+    }
+    throw new Error('Empty response from Ollama');
+  } catch (error) {
+    console.error('Ollama Insights Error:', error);
+    return {
+      professionalSummary: 'Insights are currently serving from local intelligence.',
+      growthAreas: []
+    };
   }
 }

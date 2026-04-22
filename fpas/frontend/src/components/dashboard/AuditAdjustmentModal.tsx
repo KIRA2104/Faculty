@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { cn } from '@/lib/utils';
-import { X, Save, ShieldCheck, User, Info } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, Save, ShieldCheck, User, Info, Edit3 } from 'lucide-react';
 
 interface AuditAdjustmentModalProps {
   isOpen: boolean;
@@ -11,7 +10,7 @@ interface AuditAdjustmentModalProps {
   currentRemarks: string;
   onSave: (score: number, remarks: string) => Promise<void>;
   saving: boolean;
-  isDean: boolean;
+  isDean?: boolean;
 }
 
 export function AuditAdjustmentModal({
@@ -23,7 +22,7 @@ export function AuditAdjustmentModal({
   currentRemarks,
   onSave,
   saving,
-  isDean
+  isDean = true
 }: AuditAdjustmentModalProps) {
   const [localScore, setLocalScore] = useState(currentValue);
   const [localRemarks, setLocalRemarks] = useState(currentRemarks);
@@ -105,7 +104,9 @@ export function AuditAdjustmentModal({
           <div className="space-y-4">
             <label className="text-[11px] font-bold text-academic-dark uppercase tracking-widest block flex items-center gap-2">
               <Edit3 size={12} className="text-academic-gold" />
-              {kpi.code.startsWith('5.') ? "Dean's Professional Rating" : "Dean's Final Adjusted Mark"}
+              {kpi.code.startsWith('5.') 
+                 ? (isDean ? "Dean's Professional Rating" : "HoD's Professional Rating") 
+                 : (isDean ? "Dean's Final Adjusted Mark" : "HoD's Verified Mark")}
             </label>
             <div className="relative group">
               <input
@@ -141,7 +142,12 @@ export function AuditAdjustmentModal({
           {!kpi.code.startsWith('5.') && (
             <div className="flex items-start gap-2 text-[10px] text-academic-slate italic opacity-70 leading-normal">
               <Info size={12} className="mt-0.5 shrink-0" />
-              <span>This adjustment will officially override the HoD's verification for the final Academic Aggregate calculation. All changes are logged for audit compliance.</span>
+              <span>
+                {isDean 
+                  ? "This adjustment will officially override the HoD's verification for the final Academic Aggregate calculation. All changes are logged for audit compliance."
+                  : "These marks are subject to final verification by the Dean. All entries are captured in the immutable audit trail."
+                }
+              </span>
             </div>
           )}
         </div>
@@ -172,4 +178,3 @@ export function AuditAdjustmentModal({
   );
 }
 
-import { Edit3 } from 'lucide-react';

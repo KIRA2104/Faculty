@@ -15,7 +15,6 @@ import {
   Database, 
   FileUp, 
   LayoutDashboard, 
-  Settings, 
   Activity,
   Plus,
   Users,
@@ -34,10 +33,15 @@ const NAV_ITEMS = [
 ];
 
 interface AppraisalRecord {
-  name: string;
-  dept: string;
+  id: string;
+  faculty: {
+    fullName: string;
+    department: {
+      name: string;
+    };
+  };
   status: string;
-  score: number;
+  grandTotal: number;
 }
 
 export default function AdminDashboard() {
@@ -75,6 +79,23 @@ export default function AdminDashboard() {
     };
     fetchData();
   }, [selectedYear, selectedDept]);
+
+  const handleReset = async (appraisalId: string) => {
+    if (!window.confirm("CRITICAL: Reset this appraisal to DRAFT? This action is recorded in the audit trail and will unlock the file for the faculty.")) return;
+    try {
+      await axios.post(`/api/admin/appraisal/${appraisalId}/reset`);
+      alert("Appraisal released to DRAFT.");
+      // Refresh data
+      setData((prev: any) => ({
+        ...prev,
+        recentAppraisals: prev.recentAppraisals.map((a: any) => 
+          a.id === appraisalId ? { ...a, status: 'DRAFT' } : a
+        )
+      }));
+    } catch (e) {
+      alert("Reset failed.");
+    }
+  };
 
   if (loading && !data) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Consolidating University Intel...</div>;
 
@@ -175,20 +196,15 @@ export default function AdminDashboard() {
         <div className="lg:col-span-2">
            <AppraisalForm 
             title="Personnel Action History"
-            data={(data?.recentAppraisals as AppraisalRecord[]) || [
-              { name: 'Dr. Arnab Mitra', dept: 'CS', status: 'LOCKED', score: 282 },
-              { name: 'Prof. Sarah Jen', dept: 'Law', status: 'APPROVED', score: 265 },
-              { name: 'Dr. Vikas Patil', dept: 'Bio', status: 'SUBMITTED', score: 245 },
-              { name: 'Anjali Deshmukh', dept: 'CS', status: 'DRAFT', score: 180 }
-            ]}
-            keyExtractor={(f: AppraisalRecord) => f.name}
+            data={(data?.recentAppraisals as AppraisalRecord[]) || []}
+            keyExtractor={(f: AppraisalRecord) => f.id}
             columns={[
               {
                 header: 'Faculty Identity',
                 accessor: (f: AppraisalRecord) => (
                   <div>
-                    <div className="font-serif font-bold text-base">{f.name}</div>
-                    <div className="text-[9px] font-bold text-academic-gold uppercase">{f.dept} Department</div>
+                    <div className="font-serif font-bold text-base">{f.faculty.fullName}</div>
+                    <div className="text-[9px] font-bold text-academic-gold uppercase">{f.faculty.department.name} Department</div>
                   </div>
                 ),
                 className: "w-1/2"
@@ -209,9 +225,20 @@ export default function AdminDashboard() {
               {
                 header: 'Audit Action',
                 accessor: (f: AppraisalRecord) => (
-                  <button className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-academic-dark hover:text-academic-gold transition-colors">
-                    Appraisal <ArrowRight size={12} />
-                  </button>
+                  <div className="flex justify-end gap-3 text-right">
+                    {f.status !== 'DRAFT' && (
+                       <Button 
+                         variant="ghost" 
+                         onClick={() => handleReset(f.id)}
+                         className="text-[9px] font-bold uppercase tracking-widest text-red-600 hover:text-red-700 hover:bg-red-50 h-auto p-0"
+                       >
+                         Reset
+                       </Button>
+                    )}
+                    <button className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-academic-dark hover:text-academic-gold transition-colors">
+                      View <ArrowRight size={12} />
+                    </button>
+                  </div>
                 ),
                 className: "text-right"
               }

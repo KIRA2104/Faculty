@@ -95,9 +95,9 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
   };
 
   return (
-    <div className="bg-academic-paper border border-academic-border shadow-2xl rounded-sm overflow-hidden animate-in fade-in zoom-in duration-300 min-w-full">
+    <div className="bg-academic-paper border border-academic-border shadow-2xl rounded-sm overflow-hidden animate-in fade-in zoom-in duration-300 min-w-full font-serif text-sm">
       <div className="p-3 border-b border-academic-border bg-white flex justify-between items-center">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 font-sans">
           <button 
             onClick={onClose}
             className="p-1 px-2 hover:bg-academic-paper border border-academic-border rounded-sm transition-all text-academic-slate hover:text-academic-dark"
@@ -105,13 +105,13 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
             <ChevronLeft size={16} />
           </button>
           <div>
-            <h2 className="font-serif text-lg font-bold text-academic-dark uppercase tracking-wide">KPI 3.5: Administrative Responsibilities</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Highest Role Only | Max 10 Marks</p>
+            <h2 className="font-serif text-lg font-bold text-academic-dark uppercase tracking-wider leading-tight">KPI 3.5: Administrative Responsibilities</h2>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Statutory & Non-Statutory Roles | Max 10 Marks</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 font-serif">
-          <div className="text-right mr-4">
+        <div className="flex items-center gap-4 font-serif text-academic-dark">
+          <div className="text-right mr-4 font-sans">
             <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Marks Validated</p>
             <p className="text-xl font-black text-academic-dark">
                {calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 10</span>
@@ -121,53 +121,53 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
             <button
               onClick={handleManualSave}
               disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-[#047857] text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-[#065f46] transition-all shadow-md active:scale-95 disabled:opacity-50 font-sans"
             >
               {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
               {saving ? 'Saving...' : 'Commit'}
             </button>
           )}
           {isReadOnly && (
-            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest font-sans">
               Read Only
             </div>
           )}
         </div>
       </div>
 
-      <div className="bg-red-900 text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm">
+      <div className="bg-[#047857] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase font-sans shadow-md">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
           <span>NAAC: 6.2.1, 6.5.1 (Wt:10 each)</span>
           <span>Only HIGHEST role counted (Not cumulative) | Min 1 full semester served</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
-          <span className="text-emerald-400">Head = 10 Marks | Member = 7 Marks</span>
-          <span>Max 10 Marks</span>
+          <span className="text-emerald-400 font-black">Head = 10 Marks | Member = 7 Marks</span>
+          <span>Max 10 Marks Total</span>
         </div>
       </div>
 
-      <div className="overflow-x-auto academic-grid">
-        <table className="w-full text-left border-collapse table-fixed min-w-[1200px]">
+      <div className="overflow-x-auto academic-grid font-sans">
+        <table className="w-full text-left border-collapse table-fixed min-w-[1300px]">
           <thead>
-            <tr className="bg-academic-paper/50 backdrop-blur-sm border-b border-academic-border shadow-sm">
-              <th className="px-1 py-3 w-10 text-center text-[9px] font-bold text-academic-slate uppercase border-r border-academic-border">Sr.</th>
-              <th className="px-3 py-3 w-72 text-academic-dark font-bold text-xs font-serif text-center border-r border-academic-border">Responsibility / Committee Name</th>
-              <th className="px-2 py-3 w-32 text-academic-dark font-bold text-[10px] font-serif text-center border-r border-academic-border uppercase tracking-wider">Role</th>
-              <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Appt. Order Date</th>
-              <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Duration Served</th>
-              <th className="px-3 py-3 w-64 text-academic-dark font-serif font-bold italic text-center border-r border-academic-border uppercase text-[9px]">Key Activities</th>
-              <th className="px-2 py-3 w-16 text-[10px] font-bold text-academic-gold uppercase border-r border-academic-border bg-red-900 text-white text-center leading-tight">Marks<br/>(Auto)</th>
-              <th className="px-2 py-3 w-20 text-academic-slate text-[9px] font-bold text-center border-r border-academic-border">Proof</th>
-              <th className="px-3 py-3 w-48 text-academic-dark font-serif font-bold italic text-center">Remarks</th>
+            <tr className="bg-academic-paper/50 backdrop-blur-sm border-b border-academic-border shadow-sm text-center">
+              <th className="px-1 py-3 w-10 text-[9px] font-bold text-academic-slate uppercase border-r border-academic-border">Sr.</th>
+              <th className="px-3 py-3 w-80 text-academic-dark font-bold text-xs font-serif border-r border-academic-border uppercase tracking-tight">Responsibility / Committee Name</th>
+              <th className="px-2 py-3 w-40 text-academic-dark font-bold text-[10px] font-serif border-r border-academic-border uppercase tracking-wider">Role</th>
+              <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border uppercase">Order Date</th>
+              <th className="px-2 py-3 w-40 text-[9px] font-bold text-academic-slate border-r border-academic-border uppercase tracking-tighter">Duration served</th>
+              <th className="px-3 py-3 w-64 text-academic-dark font-serif font-bold italic border-r border-academic-border uppercase text-[9px]">Key Contributions</th>
+              <th className="px-2 py-3 w-16 text-[10px] font-bold text-white uppercase border-r border-white/20 bg-[#047857] leading-tight">Marks<br/>(Auto)</th>
+              <th className="px-2 py-3 w-20 text-academic-slate text-[9px] font-bold border-r border-academic-border uppercase font-serif italic text-center">Proof</th>
+              <th className="px-3 py-3 w-48 text-academic-dark font-serif font-bold italic">Remarks</th>
               {!isReadOnly && <th className="px-1 py-3 w-10"></th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-academic-border bg-white/60 font-serif">
+          <tbody className="divide-y divide-academic-border bg-white/60">
             {rows.map((row, index) => {
               const hasName = row.name.trim() !== '';
               const rowMarks = hasName ? (row.role === 'Head' ? 10 : (row.role === 'Member' ? 7 : 0)) : 0;
               return (
-                <tr key={row.id} className="group hover:bg-white transition-all duration-200">
+                <tr key={row.id} className="group hover:bg-white transition-all duration-200 uppercase tracking-tighter text-[11px]">
                   <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10">{index + 1}</td>
                   
                   <td className="border-r border-academic-border p-0 align-top relative">
@@ -177,7 +177,8 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
                       value={row.name}
                       placeholder="Committee or Responsibility name..."
                       onChange={(e) => updateRow(row.id, 'name', e.target.value)}
-                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-2 disabled:text-academic-slate"
+                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-2 disabled:text-academic-slate leading-relaxed shadow-sm"
+                      style={{ fontFamily: "'Times New Roman', Times, serif" }}
                     />
                   </td>
 
@@ -194,25 +195,25 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
                     </select>
                   </td>
 
-                  <td className="border-r border-academic-border p-0">
+                  <td className="border-r border-academic-border p-0 text-center">
                     <input
                       disabled={isReadOnly}
                       type="text"
                       value={row.orderDate}
                       placeholder="DD/MM/YYYY"
                       onChange={(e) => updateRow(row.id, 'orderDate', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper uppercase disabled:text-academic-slate"
                     />
                   </td>
 
-                  <td className="border-r border-academic-border p-0">
+                  <td className="border-r border-academic-border p-0 text-center">
                     <input
                       disabled={isReadOnly}
                       type="text"
                       value={row.duration}
                       placeholder="e.g. 1 Year / 1 Sem"
                       onChange={(e) => updateRow(row.id, 'duration', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center focus:outline-none focus:bg-academic-paper uppercase font-bold tracking-tighter disabled:text-academic-slate"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center focus:outline-none focus:bg-academic-paper uppercase font-black tracking-tighter disabled:text-academic-slate shadow-inner"
                     />
                   </td>
 
@@ -223,12 +224,12 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
                       value={row.activities}
                       placeholder="List key contributions..."
                       onChange={(e) => updateRow(row.id, 'activities', e.target.value)}
-                      className="w-full h-full bg-transparent py-2 px-3 text-[10px] font-sans focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 disabled:text-academic-slate font-bold"
+                      className="w-full h-full bg-transparent py-2 px-3 text-[10px] font-sans focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 disabled:text-academic-slate font-black italic text-academic-slate/80 leading-relaxed"
                     />
                   </td>
 
-                  <td className="border-r border-academic-border text-center bg-red-50 align-middle">
-                     <span className={cn("font-mono text-sm font-black text-red-900", rowMarks === 0 && 'text-red-200')}>
+                  <td className="border-r border-academic-border text-center bg-[#047857]/5 align-middle">
+                     <span className={cn("font-mono text-sm font-black text-[#047857]", rowMarks === 0 && 'text-academic-slate/20')}>
                        {rowMarks > 0 ? rowMarks : '-'}
                      </span>
                   </td>
@@ -238,21 +239,21 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
                       disabled={isReadOnly}
                       value={row.proofUploaded}
                       onChange={(e) => updateRow(row.id, 'proofUploaded', e.target.value as any)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] font-bold text-center appearance-none focus:outline-none disabled:text-academic-slate"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] font-serif font-bold text-center appearance-none focus:outline-none disabled:text-academic-slate"
                     >
                       <option value="Yes">Yes</option>
                       <option value="No">No</option>
                     </select>
                   </td>
 
-                  <td className="border-r border-academic-border p-0 align-top relative text-center">
+                  <td className="border-r border-academic-border p-0 align-top relative text-center leading-relaxed">
                      <textarea
                       disabled={isReadOnly}
                       rows={2}
                       value={row.remarks}
                       placeholder="..."
                       onChange={(e) => updateRow(row.id, 'remarks', e.target.value)}
-                      className="w-full h-full bg-transparent py-1.5 px-2 text-[10px] font-serif focus:outline-none absolute inset-0 border-transparent disabled:text-academic-slate"
+                      className="w-full h-full bg-transparent py-1.5 px-2 text-[10px] font-serif focus:outline-none absolute inset-0 border-transparent disabled:text-academic-slate italic shadow-inner"
                     />
                   </td>
 
@@ -268,27 +269,27 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
         </table>
       </div>
 
-      <div className="p-4 border-t border-academic-border flex justify-between items-center bg-academic-paper/50">
+      <div className="p-4 border-t border-academic-border flex justify-between items-center bg-academic-paper/50 font-sans shadow-inner">
         <div className="flex items-center gap-6">
           {!isReadOnly && (
             <button
               onClick={addRow}
-              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-red-900 hover:text-white transition-all active:scale-95"
+              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-[#047857] hover:text-white transition-all active:scale-95"
             >
               <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
               Add Responsibility
             </button>
           )}
           
-          <div className="px-4 py-1.5 bg-red-900 text-academic-gold rounded-full text-[9px] font-black uppercase tracking-[0.2em]">
-            Metric: Highest Single Role
+          <div className="px-5 py-1.5 bg-[#047857] text-white rounded-full text-[9px] font-black uppercase tracking-[0.2em] shadow-lg">
+             Registry Entry: Administrative Role
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
             <Upload size={12} />
-            Upload Orders
+            Bulk Evidence
           </button>
           
           <div className="w-[1px] h-8 bg-academic-border mx-2" />
@@ -296,7 +297,7 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
           {onPrevious && (
             <button
               onClick={onPrevious}
-              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+              className="flex items-center gap-3 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
             >
               <ChevronLeft size={12} /> Previous
             </button>
@@ -304,14 +305,14 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
 
           <button 
             onClick={onClose}
-            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif"
+            className="flex items-center gap-3 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif"
           >
             {isReadOnly ? 'Close' : 'Close Form'}
           </button>
           {onNext && (
             <button
               onClick={onNext}
-              className="flex items-center gap-2 px-5 py-2 bg-red-900 text-white border border-red-900 text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
+              className="flex items-center gap-3 px-5 py-2 bg-[#047857] text-white border border-[#047857] text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
             >
               Next KPI <ChevronRight size={12} />
             </button>
@@ -323,4 +324,5 @@ const AdminResponsibilitiesGrid: React.FC<BaseGridProps> = ({
 };
 
 export default AdminResponsibilitiesGrid;
+
 

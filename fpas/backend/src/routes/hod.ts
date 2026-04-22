@@ -51,6 +51,9 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
         faculty: true 
       }
     });
+    if (!appraisal) {
+      return res.status(404).json({ error: 'Appraisal record not found' });
+    }
     res.json({ appraisal });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

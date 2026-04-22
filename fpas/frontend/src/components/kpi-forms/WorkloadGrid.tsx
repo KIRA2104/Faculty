@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Upload, Calculator, Info, InfoIcon, X, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BaseGridProps } from './types';
 
@@ -55,7 +55,9 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
   const totalConducted = rows.reduce((sum, row) => 
     sum + Number(row.lecturesConducted || 0) + Number(row.tutorialsConducted || 0) + Number(row.practicalsConducted || 0) + Number(row.makeupClasses || 0), 0);
 
-  const grandCompletionPct = totalAllotted > 0 ? (totalConducted / totalAllotted) * 100 : 0;
+  const grandCompletionPct = totalAllotted > 0 
+    ? Math.round((totalConducted / totalAllotted) * 1000) / 10 
+    : 0;
   
   // Scoring logic
   const calculatedScore = grandCompletionPct >= 100 ? 15 : 
@@ -102,10 +104,11 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
     setRows(rows.map(r => r.id === id ? { ...r, [field]: finalValue } : r));
   };
 
-  const getRowCompletion = (row: WorkloadRow) => {
+  const getRowCompletion = (row: WorkloadRow): number | null => {
     const allotted = Number(row.lecturesAllotted || 0) + Number(row.tutorialsAllotted || 0) + Number(row.practicalsAllotted || 0);
     const conducted = Number(row.lecturesConducted || 0) + Number(row.tutorialsConducted || 0) + Number(row.practicalsConducted || 0) + Number(row.makeupClasses || 0);
-    return allotted > 0 ? (conducted / allotted) * 100 : 0;
+    if (allotted === 0) return null;
+    return Math.round((conducted / allotted) * 1000) / 10;
   };
 
   const handleManualSave = async () => {
@@ -338,9 +341,10 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
                 <td className="border-r border-academic-border text-center bg-academic-paper/40">
                   <span className={cn(
                     "font-mono text-xs font-black",
-                    getRowCompletion(row) >= 100 ? "text-emerald-700" : "text-academic-dark"
+                    getRowCompletion(row) === null ? "text-transparent" :
+                    getRowCompletion(row)! >= 100 ? "text-emerald-700" : "text-academic-dark"
                   )}>
-                    {getRowCompletion(row).toFixed(1)}%
+                    {getRowCompletion(row) === null ? '' : `${getRowCompletion(row)!.toFixed(1)}%`}
                   </span>
                 </td>
 

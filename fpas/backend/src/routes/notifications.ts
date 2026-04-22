@@ -1,20 +1,29 @@
-import { Router, Request, Response } from 'express';
+import { Router, Response } from 'express';
 import prisma from '../lib/prisma';
-
+import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-
 /**
  * GET /api/notifications
- * Returns real-time notifications derived from recent appraisal activity.
- * Queries the 20 most recently updated appraisals and maps their status to
- * human-readable notification messages.
+ * Returns combined notifications: 
+ * 1. Persistent messages from the database table (specifically for the logged-in user)
+ * 2. Real-time activity feed derived from recent appraisal status changes.
  */
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user?.id;
+
+    // 1. Fetch persistent notifications for this user
+    const dbNotifications = await prisma.notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 10
+    });
+
+    // 2. Fetch derived activity feed
     const recent = await prisma.appraisal.findMany({
-      take: 20,
+      take: 15,
       orderBy: { updatedAt: 'desc' },
       select: {
         id: true,
@@ -52,12 +61,25 @@ router.get('/', async (req: Request, res: Response) => {
 
     const notifications: any[] = [];
 
+    // Add DB notifications
+    dbNotifications.forEach(n => {
+      notifications.push({
+        id: n.id,
+        type: n.type.toLowerCase(),
+        message: n.message,
+        time: formatTime(n.createdAt),
+        timestamp: n.createdAt,
+        read: n.read,
+        persistent: true
+      });
+    });
+
+    // Add Activity Feed
     recent.forEach((appraisal) => {
       const name = appraisal.faculty.fullName;
-      const year = appraisal.cycle.academicYear;
+      const year = appraisal.cycle?.academicYear || 'Current';
       const meta = STATUS_META[appraisal.status] || { type: 'info', label: 'status updated' };
 
-      // Primary status notification
       notifications.push({
         id: `${appraisal.id}-status`,
         type: meta.type,
@@ -67,7 +89,6 @@ router.get('/', async (req: Request, res: Response) => {
         read: false,
       });
 
-      // Secondary: AI report generated
       if (appraisal.aiGeneratedAt && appraisal.aiReportText) {
         notifications.push({
           id: `${appraisal.id}-ai`,
@@ -82,13 +103,33 @@ router.get('/', async (req: Request, res: Response) => {
 
     // Sort by timestamp descending, keep top 15
     notifications.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    const topNotifications = notifications.slice(0, 15);
-
-    res.json({ notifications: topNotifications });
+    
+    res.json({ notifications: notifications.slice(0, 15) });
   } catch (error) {
     console.error('Notifications error:', error);
     res.status(500).json({ error: 'Failed to fetch notifications' });
   }
 });
 
+/**
+ * PUT /api/notifications/:id/read
+ * Mark a specific persistent notification as read.
+ */
+router.put('/:id/read', authenticate, async (req: AuthRequest, res: Response) => {
+  const { id } = req.params;
+  try {
+    await prisma.notification.updateMany({
+      where: { 
+        id, 
+        userId: req.user?.id 
+      },
+      data: { read: true }
+    });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to mark notification as read' });
+  }
+});
+
 export default router;
+

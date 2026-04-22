@@ -7,6 +7,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { validateKpiData } from '../schemas/kpiSchemas';
 import { computeKpiScore, recalculateAppraisalTotals } from '../services/scoringEngine';
+import { getGrowthInsights } from '../services/aiReportService';
 
 const router = Router();
 
@@ -98,6 +99,43 @@ router.get('/history', async (req: any, res) => {
     });
     res.json({ history: appraisal ? [appraisal] : [] });
   } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/faculty/appraisal/insights
+router.get('/appraisal/insights', async (req: any, res) => {
+  try {
+    const appraisal = await prisma.appraisal.findUnique({
+      where: { facultyId: req.user.id },
+      include: {
+        kpiScores: true,
+        faculty: true
+      }
+    });
+
+    if (!appraisal) {
+      return res.status(404).json({ error: 'Appraisal not found' });
+    }
+
+    if (appraisal.status === 'DRAFT') {
+      return res.json({
+        insights: {
+          professionalSummary: 'Detailed growth insights will be generated once you submit your appraisal for verification.',
+          growthAreas: []
+        }
+      });
+    }
+
+    const insights = await getGrowthInsights(
+      appraisal.faculty,
+      appraisal,
+      appraisal.kpiScores
+    );
+
+    res.json({ insights });
+  } catch (error: any) {
+    console.error('Insights Error:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -280,5 +318,6 @@ router.post('/appraisal/submit', async (req: any, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
 
 export default router;

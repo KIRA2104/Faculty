@@ -279,14 +279,8 @@ const kpiMasterData = [
 
   // ── SECTION IV: CONTRIBUTION TO UNIVERSITY & SOCIETY (Raw Max: 30) ──
   {
-    kpiCode: "4.1", sectionNumber: 4, name: "Contribution to University", maxMarks: 8, formulaType: "COMPOSITE_CAPPED",
-    formulaConfig: {
-      cap: 8,
-      components: [
-        { field: "committeeCount", weight: 8 },
-        { field: "eventCount",     weight: 4 }
-      ]
-    },
+    kpiCode: "4.1", sectionNumber: 4, name: "Contribution to University", maxMarks: 8, formulaType: "COUNT_MULTIPLY",
+    formulaConfig: { countField: "activitiesCount", multiplier: 4, cap: 8 },
     proofRequirements: ["Appointment letter", "Meeting minutes"]
   },
   {
@@ -342,6 +336,124 @@ async function main() {
     });
   }
 
+  // 1. Create Appraisal Cycle
+  const cycle = await prisma.appraisalCycle.upsert({
+    where: { id: 'test-cycle-2023-24' },
+    update: {},
+    create: {
+      id: 'test-cycle-2023-24',
+      academicYear: '2023-24',
+      startDate: new Date('2023-07-01'),
+      selfDeadline: new Date('2024-05-31'),
+      hodDeadline: new Date('2024-06-15'),
+      deanDeadline: new Date('2024-06-30'),
+      status: 'OPEN'
+    }
+  });
+
+  // 2. Create School & Department structure
+  const school = await prisma.school.create({
+    data: {
+      name: 'School of Engineering',
+    }
+  });
+
+  const department = await prisma.department.create({
+    data: {
+      name: 'Computer Science & Engineering',
+      schoolId: school.id
+    }
+  });
+
+  // 3. Create Dean User
+  const dean = await prisma.faculty.create({
+    data: {
+      employeeId: 'DEAN001',
+      fullName: 'Dr. John Dean',
+      email: 'dean@mit.local',
+      designation: 'Professor',
+      departmentId: department.id,
+      qualification: 'Ph.D in AI',
+      dateOfJoining: new Date('2010-01-01'),
+      dateOfBirth: new Date('1975-05-15'),
+      gender: 'Male',
+      specialization: 'Artificial Intelligence',
+      experienceYears: 20
+    }
+  });
+
+  // 4. Create HOD User
+  const hod = await prisma.faculty.create({
+    data: {
+      employeeId: 'HOD001',
+      fullName: 'Dr. Sarah Smith',
+      email: 'hod@mit.local',
+      designation: 'AssociateProfessor',
+      departmentId: department.id,
+      qualification: 'Ph.D in Networking',
+      dateOfJoining: new Date('2015-06-01'),
+      dateOfBirth: new Date('1982-10-20'),
+      gender: 'Female',
+      specialization: 'Cloud Computing',
+      experienceYears: 12
+    }
+  });
+
+  // 5. Create standard Faculty
+  const faculty = await prisma.faculty.create({
+    data: {
+      employeeId: 'FAC001',
+      fullName: 'Mr. Alex Faculty',
+      email: 'faculty@mit.local',
+      designation: 'AssistantProfessor',
+      departmentId: department.id,
+      qualification: 'M.Tech in Software Engineering',
+      dateOfJoining: new Date('2020-08-01'),
+      dateOfBirth: new Date('1992-02-14'),
+      gender: 'Male',
+      specialization: 'Web Technologies',
+      experienceYears: 4
+    }
+  });
+
+  // 6. Create a Sample Appraisal for FAC001
+  const appraisal = await prisma.appraisal.create({
+    data: {
+      facultyId: faculty.id,
+      cycleId: cycle.id,
+      status: 'SUBMITTED',
+      s1Raw: 15,
+      s1Weighted: 15,
+      grandTotal: 15,
+      kpiScores: {
+        create: [
+          {
+            kpiCode: '1.1',
+            dataInput: { completionPct: 100 },
+            selfScore: 15,
+            remarks: 'Completed all classes'
+          }
+        ]
+      }
+    }
+  });
+
+  // 7. Link HOD and Dean positions
+  await prisma.school.update({
+    where: { id: school.id },
+    data: { deanFacultyId: dean.id }
+  });
+
+  await prisma.department.update({
+    where: { id: department.id },
+    data: { hodFacultyId: hod.id }
+  });
+
+  console.log('User levels seeded:');
+  console.log('- DEAN001 (Dean of School of Engineering)');
+  console.log('- HOD001 (HOD of CS&E)');
+  console.log('- FAC001 (Faculty of CS&E)');
+  console.log(`- Sample Appraisal ID: ${appraisal.id} (Status: SUBMITTED)`);
   console.log('Seeding complete.');
 }
 

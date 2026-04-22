@@ -2,7 +2,7 @@ import { Router } from 'express';
 import prisma from '../lib/prisma';
 
 import { authenticate, requireRole } from '../middleware/auth';
-import { generateAiReport } from '../services/aiReportService';
+import { generateAiReport, getGrowthInsights } from '../services/aiReportService';
 import { recalculateAppraisalTotals } from '../services/scoringEngine';
 
 const router = Router();
@@ -32,6 +32,41 @@ router.get('/school/appraisals', async (req: any, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+// POST /api/dean/remind-hods — Notify all HODs in the school
+router.post('/remind-hods', async (req: any, res) => {
+  try {
+    const school = await prisma.school.findFirst({
+      where: { deanFacultyId: req.user.id },
+      include: { departments: true }
+    });
+
+    if (!school) return res.status(404).json({ error: 'School not found for this Dean' });
+
+    const hodIds = school.departments
+      .map(d => d.hodFacultyId)
+      .filter((id): id is string => id !== null);
+
+    if (hodIds.length === 0) {
+      return res.json({ message: 'No HODs found to notify.' });
+    }
+
+    // Create notifications for each HOD
+    await prisma.notification.createMany({
+      data: hodIds.map(hodId => ({
+        userId: hodId,
+        message: `DEAN REMINDER: Please prioritize the completion of outstanding appraisal reviews for your department.`,
+        type: 'REMINDER'
+      }))
+    });
+
+    res.json({ message: `Verification reminders sent to ${hodIds.length} Department Heads.` });
+  } catch (error: any) {
+    console.error('Remind HODs Error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 
 // GET /api/dean/audit/reports — Detailed AI reports for all faculty in school
 router.get('/audit/reports', async (req: any, res) => {
@@ -72,6 +107,9 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
         cycle: true
       }
     });
+    if (!appraisal) {
+      return res.status(404).json({ error: 'Appraisal record not found' });
+    }
     res.json({ appraisal });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -159,6 +197,40 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
   }
 });
 
+// GET /api/dean/appraisal/:appraisalId/insights
+router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
+  const { appraisalId } = req.params;
+  try {
+    const appraisal = await prisma.appraisal.findUnique({
+      where: { id: appraisalId },
+      include: {
+        faculty: true,
+        kpiScores: true
+      }
+    });
+
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+
+    if (appraisal.status === 'DRAFT') {
+      return res.json({
+        professionalSummary: 'Insights are pending faculty submission.',
+        growthAreas: []
+      });
+    }
+
+    const insights = await getGrowthInsights(
+      appraisal.faculty,
+      appraisal,
+      appraisal.kpiScores
+    );
+
+    res.json(insights);
+  } catch (error: any) {
+    console.error("Insights Error:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // POST /api/dean/appraisal/:appraisalId/approve
 router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
   const { appraisalId } = req.params;
@@ -209,6 +281,41 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
     });
 
     res.json({ appraisal: finalAppraisal });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/dean/appraisal/:appraisalId/reset
+router.post('/appraisal/:appraisalId/reset', async (req: any, res) => {
+  const { appraisalId } = req.params;
+  try {
+    // Verify Dean authority over this appraisal
+    const school = await prisma.school.findFirst({ where: { deanFacultyId: req.user.id } });
+    if (!school) return res.status(404).json({ error: 'Not a DEAN of any school' });
+
+    const departments = await prisma.department.findMany({ where: { schoolId: school.id } });
+    const deptIds = departments.map((d: any) => d.id);
+
+    const appraisal = await prisma.appraisal.findFirst({
+      where: { 
+        id: appraisalId,
+        faculty: { departmentId: { in: deptIds } }
+      }
+    });
+
+    if (!appraisal) return res.status(403).json({ error: 'Unauthorized: Appraisal not in your school domain' });
+
+    const updated = await prisma.appraisal.update({
+      where: { id: appraisalId },
+      data: { 
+        status: 'DRAFT',
+        aiReportText: null,
+        aiGeneratedAt: null
+      }
+    });
+
+    res.json({ message: 'Appraisal reset to DRAFT by Dean', appraisal: updated });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

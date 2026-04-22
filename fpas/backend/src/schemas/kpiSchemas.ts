@@ -9,15 +9,12 @@ import { z } from 'zod';
 
 // KPI 1.1: Teaching Workload Completion
 export const workloadSchema = z.object({
-  totalSessions: z.number().min(0),
-  conductedSessions: z.number().min(0),
-  grandCompletionPct: z.number().min(0).max(100),
-  breakdown: z.array(z.object({
-    type: z.string(),
-    allotted: z.number().min(0),
-    conducted: z.number().min(0),
-  })).optional(),
-});
+  rows: z.array(z.any()),
+  totalAllotted: z.number().optional(),
+  totalConducted: z.number().optional(),
+  grandCompletionPct: z.number().optional(),
+  calculatedScore: z.number().min(0).max(15),
+}).passthrough();
 
 // KPI 1.2: Innovative Teaching Methods
 export const innovativeTeachingSchema = z.object({
@@ -31,33 +28,26 @@ export const innovativeTeachingSchema = z.object({
 
 // KPI 1.3: Remedial Teaching
 export const remedialTeachingSchema = z.object({
-  sessions: z.array(z.object({
-    date: z.string(),
-    topic: z.string().min(1),
-    beneficiaries: z.number().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 1.4: Examination Duties
 export const examinationDutiesSchema = z.object({
-  paperSetting: z.number().min(0).max(2),
-  evaluation: z.number().min(0).max(2),
-  invigilation: z.number().min(0).max(2),
-  questionBank: z.boolean(),
+  rows: z.array(z.any()).optional(),
+  paperSetting: z.number().optional(),
+  evaluation: z.number().optional(),
+  invigilation: z.number().optional(),
+  questionBank: z.boolean().optional(),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 1.5: Student Pass Percentage
 export const studentPassSchema = z.object({
-  courses: z.array(z.object({
-    code: z.string().min(1),
-    name: z.string().min(1),
-    passPct: z.number().min(0).max(100),
-  })),
-  averagePassPct: z.number().min(0).max(100),
+  rows: z.array(z.any()),
+  averagePassPct: z.number().optional(),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 1.6: Student Feedback
 export const studentFeedbackSchema = z.object({
@@ -67,21 +57,18 @@ export const studentFeedbackSchema = z.object({
 
 // KPI 1.7: Course Revision
 export const courseRevisionSchema = z.object({
-  courses: z.array(z.object({
-    name: z.string().min(1),
-    type: z.enum(['revision', 'new']),
-    academicYear: z.string(),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 1.8: Stakeholder Feedback
 export const stakeholderFeedbackSchema = z.object({
-  studentExit: z.boolean(),
-  alumniFeedback: z.boolean(),
-  industryFeedback: z.boolean(),
+  rows: z.array(z.any()).optional(),
+  studentExit: z.boolean().optional(),
+  alumniFeedback: z.boolean().optional(),
+  industryFeedback: z.boolean().optional(),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 1.9: Course File Preparation
 export const courseFileSchema = z.object({
@@ -91,12 +78,13 @@ export const courseFileSchema = z.object({
 
 // KPI 1.10: Mentor-Mentee
 export const mentorMenteeSchema = z.object({
-  meetingsHeld: z.boolean(),
-  documentation: z.boolean(),
-  casesHandled: z.boolean(),
-  impactEvidence: z.boolean(),
+  rows: z.array(z.any()).optional(),
+  meetingsHeld: z.boolean().optional(),
+  documentation: z.boolean().optional(),
+  casesHandled: z.boolean().optional(),
+  impactEvidence: z.boolean().optional(),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // ===== SECTION II: Research & Innovation =====
 
@@ -125,44 +113,22 @@ export const researchPapersSchema = z.object({
 
 // KPI 2.2: Books and Conferences
 export const booksConferencesSchema = z.object({
-  books: z.array(z.object({
-    title: z.string().min(1),
-    type: z.enum(['book', 'chapter', 'edited']),
-    isbn: z.string().optional(),
-    authorPosition: z.enum(['sole', '1st', '2nd', '3rd+']),
-  })).optional(),
-  conferencePapers: z.array(z.object({
-    title: z.string().min(1),
-    funded: z.boolean(),
-    level: z.enum(['international', 'national']),
-  })).optional(),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.3: Funded Projects
 export const fundedProjectsSchema = z.object({
-  projects: z.array(z.object({
-    title: z.string().min(1),
-    agency: z.string().min(1),
-    amount: z.number().min(0),
-    status: z.enum(['sanctioned', 'applied']),
-    type: z.enum(['external', 'internal']),
-    isCoPi: z.boolean(),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.4: Consultancy
 export const consultancySchema = z.object({
-  projects: z.array(z.object({
-    organization: z.string().min(1),
-    title: z.string().min(1),
-    revenue: z.number().min(0),
-    duration: z.string(),
-  })),
-  totalRevenue: z.number().min(0),
+  rows: z.array(z.any()),
+  totalRevenue: z.number().optional(),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.5: Student Research
 export const studentResearchSchema = z.object({
@@ -211,149 +177,86 @@ export const invitedTalksSchema = z.object({
 
 // KPI 2.8: Conferences Organised
 export const conferencesOrganisedSchema = z.object({
-  events: z.array(z.object({
-    name: z.string().min(1),
-    level: z.enum(['international', 'national', 'university']),
-    role: z.string().min(1),
-    date: z.string(),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.9: E-Content
 export const eContentSchema = z.object({
-  content: z.array(z.object({
-    type: z.enum(['swayam', 'nptel', 'lms', 'youtube', 'automation']),
-    title: z.string().min(1),
-    url: z.string().url().optional(),
-    views: z.number().min(0).optional(),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.10: Patents
 export const patentsSchema = z.object({
-  patents: z.array(z.object({
-    title: z.string().min(1),
-    type: z.enum(['granted', 'published', 'filed', 'copyright', 'design']),
-    number: z.string().optional(),
-    date: z.string(),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.11: MoUs
 export const mousSchema = z.object({
-  mous: z.array(z.object({
-    partnerName: z.string().min(1),
-    signedDate: z.string(),
-    activities: z.array(z.object({
-      description: z.string().min(1),
-      outcome: z.string().min(1),
-      date: z.string(),
-    })),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // ===== SECTION III: Co-curricular & Outreach =====
 
 // KPI 3.1: Co-curricular Activities
 export const coCurricularSchema = z.object({
-  activities: z.array(z.object({
-    name: z.string().min(1),
-    type: z.string(),
-    date: z.string(),
-    participants: z.number().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 3.2: Extension Activities
 export const extensionActivitiesSchema = z.object({
-  activities: z.array(z.object({
-    name: z.string().min(1),
-    type: z.enum(['nss', 'ncc', 'community', 'outreach']),
-    date: z.string(),
-    impact: z.string().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 3.3: Sports & Cultural
 export const sportsCulturalSchema = z.object({
-  activities: z.array(z.object({
-    name: z.string().min(1),
-    type: z.enum(['sports', 'cultural']),
-    level: z.enum(['international', 'national', 'state', 'university', 'institute']),
-    achievement: z.string().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 3.4: Industry Interaction
 export const industryInteractionSchema = z.object({
-  activities: z.array(z.object({
-    type: z.enum(['visit', 'guest_lecture', 'internship', 'vac']),
-    partnerName: z.string().min(1),
-    date: z.string(),
-    participants: z.number().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 3.5: Admin Responsibilities
 export const adminResponsibilitiesSchema = z.object({
-  highestRole: z.enum(['None', 'Head', 'Member']),
-  roles: z.array(z.object({
-    name: z.string().min(1),
-    role: z.enum(['Head', 'Member']),
-    academicYear: z.string(),
-  })),
+  rows: z.array(z.any()),
+  highestRole: z.enum(['None', 'Head', 'Member']).optional(),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // ===== SECTION IV: University Contributions =====
 
 // KPI 4.1: University Contribution
 export const universityContributionSchema = z.object({
-  committees: z.array(z.object({
-    name: z.string().min(1),
-    type: z.enum(['committee', 'event']),
-    role: z.string().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(8),
-});
+}).passthrough();
 
 // KPI 4.2: Institute Contribution
 export const instituteContributionSchema = z.object({
-  activities: z.array(z.object({
-    type: z.enum(['coordination', 'admissions', 'newsletter', 'brochure', 'alumni']),
-    description: z.string().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(8),
-});
+}).passthrough();
 
 // KPI 4.3: Trust Contribution
 export const trustContributionSchema = z.object({
-  initiatives: z.array(z.object({
-    title: z.string().min(1),
-    description: z.string().min(1),
-    impact: z.string().optional(),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(6),
-});
+}).passthrough();
 
 // KPI 4.4: Society Contribution
 export const societyContributionSchema = z.object({
-  activities: z.array(z.object({
-    type: z.enum(['blood_donation', 'awareness', 'gender', 'sdg', 'community']),
-    title: z.string().min(1),
-    date: z.string(),
-    beneficiaries: z.number().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(8),
-});
+}).passthrough();
 
 // ===== SECTION V: Qualities (Rating-based) =====
 
