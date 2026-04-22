@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BaseGridProps } from './types';
 
+// ── Types ─────────────────────────────────────────────────────────────────────
 interface ConferenceRow {
   id: string;
   eventName: string;
@@ -18,15 +20,16 @@ interface ConferenceRow {
 const LEVELS = ['International', 'National', 'University/School', ''];
 const ROLES = ['Organising Chair', 'Convener', 'Co-convener', 'Member', ''];
 
-interface ConferencesOrganisedGridProps {
-  initialData?: any;
-  onDataChange: (data: any) => void;
-  onAutoSave?: (data: any) => void;
-  onClose?: () => void;
-  onNext?: () => void;
-}
-
-const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ initialData, onDataChange, onAutoSave, onClose, onNext }) => {
+// ── Component ─────────────────────────────────────────────────────────────────
+const ConferencesOrganisedGrid: React.FC<BaseGridProps> = ({ 
+  initialData, 
+  onDataChange, 
+  onAutoSave, 
+  onClose, 
+  onNext,
+  onPrevious,
+  isReadOnly 
+}) => {
   const [rows, setRows] = useState<ConferenceRow[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
     if (data?.rows && Array.isArray(data.rows) && data.rows.length > 0) {
@@ -75,6 +78,7 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
   }, [rows]);
 
   const addRow = () => {
+    if (isReadOnly) return;
     setRows([...rows, {
       id: Math.random().toString(36).substr(2, 9),
       eventName: '',
@@ -90,17 +94,19 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
   };
 
   const removeRow = (id: string) => {
+    if (isReadOnly) return;
     if (rows.length > 1) {
       setRows(rows.filter(r => r.id !== id));
     }
   };
 
   const updateRow = (id: string, field: keyof ConferenceRow, value: any) => {
+    if (isReadOnly) return;
     setRows(rows.map(r => r.id === id ? { ...r, [field]: value } : r));
   };
 
   const handleManualSave = async () => {
-    if (onAutoSave) {
+    if (onAutoSave && !isReadOnly) {
       setSaving(true);
       await onAutoSave({ rows, calculatedScore });
       setSaving(false);
@@ -109,6 +115,7 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
 
   return (
     <div className="bg-academic-paper border border-academic-border shadow-2xl rounded-sm overflow-hidden animate-in fade-in zoom-in duration-300 min-w-full">
+      {/* Header */}
       <div className="p-3 border-b border-academic-border bg-white flex justify-between items-center">
         <div className="flex items-center gap-3">
           <button 
@@ -130,28 +137,36 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
                {calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 50</span>
             </p>
           </div>
-          <button
-            onClick={handleManualSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
-          >
-            {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
-            {saving ? 'Saving...' : 'Commit'}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleManualSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
+            >
+              {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
+              {saving ? 'Saving...' : 'Commit'}
+            </button>
+          )}
+          {isReadOnly && (
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
+              Read Only
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="bg-academic-dark text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm">
+      <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.6.2 (Wt:10), 3.3.1 (Wt:15)</span>
+          <span>NAAC: 3.6.2 (Wt:10), 3.3.1 (Wt:15) | Academic Events</span>
           <span>International = 25 | National = 20 | University/School = 10</span>
         </div>
-        <div className="flex justify-between items-center text-academic-paper">
-          <span className="text-red-400">Min Duration: Intl/Natl = 2 days, University = 1 day | Webinars ≠ Conference</span>
+        <div className="flex justify-between items-center text-academic-paper border-t border-white/10 pt-1 mt-1">
+          <span className="text-emerald-400 font-bold">Min Duration: Intl/Natl = 2 days, University = 1 day | Webinars ≠ Conference</span>
           <span>Sum CAPPED at 50 Marks</span>
         </div>
       </div>
 
+      {/* Grid */}
       <div className="overflow-x-auto academic-grid">
         <table className="w-full text-left border-collapse table-fixed min-w-[1200px]">
           <thead>
@@ -164,9 +179,9 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
               <th className="px-2 py-3 w-20 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Participants<br/>Count</th>
               <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Proceedings<br/>Published? (ISBN)</th>
               <th className="px-2 py-3 w-28 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Sponsorship<br/>Amount (₹)</th>
-              <th className="px-2 py-3 w-16 text-[10px] font-bold text-academic-gold uppercase border-r border-academic-border bg-academic-dark text-center">Marks<br/>(Auto)</th>
+              <th className="px-2 py-3 w-16 text-[10px] font-bold text-white uppercase border-r border-white/20 bg-[#0d47a1] text-center">Marks<br/>(Auto)</th>
               <th className="px-2 py-3 w-20 text-academic-slate text-[9px] font-bold text-center border-r border-academic-border">Proof<br/>Uploaded</th>
-              <th className="px-3 py-3 w-40 text-academic-dark font-serif font-bold italic text-center">Remarks</th>
+              <th className="px-3 py-3 w-48 text-academic-dark font-serif font-bold italic text-center">Remarks</th>
               <th className="px-1 py-3 w-10"></th>
             </tr>
           </thead>
@@ -179,20 +194,22 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
                   
                   <td className="border-r border-academic-border p-0 align-top relative">
                     <textarea
+                      disabled={isReadOnly}
                       rows={2}
                       value={row.eventName}
                       placeholder="Title of Conference / Workshop"
                       onChange={(e) => updateRow(row.id, 'eventName', e.target.value)}
-                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-3"
+                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-3 disabled:text-academic-slate"
                       style={{ fontFamily: "'Times New Roman', Times, serif" }}
                     />
                   </td>
 
                   <td className="border-r border-academic-border p-0">
                     <select
+                      disabled={isReadOnly}
                       value={row.level}
                       onChange={(e) => updateRow(row.id, 'level', e.target.value)}
-                      className="w-full h-full bg-transparent p-2 text-[10px] font-bold uppercase tracking-wider focus:outline-none focus:bg-academic-paper appearance-none text-center"
+                      className="w-full h-full bg-transparent p-2 text-[10px] font-bold uppercase tracking-wider focus:outline-none focus:bg-academic-paper appearance-none text-center disabled:cursor-default"
                     >
                       <option value="">Select Level...</option>
                       {LEVELS.filter(opt => opt !== '').map(opt => <option key={opt} value={opt}>{opt}</option>)}
@@ -201,9 +218,10 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
 
                   <td className="border-r border-academic-border p-0">
                     <select
+                      disabled={isReadOnly}
                       value={row.role}
                       onChange={(e) => updateRow(row.id, 'role', e.target.value)}
-                      className="w-full h-full bg-transparent p-2 text-[10px] font-serif tracking-wider focus:outline-none focus:bg-academic-paper appearance-none text-center"
+                      className="w-full h-full bg-transparent p-2 text-[10px] font-serif tracking-wider focus:outline-none focus:bg-academic-paper appearance-none text-center disabled:cursor-default"
                     >
                       <option value="">Select Role...</option>
                       {ROLES.filter(opt => opt !== '').map(opt => <option key={opt} value={opt}>{opt}</option>)}
@@ -212,56 +230,61 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
 
                   <td className="border-r border-academic-border p-0">
                     <input
+                      disabled={isReadOnly}
                       type="number"
                       min="0"
                       value={row.durationDays}
                       placeholder="Days"
                       onChange={(e) => updateRow(row.id, 'durationDays', e.target.value)}
-                      className={cn("w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none", (rowMarks === 0 && row.level) ? 'bg-red-50 focus:bg-red-50 text-red-600' : 'focus:bg-academic-paper')}
+                      className={cn("w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none disabled:text-academic-slate", (rowMarks === 0 && row.level) ? 'bg-red-50 focus:bg-red-50 text-red-600' : 'focus:bg-academic-paper')}
                     />
                   </td>
 
                   <td className="border-r border-academic-border p-0">
                     <input
+                      disabled={isReadOnly}
                       type="number"
                       min="0"
                       value={row.participantsCount}
                       placeholder="Count"
                       onChange={(e) => updateRow(row.id, 'participantsCount', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
                     />
                   </td>
                   
                   <td className="border-r border-academic-border p-0">
                     <input
+                      disabled={isReadOnly}
                       type="text"
                       value={row.proceedingsPublished}
                       placeholder="Yes/No (ISBN)"
                       onChange={(e) => updateRow(row.id, 'proceedingsPublished', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
                     />
                   </td>
 
                   <td className="border-r border-academic-border p-0">
                     <input
+                      disabled={isReadOnly}
                       type="number"
                       min="0"
                       value={row.sponsorshipAmount}
                       placeholder="Amount"
                       onChange={(e) => updateRow(row.id, 'sponsorshipAmount', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
                     />
                   </td>
 
-                  <td className="border-r border-academic-border text-center bg-academic-dark/5 align-middle">
-                     <span className={cn("font-mono text-sm font-black", rowMarks === 0 ? 'text-red-400' : 'text-academic-dark')}>{rowMarks}</span>
+                  <td className="border-r border-academic-border text-center bg-[#0d47a1]/5 align-middle">
+                     <span className={cn("font-mono text-sm font-black", rowMarks === 0 ? 'text-academic-slate/30' : 'text-[#0d47a1]')}>{rowMarks > 0 ? rowMarks : '-'}</span>
                   </td>
 
                   <td className="border-r border-academic-border p-0">
                     <select
+                      disabled={isReadOnly}
                       value={row.proofUploaded}
                       onChange={(e) => updateRow(row.id, 'proofUploaded', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] font-serif font-bold text-center appearance-none focus:outline-none"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] font-serif font-bold text-center appearance-none focus:outline-none disabled:cursor-default"
                     >
                       <option value="Yes">Yes</option>
                       <option value="No">No</option>
@@ -270,16 +293,19 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
 
                   <td className="border-r border-academic-border p-0 align-top relative">
                     <textarea
+                      disabled={isReadOnly}
                       rows={2}
                       value={row.remarks}
                       placeholder="..."
                       onChange={(e) => updateRow(row.id, 'remarks', e.target.value)}
-                      className="w-full h-full bg-transparent py-1.5 px-2 text-[10px] font-serif focus:outline-none absolute inset-0 border-transparent text-center"
+                      className="w-full h-full bg-transparent py-1.5 px-2 text-[10px] font-serif focus:outline-none absolute inset-0 border-transparent text-center disabled:text-academic-slate"
                     />
                   </td>
 
                   <td className="text-center align-middle">
-                    <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={12} /></button>
+                    {!isReadOnly && (
+                      <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={12} /></button>
+                    )}
                   </td>
                 </tr>
               );
@@ -288,32 +314,51 @@ const ConferencesOrganisedGrid: React.FC<ConferencesOrganisedGridProps> = ({ ini
         </table>
       </div>
 
+      {/* Footer */}
       <div className="p-4 border-t border-academic-border flex justify-between items-center bg-academic-paper/50">
         <div className="flex items-center gap-6">
-          <button
-            onClick={addRow}
-            className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95"
-          >
-            <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
-            Add Event
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={addRow}
+              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-[#0d47a1] hover:text-white transition-all active:scale-95"
+            >
+              <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
+              Add Record
+            </button>
+          )}
+
+          <div className="px-4 py-1.5 bg-[#0d47a1] text-white rounded-full text-[9px] font-black uppercase tracking-[0.2em] shadow-lg">
+            Impact: Academic Leadership
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
           <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
             <Upload size={12} />
-            Upload Proofs
+            Bulk Evidence
           </button>
+
+          <div className="w-[1px] h-8 bg-academic-border mx-2" />
+
+          {onPrevious && (
+            <button
+              onClick={onPrevious}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+            >
+              <ChevronLeft size={12} /> Previous
+            </button>
+          )}
+
           <button 
             onClick={onClose}
-            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif"
+            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
           >
-            Finalize
+            {isReadOnly ? 'Close' : 'Close Form'}
           </button>
           {onNext && (
             <button
               onClick={onNext}
-              className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
+              className="flex items-center gap-2 px-5 py-2 bg-[#0d47a1] text-white border border-[#0d47a1] text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
             >
               Next KPI <ChevronRight size={12} />
             </button>

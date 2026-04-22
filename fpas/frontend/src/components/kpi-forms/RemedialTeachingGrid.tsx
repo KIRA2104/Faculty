@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
+import { BaseGridProps } from './types';
 
 interface RemedialSessionRow {
   id: string;
@@ -10,14 +11,6 @@ interface RemedialSessionRow {
   studentsAttended: number;
   course: string;
   proofDescription: string;
-}
-
-interface RemedialTeachingGridProps {
-  initialData?: any;
-  onDataChange: (data: any) => void;
-  onAutoSave?: (data: any) => void;
-  onClose?: () => void;
-  onNext?: () => void;
 }
 
 const SESSION_TYPES = [
@@ -32,12 +25,14 @@ const MAX_SESSIONS = 5;
 const MARKS_PER_SESSION = 2;
 const MAX_MARKS = 10;
 
-const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
+const RemedialTeachingGrid: React.FC<BaseGridProps> = ({
   initialData,
   onDataChange,
   onAutoSave,
   onClose,
   onNext,
+  onPrevious,
+  isReadOnly
 }) => {
   const [rows, setRows] = useState<RemedialSessionRow[]>(() => {
     const data =
@@ -72,10 +67,10 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
 
   useEffect(() => {
     onDataChange({ rows, calculatedScore, eligibleCount: eligibleSessions.length });
-  }, [rows]);
+  }, [rows, calculatedScore, eligibleSessions.length]);
 
   const addRow = () => {
-    if (rows.length >= 8) return; // UI cap — generous enough
+    if (isReadOnly || rows.length >= 8) return; 
     setRows([
       ...rows,
       {
@@ -92,10 +87,12 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
   };
 
   const removeRow = (id: string) => {
+    if (isReadOnly) return;
     if (rows.length > 1) setRows(rows.filter((r) => r.id !== id));
   };
 
   const updateRow = (id: string, field: keyof RemedialSessionRow, value: any) => {
+    if (isReadOnly) return;
     let finalValue = value;
     if (field === 'durationHours' || field === 'studentsAttended') {
       finalValue = Math.max(0, Number(value) || 0);
@@ -104,7 +101,7 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
   };
 
   const handleManualSave = async () => {
-    if (onAutoSave) {
+    if (onAutoSave && !isReadOnly) {
       setSaving(true);
       await onAutoSave({ rows, calculatedScore });
       setSaving(false);
@@ -137,7 +134,7 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
             <h2 className="font-serif text-lg font-bold text-academic-dark">
               KPI 1.3: Extra Teaching / Remedial Classes
             </h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em]">
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">
               Remedial &amp; Value-Added Sessions Registry
             </p>
           </div>
@@ -153,18 +150,25 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
               <span className="text-[10px] font-normal text-academic-slate">/ {MAX_MARKS}</span>
             </p>
           </div>
-          <button
-            onClick={handleManualSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
-          >
-            {saving ? (
-              <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" />
-            ) : (
-              <CheckCircle2 size={12} />
-            )}
-            {saving ? 'Saving...' : 'Commit'}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleManualSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
+            >
+              {saving ? (
+                <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" />
+              ) : (
+                <CheckCircle2 size={12} />
+              )}
+              {saving ? 'Saving...' : 'Commit'}
+            </button>
+          )}
+          {isReadOnly && (
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
+              Read Only
+            </div>
+          )}
         </div>
       </div>
 
@@ -221,7 +225,7 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
               <th className="px-4 py-3 w-48 text-academic-dark font-serif font-bold italic text-center text-xs">
                 Proof Uploaded
               </th>
-              <th className="px-1 py-3 w-10" />
+              {!isReadOnly && <th className="px-1 py-3 w-10" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-academic-border bg-white/40">
@@ -231,24 +235,24 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
                   {index + 1}
                 </td>
 
-                {/* Date */}
                 <td className="border-r border-academic-border p-0">
                   <input
                     type="date"
+                    disabled={isReadOnly}
                     value={row.date}
                     onChange={(e) => updateRow(row.id, 'date', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper"
+                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
                   />
                 </td>
 
-                {/* Topic */}
                 <td className="border-r border-academic-border p-0 align-top">
                   <textarea
+                    disabled={isReadOnly}
                     rows={1}
                     value={row.topicSubject}
                     placeholder="e.g. Laplace Transforms"
                     onChange={(e) => updateRow(row.id, 'topicSubject', e.target.value)}
-                    className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden"
+                    className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden disabled:text-academic-slate"
                     style={{ fontFamily: "'Times New Roman', Times, serif" }}
                     onInput={(e) => {
                       const t = e.target as HTMLTextAreaElement;
@@ -264,12 +268,12 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
                   />
                 </td>
 
-                {/* Session Type */}
                 <td className="border-r border-academic-border p-0">
                   <select
+                    disabled={isReadOnly}
                     value={row.sessionType}
                     onChange={(e) => updateRow(row.id, 'sessionType', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark"
+                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark disabled:cursor-default"
                   >
                     {SESSION_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -279,10 +283,10 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
                   </select>
                 </td>
 
-                {/* Duration */}
                 <td className="border-r border-academic-border p-0 leading-none">
                   <input
                     type="number"
+                    disabled={isReadOnly}
                     min="0"
                     max="10"
                     step="0.5"
@@ -296,14 +300,14 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
                       )
                     }
                     onFocus={(e) => e.target.select()}
-                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:text-academic-slate"
                   />
                 </td>
 
-                {/* Students */}
                 <td className="border-r border-academic-border p-0 leading-none">
                   <input
                     type="number"
+                    disabled={isReadOnly}
                     min="0"
                     max="500"
                     placeholder="0"
@@ -316,47 +320,48 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
                       )
                     }
                     onFocus={(e) => e.target.select()}
-                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:text-academic-slate"
                   />
                 </td>
 
-                {/* Course */}
                 <td className="border-r border-academic-border p-0">
                   <input
                     type="text"
+                    disabled={isReadOnly}
                     value={row.course}
                     placeholder="e.g. MA301"
                     onChange={(e) => updateRow(row.id, 'course', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper"
+                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
                   />
                 </td>
 
-                {/* Auto marks */}
                 <td className="border-r border-academic-border text-center bg-academic-dark/5">
                   <span className="font-mono text-[10px] font-black text-academic-gold">
                     {getRowMarks(row, index)}
                   </span>
                 </td>
 
-                {/* Proof */}
                 <td className="border-r border-academic-border p-0">
                   <input
                     type="text"
+                    disabled={isReadOnly}
                     value={row.proofDescription}
                     placeholder="Schedule / Attendance sheet…"
                     onChange={(e) => updateRow(row.id, 'proofDescription', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none"
+                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none disabled:text-academic-slate"
                   />
                 </td>
 
-                <td className="text-center">
-                  <button
-                    onClick={() => removeRow(row.id)}
-                    className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"
-                  >
-                    <Trash2 size={10} />
-                  </button>
-                </td>
+                {!isReadOnly && (
+                  <td className="text-center">
+                    <button
+                      onClick={() => removeRow(row.id)}
+                      className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"
+                    >
+                      <Trash2 size={10} />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -366,14 +371,16 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
       {/* Footer */}
       <div className="p-4 bg-academic-paper border-t border-academic-border flex justify-between items-center bg-academic-paper/50">
         <div className="flex items-center gap-6">
-          <button
-            onClick={addRow}
-            disabled={rows.length >= 8}
-            className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95 disabled:opacity-40"
-          >
-            <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
-            Add Session
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={addRow}
+              disabled={rows.length >= 8}
+              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95 disabled:opacity-40"
+            >
+              <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
+              Add Session
+            </button>
+          )}
 
           <div className="flex items-center gap-4 border-l border-academic-border pl-6 py-1">
             <div className="flex flex-col">
@@ -400,12 +407,25 @@ const RemedialTeachingGrid: React.FC<RemedialTeachingGridProps> = ({
             <Upload size={12} />
             Evidence
           </button>
+
+          <div className="w-[1px] h-8 bg-academic-border mx-2" />
+
+          {onPrevious && (
+            <button
+              onClick={onPrevious}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+            >
+              <ChevronLeft size={12} /> Previous
+            </button>
+          )}
+
           <button
             onClick={onClose}
-            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif"
+            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
           >
-            Finalize
+            {isReadOnly ? 'Close' : 'Close Form'}
           </button>
+
           {onNext && (
             <button
               onClick={onNext}

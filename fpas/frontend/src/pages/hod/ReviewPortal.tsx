@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
-import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
+import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import {
   FileText,
   FlaskConical,
@@ -299,7 +299,7 @@ export default function AuditorReviewPortal() {
 
       {/* DYNAMIC AUDIT TABLE */}
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <AcademicLedger
+        <AppraisalForm
           title={sectionTitle}
           data={sectionKpis}
           keyExtractor={(k) => k.code}

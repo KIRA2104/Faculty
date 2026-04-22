@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { MetricTile } from '@/components/dashboard/MetricTile';
-import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
+import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import { 
   DepartmentBarChart, 
   StatusPieChart, 
@@ -173,7 +173,7 @@ export default function AdminDashboard() {
       {/* RECENT ACTIVITY & OPERATIONS */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-           <AcademicLedger 
+           <AppraisalForm 
             title="Personnel Action History"
             data={(data?.recentAppraisals as AppraisalRecord[]) || [
               { name: 'Dr. Arnab Mitra', dept: 'CS', status: 'LOCKED', score: 282 },

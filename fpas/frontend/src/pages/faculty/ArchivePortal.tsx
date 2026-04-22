@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
-import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
+import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import { 
   ArrowLeft, 
   FileText, 
@@ -123,9 +123,9 @@ export default function ArchivePortal() {
         ))}
       </div>
 
-      {/* ARCHIVE LEDGER */}
+      {/* ARCHIVE FORM */}
       <div className="mb-20">
-        <AcademicLedger
+        <AppraisalForm
           title={sectionTitle}
           data={sectionKpis}
           keyExtractor={(k) => k.code}

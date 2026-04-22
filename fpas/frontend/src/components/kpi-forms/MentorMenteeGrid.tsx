@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BaseGridProps } from './types';
 
+// ── Types ─────────────────────────────────────────────────────────────────────
 interface MentorMenteeRow {
   id: string;
   title: string;
@@ -11,6 +13,7 @@ interface MentorMenteeRow {
   proofUploaded: string;
 }
 
+// ── Constants ─────────────────────────────────────────────────────────────────
 const DEFAULT_ROWS: MentorMenteeRow[] = [
   {
     id: 'A',
@@ -46,15 +49,16 @@ const DEFAULT_ROWS: MentorMenteeRow[] = [
   }
 ];
 
-interface MentorMenteeGridProps {
-  initialData?: any;
-  onDataChange: (data: any) => void;
-  onAutoSave?: (data: any) => void;
-  onClose?: () => void;
-  onNext?: () => void;
-}
-
-const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onDataChange, onAutoSave, onClose, onNext }) => {
+// ── Component ─────────────────────────────────────────────────────────────────
+const MentorMenteeGrid: React.FC<BaseGridProps> = ({
+  initialData,
+  onDataChange,
+  onAutoSave,
+  onClose,
+  onNext,
+  onPrevious,
+  isReadOnly
+}) => {
   const [rows, setRows] = useState<MentorMenteeRow[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
     if (data?.rows && Array.isArray(data.rows) && data.rows.length === 4) {
@@ -74,14 +78,15 @@ const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onData
 
   useEffect(() => {
     onDataChange({ rows, calculatedScore });
-  }, [rows]);
+  }, [rows, calculatedScore]);
 
   const updateRow = (id: string, field: keyof MentorMenteeRow, value: any) => {
+    if (isReadOnly) return;
     setRows(rows.map(r => r.id === id ? { ...r, [field]: value } : r));
   };
 
   const handleManualSave = async () => {
-    if (onAutoSave) {
+    if (onAutoSave && !isReadOnly) {
       setSaving(true);
       await onAutoSave({ rows, calculatedScore });
       setSaving(false);
@@ -90,12 +95,10 @@ const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onData
 
   return (
     <div className="bg-academic-paper border border-academic-border shadow-2xl rounded-sm overflow-hidden animate-in fade-in zoom-in duration-300 min-w-full">
+      {/* Header */}
       <div className="p-3 border-b border-academic-border bg-white flex justify-between items-center">
         <div className="flex items-center gap-3">
-          <button 
-            onClick={onClose}
-            className="p-1 px-2 hover:bg-academic-paper border border-academic-border rounded-sm transition-all text-academic-slate hover:text-academic-dark"
-          >
+          <button onClick={onClose} className="p-1 px-2 hover:bg-academic-paper border border-academic-border rounded-sm transition-all text-academic-slate hover:text-academic-dark">
             <ChevronLeft size={16} />
           </button>
           <div>
@@ -107,18 +110,23 @@ const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onData
         <div className="flex items-center gap-4 font-serif">
           <div className="text-right mr-4">
             <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Marks Validated</p>
-            <p className="text-xl font-black text-academic-dark">
-               {calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 10</span>
-            </p>
+            <p className="text-xl font-black text-academic-dark">{calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 10</span></p>
           </div>
-          <button
-            onClick={handleManualSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
-          >
-            {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
-            {saving ? 'Saving...' : 'Commit'}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleManualSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
+            >
+              {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
+              {saving ? 'Saving...' : 'Commit'}
+            </button>
+          )}
+          {isReadOnly && (
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
+              Read Only
+            </div>
+          )}
         </div>
       </div>
 
@@ -147,24 +155,20 @@ const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onData
           <tbody className="divide-y divide-academic-border bg-white/60">
             {rows.map((row) => (
               <tr key={row.id} className="group hover:bg-white transition-all duration-200">
-                <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10">
-                  {row.id}
-                </td>
-                
+                <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10">{row.id}</td>
                 <td className="border-r border-academic-border px-4 py-3 align-middle bg-academic-paper/20">
                   <span className="text-sm font-bold text-academic-dark" style={{ fontFamily: "'Times New Roman', Times, serif" }}>{row.title}</span>
                 </td>
-
                 <td className="border-r border-academic-border px-4 py-3 align-middle">
                   <span className="text-xs text-academic-slate leading-relaxed">{row.description}</span>
                 </td>
-
                 <td className="border-r border-academic-border p-0 bg-academic-gold/5 align-middle">
                   <select
+                    disabled={isReadOnly}
                     value={row.achieved}
                     onChange={(e) => updateRow(row.id, 'achieved', e.target.value)}
                     className={cn(
-                      "w-full h-full bg-transparent p-3 text-xs font-serif font-bold text-center appearance-none cursor-pointer focus:outline-none focus:bg-academic-paper",
+                      "w-full h-full bg-transparent p-3 text-xs font-serif font-bold text-center appearance-none cursor-pointer focus:outline-none focus:bg-academic-paper disabled:cursor-default",
                       row.achieved === 'Yes' ? 'text-green-700' : 'text-red-600'
                     )}
                   >
@@ -172,30 +176,27 @@ const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onData
                     <option value="No">No</option>
                   </select>
                 </td>
-
                 <td className="border-r border-academic-border p-0 align-top relative">
                   <textarea
+                    disabled={isReadOnly}
                     rows={2}
                     value={row.evidenceDesc}
                     placeholder="Describe evidence..."
                     onChange={(e) => updateRow(row.id, 'evidenceDesc', e.target.value)}
-                    className="w-full h-full bg-transparent py-2.5 px-3 text-[10px] font-serif focus:outline-none absolute inset-0 resize-none"
+                    className="w-full h-full bg-transparent py-2.5 px-3 text-[10px] font-serif focus:outline-none absolute inset-0 resize-none disabled:text-academic-slate"
                   />
                 </td>
-
                 <td className="border-r border-academic-border text-center bg-academic-dark/5 align-middle">
-                  <span className="font-mono text-sm font-black text-academic-dark">
-                    {calculateRowMarks(row.achieved).toFixed(1)}
-                  </span>
+                  <span className="font-mono text-sm font-black text-academic-dark">{calculateRowMarks(row.achieved).toFixed(1)}</span>
                 </td>
-
                 <td className="border-r border-academic-border p-0 align-top relative">
                   <textarea
+                    disabled={isReadOnly}
                     rows={2}
                     value={row.proofUploaded}
                     placeholder="Link/Ref"
                     onChange={(e) => updateRow(row.id, 'proofUploaded', e.target.value)}
-                    className="w-full h-full bg-transparent py-2.5 px-3 text-[10px] font-serif focus:outline-none absolute inset-0 resize-none"
+                    className="w-full h-full bg-transparent py-2.5 px-3 text-[10px] font-serif focus:outline-none absolute inset-0 resize-none disabled:text-academic-slate"
                   />
                 </td>
               </tr>
@@ -204,6 +205,7 @@ const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onData
         </table>
       </div>
 
+      {/* Footer */}
       <div className="p-4 border-t border-academic-border flex justify-between items-center bg-academic-paper/50">
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
@@ -214,21 +216,33 @@ const MentorMenteeGrid: React.FC<MentorMenteeGridProps> = ({ initialData, onData
 
         <div className="flex items-center gap-3">
           <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
-            <Upload size={12} />
-            Upload Proofs
+            <Upload size={12} /> Upload Proofs
           </button>
+
+          <div className="w-[1px] h-8 bg-academic-border mx-2" />
+
+          {onPrevious && (
+            <button
+              onClick={onPrevious}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+            >
+              <ChevronLeft size={12} /> Previous
+            </button>
+          )}
+
           <button 
             onClick={onClose}
-            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif"
+            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
           >
-            Finalize
+            {isReadOnly ? 'Close' : 'Close Form'}
           </button>
+
           {onNext && (
             <button
               onClick={onNext}
               className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
             >
-              Next Section <ChevronRight size={12} />
+              Next KPI <ChevronRight size={12} />
             </button>
           )}
         </div>

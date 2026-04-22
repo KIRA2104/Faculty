@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
+import { BaseGridProps } from './types';
 
+// ── Types ─────────────────────────────────────────────────────────────────────
 interface FeedbackRow {
   id: string;
   courseNameCode: string;
@@ -12,14 +14,7 @@ interface FeedbackRow {
   remarks: string;
 }
 
-interface StudentFeedbackGridProps {
-  initialData?: any;
-  onDataChange: (data: any) => void;
-  onAutoSave?: (data: any) => void;
-  onClose?: () => void;
-  onNext?: () => void;
-}
-
+// ── Helpers ───────────────────────────────────────────────────────────────────
 const makeEmptyRow = (): FeedbackRow => ({
   id: Math.random().toString(36).substr(2, 9),
   courseNameCode: '',
@@ -54,8 +49,15 @@ const ratingColor = (r: number | null) => {
   return 'text-red-500';
 };
 
-const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
-  initialData, onDataChange, onAutoSave, onClose, onNext,
+// ── Component ─────────────────────────────────────────────────────────────────
+const StudentFeedbackGrid: React.FC<BaseGridProps> = ({
+  initialData,
+  onDataChange,
+  onAutoSave,
+  onClose,
+  onNext,
+  onPrevious,
+  isReadOnly
 }) => {
   const [rows, setRows] = useState<FeedbackRow[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
@@ -72,18 +74,32 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
 
   useEffect(() => {
     onDataChange({ rows, overallAvgRating, calculatedScore });
-  }, [rows]);
+  }, [rows, overallAvgRating, calculatedScore]);
 
-  const addRow = () => { if (rows.length < 10) setRows([...rows, makeEmptyRow()]); };
-  const removeRow = (id: string) => { if (rows.length > 1) setRows(rows.filter(r => r.id !== id)); };
+  const addRow = () => {
+    if (isReadOnly || rows.length >= 10) return;
+    setRows([...rows, makeEmptyRow()]);
+  };
+
+  const removeRow = (id: string) => {
+    if (isReadOnly) return;
+    if (rows.length > 1) setRows(rows.filter(r => r.id !== id));
+  };
+
   const updateRow = (id: string, field: keyof FeedbackRow, value: any) => {
+    if (isReadOnly) return;
     let v = value;
-    if (['studentsEnrolled','respondents'].includes(field as string)) v = Math.max(0, Number(value) || 0);
+    if (['studentsEnrolled', 'respondents'].includes(field as string)) v = Math.max(0, Number(value) || 0);
     if (field === 'averageRating') v = Math.min(5, Math.max(0, Number(value) || 0));
     setRows(rows.map(r => r.id === id ? { ...r, [field]: v } : r));
   };
+
   const handleManualSave = async () => {
-    if (onAutoSave) { setSaving(true); await onAutoSave({ rows, overallAvgRating, calculatedScore }); setSaving(false); }
+    if (onAutoSave && !isReadOnly) {
+      setSaving(true);
+      await onAutoSave({ rows, overallAvgRating, calculatedScore });
+      setSaving(false);
+    }
   };
 
   const slabLabel = (r: number | null) => {
@@ -105,7 +121,7 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark">KPI 1.6: Student Feedback Score</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em]">ERP-based · Min 70% response rate · Out of 5</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">ERP-based · Min 70% response rate · Out of 5</p>
           </div>
         </div>
         <div className="flex items-center gap-4 font-serif">
@@ -113,11 +129,23 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
             <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Marks Validated</p>
             <p className="text-xl font-black text-academic-dark">{calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 10</span></p>
           </div>
-          <button onClick={handleManualSave} disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50">
-            {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
-            {saving ? 'Saving...' : 'Commit'}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleManualSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
+            >
+              {saving
+                ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" />
+                : <CheckCircle2 size={12} />}
+              {saving ? 'Saving...' : 'Commit'}
+            </button>
+          )}
+          {isReadOnly && (
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
+              Read Only
+            </div>
+          )}
         </div>
       </div>
 
@@ -149,7 +177,7 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
               <th className="px-2 py-3 w-24 text-center text-[8px] font-bold uppercase tracking-[0.1em] text-academic-slate">Avg Rating (out of 5)</th>
               <th className="px-4 py-3 w-40 text-academic-dark font-serif font-bold italic text-center text-xs">Proof Uploaded</th>
               <th className="px-4 py-3 w-36 text-academic-dark font-serif font-bold italic text-xs">Remarks</th>
-              <th className="px-1 py-3 w-10" />
+              {!isReadOnly && <th className="px-1 py-3 w-10" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-academic-border bg-white/40">
@@ -160,34 +188,48 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
                 <tr key={row.id} className="group hover:bg-white transition-all duration-200">
                   <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10">{index + 1}</td>
                   <td className="border-r border-academic-border p-0 align-top">
-                    <textarea rows={1} value={row.courseNameCode} placeholder="e.g. Data Structures (CS201)"
+                    <textarea
+                      disabled={isReadOnly}
+                      rows={1}
+                      value={row.courseNameCode}
+                      placeholder="e.g. Data Structures (CS201)"
                       onChange={e => updateRow(row.id, 'courseNameCode', e.target.value)}
-                      className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden"
+                      className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden disabled:text-academic-slate"
                       style={{ fontFamily: "'Times New Roman', Times, serif" }}
                       onInput={e => { const t = e.target as HTMLTextAreaElement; t.style.height='36px'; t.style.height=t.scrollHeight+'px'; }}
-                      ref={el => { if(el){el.style.height='36px';el.style.height=el.scrollHeight+'px';} }} />
+                      ref={el => { if(el){el.style.height='36px';el.style.height=el.scrollHeight+'px';} }}
+                    />
                   </td>
                   <td className="border-r border-academic-border p-0">
-                    <select value={row.semester} onChange={e => updateRow(row.id, 'semester', e.target.value)}
-                      className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark">
+                    <select
+                      disabled={isReadOnly}
+                      value={row.semester}
+                      onChange={e => updateRow(row.id, 'semester', e.target.value)}
+                      className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark disabled:cursor-default"
+                    >
                       <option>Sem 1</option><option>Sem 2</option><option>Summer</option><option>Annual</option>
                     </select>
                   </td>
                   <td className="border-r border-academic-border p-0 leading-none">
-                    <input type="number" min="0" max="500" placeholder="0"
+                    <input
+                      disabled={isReadOnly}
+                      type="number" min="0" max="500" placeholder="0"
                       value={row.studentsEnrolled === 0 ? '' : row.studentsEnrolled}
                       onChange={e => updateRow(row.id, 'studentsEnrolled', e.target.value===''?0:parseInt(e.target.value)||0)}
                       onFocus={e => e.target.select()}
-                      className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+                      className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:text-academic-slate"
+                    />
                   </td>
                   <td className="border-r border-academic-border p-0 leading-none">
-                    <input type="number" min="0" max="500" placeholder="0"
+                    <input
+                      disabled={isReadOnly}
+                      type="number" min="0" max="500" placeholder="0"
                       value={row.respondents === 0 ? '' : row.respondents}
                       onChange={e => updateRow(row.id, 'respondents', e.target.value===''?0:parseInt(e.target.value)||0)}
                       onFocus={e => e.target.select()}
-                      className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+                      className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:text-academic-slate"
+                    />
                   </td>
-                  {/* Response Rate % Auto */}
                   <td className="border-r border-academic-border text-center bg-academic-dark/5">
                     <div className="flex flex-col items-center">
                       <span className={`font-mono text-[11px] font-black ${rr===null?'text-academic-slate/30':rrOk?'text-emerald-600':'text-red-500'}`}>
@@ -196,27 +238,38 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
                       {rr!==null && !rrOk && <span className="text-[7px] text-red-400 font-bold">Below 70%</span>}
                     </div>
                   </td>
-                  {/* Average Rating */}
                   <td className="border-r border-academic-border p-0 leading-none">
-                    <input type="number" min="0" max="5" step="0.1" placeholder="0.0"
+                    <input
+                      disabled={isReadOnly}
+                      type="number" min="0" max="5" step="0.1" placeholder="0.0"
                       value={row.averageRating === 0 ? '' : row.averageRating}
                       onChange={e => updateRow(row.id, 'averageRating', e.target.value===''?0:parseFloat(e.target.value)||0)}
                       onFocus={e => e.target.select()}
-                      className={`w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${ratingColor(row.averageRating||null)}`} />
+                      className={`w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${ratingColor(row.averageRating||null)} disabled:text-academic-slate`}
+                    />
                   </td>
                   <td className="border-r border-academic-border p-0">
-                    <input type="text" value={row.proofDescription} placeholder="ERP screenshot / report…"
+                    <input
+                      disabled={isReadOnly}
+                      type="text" value={row.proofDescription}
+                      placeholder="ERP screenshot / report…"
                       onChange={e => updateRow(row.id, 'proofDescription', e.target.value)}
-                      className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none" />
+                      className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none disabled:text-academic-slate"
+                    />
                   </td>
                   <td className="border-r border-academic-border p-0">
-                    <input type="text" value={row.remarks} placeholder="Remarks…"
+                    <input
+                      disabled={isReadOnly}
+                      type="text" value={row.remarks} placeholder="Remarks…"
                       onChange={e => updateRow(row.id, 'remarks', e.target.value)}
-                      className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none" />
+                      className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none disabled:text-academic-slate"
+                    />
                   </td>
-                  <td className="text-center">
-                    <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={10} /></button>
-                  </td>
+                  {!isReadOnly && (
+                    <td className="text-center">
+                      <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={10} /></button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -241,10 +294,15 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
       {/* Footer */}
       <div className="p-4 bg-academic-paper border-t border-academic-border flex justify-between items-center bg-academic-paper/50">
         <div className="flex items-center gap-6">
-          <button onClick={addRow} disabled={rows.length >= 10}
-            className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95 disabled:opacity-40">
-            <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" /> Add Course
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={addRow}
+              disabled={rows.length >= 10}
+              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95 disabled:opacity-40"
+            >
+              <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" /> Add Course
+            </button>
+          )}
           <div className="flex items-center gap-4 border-l border-academic-border pl-6 py-1">
             <div className="flex flex-col">
               <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">Valid Courses</p>
@@ -260,11 +318,30 @@ const StudentFeedbackGrid: React.FC<StudentFeedbackGridProps> = ({
           <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
             <Upload size={12} /> Evidence
           </button>
-          <button onClick={onClose} className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif">
-            Finalize
+
+          <div className="w-[1px] h-8 bg-academic-border mx-2" />
+
+          {onPrevious && (
+            <button
+              onClick={onPrevious}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+            >
+              <ChevronLeft size={12} /> Previous
+            </button>
+          )}
+
+          <button
+            onClick={onClose}
+            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+          >
+            {isReadOnly ? 'Close' : 'Close Form'}
           </button>
+
           {onNext && (
-            <button onClick={onNext} className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95">
+            <button
+              onClick={onNext}
+              className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
+            >
               Next KPI <ChevronRight size={12} />
             </button>
           )}

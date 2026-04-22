@@ -71,7 +71,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
       <aside className="w-[280px] bg-white border-r border-academic-border flex flex-col fixed h-full z-20">
         {/* Logo / Brand */}
         <div className="h-20 flex items-center px-8 border-b border-academic-border bg-academic-dark text-white font-serif italic text-xl tracking-tight">
-          Academic <span className="font-sans font-bold text-xs uppercase tracking-[0.3em] ml-2 mt-1 text-academic-gold">Ledger</span>
+          Academic <span className="font-sans font-bold text-xs uppercase tracking-[0.3em] ml-2 mt-1 text-academic-gold">Form</span>
         </div>
 
         {/* User Card */}
@@ -273,7 +273,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
         {/* GLOBAL FOOTER */}
         <footer className="mt-auto p-10 border-t border-academic-border bg-white text-center">
           <p className="text-[10px] font-bold text-academic-slate uppercase tracking-[0.3em]">
-            FPAS Academic Ledger © 2026 — Integrity in Performance
+            FPAS Appraisal Form © 2026 — Integrity in Performance
           </p>
         </footer>
       </main>

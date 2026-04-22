@@ -3,48 +3,88 @@ import prisma from '../lib/prisma';
 import { authenticate } from '../middleware/auth';
 import multer from 'multer';
 import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
+import { validateKpiData } from '../schemas/kpiSchemas';
+import { computeKpiScore, recalculateAppraisalTotals } from '../services/scoringEngine';
 
 const router = Router();
-// Configure local multer storage
+
+// Secure file upload configuration
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, process.env.UPLOAD_DIR || './uploads/');
+  destination: (req: any, file, cb) => {
+    // User-specific upload directory with absolute path
+    const uploadDir = path.join(process.env.BASE_DIR || process.cwd(), 'uploads', req.user.id);
+    fs.mkdirSync(uploadDir, { recursive: true });
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    // Sanitize filename and add cryptographic suffix
+    const safeName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    cb(null, `${uniqueSuffix}-${safeName}`);
   }
 });
-const upload = multer({ storage });
 
-router.use(authenticate); // Apply JWT check to all faculty routes
+const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowedTypes = [
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+    'image/jpg',
+  ];
+
+  if (!allowedTypes.includes(file.mimetype)) {
+    return cb(new Error('Invalid file type. Only PDF, JPEG, and PNG are allowed.'));
+  }
+  cb(null, true);
+};
+
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+    files: 3 // Max 3 files per KPI
+  }
+});
+
+router.use(authenticate);
 
 // GET /api/faculty/appraisal
 router.get('/appraisal', async (req: any, res) => {
   try {
-    const cycle = await prisma.appraisalCycle.findFirst({ where: { status: 'OPEN' } });
-    if (!cycle) return res.status(404).json({ error: 'No active cycle found' });
-
     let appraisal = await prisma.appraisal.findUnique({
-      where: {
-        facultyId_cycleId: { facultyId: req.user.id, cycleId: cycle.id }
-      },
+      where: { facultyId: req.user.id },
       include: { kpiScores: { include: { evidenceFiles: true } } }
     });
 
     if (!appraisal) {
-      // Creates DRAFT if none exists
       appraisal = await prisma.appraisal.create({
         data: {
           facultyId: req.user.id,
-          cycleId: cycle.id,
           status: 'DRAFT'
         },
         include: { kpiScores: { include: { evidenceFiles: true } } }
       });
     }
 
-    res.json({ appraisal });
+    // Fetch designation weights for section max values
+    const faculty = await prisma.faculty.findUnique({ where: { id: req.user.id } });
+    const weights = await prisma.designationWeight.findUnique({
+      where: { designation: faculty?.designation }
+    });
+
+    res.json({
+      appraisal,
+      sectionMax: weights ? {
+        s1: weights.s1Max,
+        s2: weights.s2Max,
+        s3: weights.s3Max,
+        s4: weights.s4Max,
+        s5: weights.s5Max,
+      } : undefined
+    });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -53,12 +93,10 @@ router.get('/appraisal', async (req: any, res) => {
 // GET /api/faculty/history
 router.get('/history', async (req: any, res) => {
   try {
-    const history = await prisma.appraisal.findMany({
+    const appraisal = await prisma.appraisal.findUnique({
       where: { facultyId: req.user.id },
-      include: { cycle: true },
-      orderBy: { cycle: { academicYear: 'desc' } }
     });
-    res.json({ history });
+    res.json({ history: appraisal ? [appraisal] : [] });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -68,13 +106,12 @@ router.get('/history', async (req: any, res) => {
 router.get('/appraisal/:id', async (req: any, res) => {
   try {
     const appraisal = await prisma.appraisal.findFirst({
-      where: { 
+      where: {
         id: req.params.id,
         facultyId: req.user.id
       },
-      include: { 
+      include: {
         kpiScores: { include: { evidenceFiles: true } },
-        cycle: true,
         faculty: { include: { department: true } }
       }
     });
@@ -90,21 +127,32 @@ router.get('/appraisal/:id', async (req: any, res) => {
 // PUT /api/faculty/appraisal/kpi/:kpiCode
 router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
   const { kpiCode } = req.params;
-  const { dataInput, selfScore } = req.body; // selfScore calculation is generally validated here via ScoringEngine
+  const { dataInput, selfScore } = req.body;
 
   try {
-    const cycle = await prisma.appraisalCycle.findFirst({ where: { status: 'OPEN' } });
-    if (!cycle) return res.status(404).json({ error: 'No active cycle' });
+    // Validate against schema
+    const validation = validateKpiData(kpiCode, dataInput);
+    if (validation.success === false) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: validation.errors
+      });
+    }
 
     const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId_cycleId: { facultyId: req.user.id, cycleId: cycle.id } }
+      where: { facultyId: req.user.id }
     });
 
-    if (!appraisal || appraisal.status !== 'DRAFT') {
+    if (!appraisal) {
+      return res.status(404).json({ error: 'Appraisal not found' });
+    }
+
+    if (appraisal.status !== 'DRAFT') {
       return res.status(403).json({ error: 'Appraisal is not in DRAFT state' });
     }
 
-    // Upsert KPIScore
+    const computedScore = selfScore || 0;
+
     const kpiScore = await prisma.kpiScore.upsert({
       where: {
         appraisalId_kpiCode: {
@@ -113,21 +161,24 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
         }
       },
       update: {
-        dataInput,
+        dataInput: validation.data,
         selfScore,
-        computedScore: selfScore // Typically identical until HoD/Dean adjusts
+        computedScore
       },
       create: {
         appraisalId: appraisal.id,
         kpiCode,
-        dataInput,
+        dataInput: validation.data,
         selfScore,
-        computedScore: selfScore
+        computedScore
       }
     });
 
-    res.json({ kpiScore });
+    await recalculateAppraisalTotals(appraisal.id);
+
+    res.json({ kpiScore, computedScore });
   } catch (error: any) {
+    console.error('KPI save error:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -140,20 +191,21 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
   if (!file) return res.status(400).json({ error: 'File is missing' });
 
   try {
-    // Determine KpiScore lookup...
-    const cycle = await prisma.appraisalCycle.findFirst({ where: { status: 'OPEN' } });
     const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId_cycleId: { facultyId: req.user.id, cycleId: cycle!.id } }
+      where: { facultyId: req.user.id }
     });
+
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
 
     const kpiScore = await prisma.kpiScore.findUnique({
-      where: { appraisalId_kpiCode: { appraisalId: appraisal!.id, kpiCode } }
+      where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } }
     });
 
-    // EvidenceFile entity update (size in KB)
+    if (!kpiScore) return res.status(404).json({ error: 'KPI score record not found' });
+
     const evidence = await prisma.evidenceFile.create({
       data: {
-        kpiScoreId: kpiScore!.id,
+        kpiScoreId: kpiScore.id,
         fileName: file.originalname,
         filePath: file.path,
         fileType: file.mimetype,
@@ -170,9 +222,8 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
 // POST /api/faculty/appraisal/submit
 router.post('/appraisal/submit', async (req: any, res) => {
   try {
-    const cycle = await prisma.appraisalCycle.findFirst({ where: { status: 'OPEN' } });
     const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId_cycleId: { facultyId: req.user.id, cycleId: cycle!.id } },
+      where: { facultyId: req.user.id },
       include: { kpiScores: { include: { evidenceFiles: true } } }
     });
 
@@ -180,8 +231,44 @@ router.post('/appraisal/submit', async (req: any, res) => {
       return res.status(400).json({ error: 'Appraisal cannot be submitted' });
     }
 
+    // Validation: Check minimum required KPIs per section
+    const requiredKpisBySection: Record<number, string[]> = {
+      1: ['1.1', '1.9'], // Teaching workload + Course file are mandatory
+      2: ['2.1'], // At least one research output
+    };
 
-    // Validation V9: Temporarily disabled per user request
+    const missingKpis: string[] = [];
+
+    for (const [sectionNum, requiredKpis] of Object.entries(requiredKpisBySection)) {
+      const sectionInt = parseInt(sectionNum);
+      const hasAnyKpi = requiredKpis.some(kpiCode =>
+        appraisal.kpiScores.some(s => s.kpiCode === kpiCode && s.dataInput && Object.keys(s.dataInput).length > 0)
+      );
+
+      if (!hasAnyKpi) {
+        missingKpis.push(...requiredKpis);
+      }
+    }
+
+    if (missingKpis.length > 0) {
+      return res.status(400).json({
+        error: 'Incomplete appraisal',
+        missingKpis,
+        message: `Please complete at least one KPI in each required section. Missing: ${missingKpis.join(', ')}`
+      });
+    }
+
+    // Validate at least one KPI has data
+    const hasAnyData = appraisal.kpiScores.some(s =>
+      s.dataInput && Object.keys(s.dataInput).length > 0
+    );
+
+    if (!hasAnyData) {
+      return res.status(400).json({
+        error: 'Empty appraisal',
+        message: 'Please add at least one KPI entry before submitting'
+      });
+    }
 
     const updated = await prisma.appraisal.update({
       where: { id: appraisal.id },

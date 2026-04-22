@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { MetricTile } from '@/components/dashboard/MetricTile';
-import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
+import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import {
   ShieldCheck,
   Users,
@@ -111,9 +111,9 @@ export default function DeanDashboard() {
         />
       </div>
 
-      {/* ACTIONABLE APPRAISALS LEDGER */}
-      <AcademicLedger
-        title="Appraisal Approval Ledger"
+      {/* Actionable Appraisals Form */}
+      <AppraisalForm
+        title="Appraisal Approval Form"
         actionItem={
           <div className="flex items-center gap-2">
             <span className="text-[10px] uppercase font-bold text-academic-slate tracking-widest">Filter by Role</span>

@@ -62,8 +62,8 @@ model AppraisalCycle {
 
 model Appraisal {
   id              String          @id @default(uuid())
-  facultyId       String
-  cycleId         String
+  facultyId       String          @unique
+  cycleId         String?
   status          AppraisalStatus @default(DRAFT)
   s1Raw           Float           @default(0)
   s2Raw           Float           @default(0)
@@ -81,13 +81,12 @@ model Appraisal {
   aiReportText    String?
   aiReportPdfPath String?
   aiGeneratedAt   DateTime?
+  submissionDeadline DateTime?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
-  cycle           AppraisalCycle  @relation(fields: [cycleId], references: [id])
+  cycle           AppraisalCycle? @relation(fields: [cycleId], references: [id])
   faculty         Faculty         @relation(fields: [facultyId], references: [id])
   kpiScores       KpiScore[]
-
-  @@unique([facultyId, cycleId])
 }
 
 model KpiScore {

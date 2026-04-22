@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
-import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
+import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import {
   Activity,
   LayoutDashboard,
@@ -164,7 +164,7 @@ export default function AuditTrail() {
             className="mb-6 group text-academic-slate hover:text-academic-dark p-0"
           >
             <ArrowLeft size={16} className="mr-2 group-hover:-translate-x-1 transition-transform" />
-            Return to Audit Ledger
+            Return to Audit Log
           </Button>
 
           <div className="bg-white border border-academic-gold/20 rounded-sm shadow-xl overflow-hidden mb-10">
@@ -347,7 +347,7 @@ export default function AuditTrail() {
           </div>
         </div>
       ) : (
-        <AcademicLedger
+        <AppraisalForm
           title="Consolidated Audit Trail"
           subtitle="Real-time performance intelligence and AI-generated faculty analysis."
           data={reports}

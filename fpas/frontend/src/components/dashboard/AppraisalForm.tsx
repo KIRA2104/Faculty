@@ -7,7 +7,7 @@ interface Column<T> {
   className?: string;
 }
 
-interface AcademicLedgerProps<T> {
+interface AppraisalFormProps<T> {
   title: string;
   subtitle?: string;
   data: T[];
@@ -18,7 +18,7 @@ interface AcademicLedgerProps<T> {
   actionItem?: ReactNode;
 }
 
-export function AcademicLedger<T>({ 
+export function AppraisalForm<T>({ 
   title, 
   subtitle,
   data, 
@@ -27,7 +27,7 @@ export function AcademicLedger<T>({
   className,
   onRowClick,
   actionItem
-}: AcademicLedgerProps<T>) {
+}: AppraisalFormProps<T>) {
   return (
     <div className={cn("bg-white border border-academic-border rounded-sm overflow-hidden", className)}>
       <div className="p-6 border-b border-academic-border flex justify-between items-center bg-academic-paper/30">

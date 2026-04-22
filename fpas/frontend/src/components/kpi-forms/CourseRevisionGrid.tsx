@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
+import { BaseGridProps } from './types';
 
+// ── Types ─────────────────────────────────────────────────────────────────────
 interface CourseRevisionRow {
   id: string;
   courseNameCode: string;
@@ -13,14 +15,7 @@ interface CourseRevisionRow {
   remarks: string;
 }
 
-interface CourseRevisionGridProps {
-  initialData?: any;
-  onDataChange: (data: any) => void;
-  onAutoSave?: (data: any) => void;
-  onClose?: () => void;
-  onNext?: () => void;
-}
-
+// ── Constants ─────────────────────────────────────────────────────────────────
 const COURSE_TYPES = [
   'New Course',
   'Major Revision (≥30%)',
@@ -31,6 +26,7 @@ const TOTAL_CAP = 10;
 const MARKS_PER_COURSE = 5;
 const MAX_COURSES = 2;
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
 const makeEmptyRow = (): CourseRevisionRow => ({
   id: Math.random().toString(36).substr(2, 9),
   courseNameCode: '',
@@ -43,13 +39,19 @@ const makeEmptyRow = (): CourseRevisionRow => ({
   remarks: '',
 });
 
-// =IF(OR(C="New Course",C="Major Revision (≥30%)"),5,0)
 const isEligible = (row: CourseRevisionRow) =>
   row.courseNameCode.trim() !== '' &&
   (row.courseType === 'New Course' || row.courseType === 'Major Revision (≥30%)');
 
-const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
-  initialData, onDataChange, onAutoSave, onClose, onNext,
+// ── Component ─────────────────────────────────────────────────────────────────
+const CourseRevisionGrid: React.FC<BaseGridProps> = ({
+  initialData,
+  onDataChange,
+  onAutoSave,
+  onClose,
+  onNext,
+  onPrevious,
+  isReadOnly
 }) => {
   const [rows, setRows] = useState<CourseRevisionRow[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
@@ -70,17 +72,31 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
 
   useEffect(() => {
     onDataChange({ rows, calculatedScore });
-  }, [rows]);
+  }, [rows, calculatedScore]);
 
-  const addRow = () => { if (rows.length < 8) setRows([...rows, makeEmptyRow()]); };
-  const removeRow = (id: string) => { if (rows.length > 1) setRows(rows.filter(r => r.id !== id)); };
+  const addRow = () => {
+    if (isReadOnly || rows.length >= 8) return;
+    setRows([...rows, makeEmptyRow()]);
+  };
+
+  const removeRow = (id: string) => {
+    if (isReadOnly) return;
+    if (rows.length > 1) setRows(rows.filter(r => r.id !== id));
+  };
+
   const updateRow = (id: string, field: keyof CourseRevisionRow, value: any) => {
+    if (isReadOnly) return;
     let v = value;
     if (field === 'contentChangedPct') v = Math.min(100, Math.max(0, Number(value) || 0));
     setRows(rows.map(r => r.id === id ? { ...r, [field]: v } : r));
   };
+
   const handleManualSave = async () => {
-    if (onAutoSave) { setSaving(true); await onAutoSave({ rows, calculatedScore }); setSaving(false); }
+    if (onAutoSave && !isReadOnly) {
+      setSaving(true);
+      await onAutoSave({ rows, calculatedScore });
+      setSaving(false);
+    }
   };
 
   const eligibleCount = rows.filter(isEligible).length;
@@ -95,7 +111,7 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark">KPI 1.7: Course Revision / New Courses</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em]">New or ≥30% revised · BoS approved · Minor changes = 0</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">New or ≥30% revised · BoS approved · Minor changes = 0</p>
           </div>
         </div>
         <div className="flex items-center gap-4 font-serif">
@@ -103,11 +119,23 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
             <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Marks Validated</p>
             <p className="text-xl font-black text-academic-dark">{calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ {TOTAL_CAP}</span></p>
           </div>
-          <button onClick={handleManualSave} disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50">
-            {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
-            {saving ? 'Saving...' : 'Commit'}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleManualSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
+            >
+              {saving
+                ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" />
+                : <CheckCircle2 size={12} />}
+              {saving ? 'Saving...' : 'Commit'}
+            </button>
+          )}
+          {isReadOnly && (
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
+              Read Only
+            </div>
+          )}
         </div>
       </div>
 
@@ -140,7 +168,7 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
               <th className="px-2 py-3 w-16 text-center text-[8px] font-bold uppercase tracking-[0.1em] text-academic-gold bg-academic-dark/5">Marks (Auto)</th>
               <th className="px-4 py-3 w-36 text-academic-dark font-serif font-bold italic text-center text-xs">Proof Uploaded</th>
               <th className="px-4 py-3 w-32 text-academic-dark font-serif font-bold italic text-xs">Remarks</th>
-              <th className="px-1 py-3 w-10" />
+              {!isReadOnly && <th className="px-1 py-3 w-10" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-academic-border bg-white/40">
@@ -149,45 +177,67 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
                 <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10">{index + 1}</td>
                 {/* Course Name */}
                 <td className="border-r border-academic-border p-0 align-top">
-                  <textarea rows={1} value={row.courseNameCode} placeholder="e.g. Machine Learning (AI401)"
+                  <textarea
+                    disabled={isReadOnly}
+                    rows={1}
+                    value={row.courseNameCode}
+                    placeholder="e.g. Machine Learning (AI401)"
                     onChange={e => updateRow(row.id, 'courseNameCode', e.target.value)}
-                    className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden"
+                    className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden disabled:text-academic-slate"
                     style={{ fontFamily: "'Times New Roman', Times, serif" }}
                     onInput={e => { const t = e.target as HTMLTextAreaElement; t.style.height='36px'; t.style.height=t.scrollHeight+'px'; }}
-                    ref={el => { if(el){el.style.height='36px';el.style.height=el.scrollHeight+'px';} }} />
+                    ref={el => { if(el){el.style.height='36px';el.style.height=el.scrollHeight+'px';} }}
+                  />
                 </td>
                 {/* Type */}
                 <td className="border-r border-academic-border p-0">
-                  <select value={row.courseType} onChange={e => updateRow(row.id, 'courseType', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark">
+                  <select
+                    disabled={isReadOnly}
+                    value={row.courseType}
+                    onChange={e => updateRow(row.id, 'courseType', e.target.value)}
+                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark disabled:cursor-default"
+                  >
                     {COURSE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </td>
                 {/* Programme & Semester */}
                 <td className="border-r border-academic-border p-0">
-                  <input type="text" value={row.programmeSemester} placeholder="e.g. B.Tech CSE, Sem 5"
+                  <input
+                    disabled={isReadOnly}
+                    type="text" value={row.programmeSemester} placeholder="e.g. B.Tech CSE, Sem 5"
                     onChange={e => updateRow(row.id, 'programmeSemester', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[10px] font-serif focus:outline-none focus:bg-academic-paper" />
+                    className="w-full bg-transparent p-2.5 text-[10px] font-serif focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
+                  />
                 </td>
                 {/* % Content Changed */}
                 <td className="border-r border-academic-border p-0 leading-none">
-                  <input type="number" min="0" max="100" placeholder="0"
+                  <input
+                    disabled={isReadOnly}
+                    type="number" min="0" max="100" placeholder="0"
                     value={row.contentChangedPct === 0 ? '' : row.contentChangedPct}
                     onChange={e => updateRow(row.id, 'contentChangedPct', e.target.value===''?0:parseInt(e.target.value)||0)}
                     onFocus={e => e.target.select()}
-                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:text-academic-slate"
+                  />
                 </td>
                 {/* NEP/OBE */}
                 <td className="border-r border-academic-border p-0">
-                  <select value={row.nepObeCompliant} onChange={e => updateRow(row.id, 'nepObeCompliant', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark text-center">
+                  <select
+                    disabled={isReadOnly}
+                    value={row.nepObeCompliant}
+                    onChange={e => updateRow(row.id, 'nepObeCompliant', e.target.value)}
+                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark text-center disabled:cursor-default"
+                  >
                     <option>Yes</option><option>No</option>
                   </select>
                 </td>
                 {/* BoS Date */}
                 <td className="border-r border-academic-border p-0">
-                  <input type="date" value={row.bosApprovalDate} onChange={e => updateRow(row.id, 'bosApprovalDate', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper" />
+                  <input
+                    disabled={isReadOnly}
+                    type="date" value={row.bosApprovalDate} onChange={e => updateRow(row.id, 'bosApprovalDate', e.target.value)}
+                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
+                  />
                 </td>
                 {/* Marks Auto */}
                 <td className="border-r border-academic-border text-center bg-academic-dark/5">
@@ -195,19 +245,27 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
                 </td>
                 {/* Proof */}
                 <td className="border-r border-academic-border p-0">
-                  <input type="text" value={row.proofDescription} placeholder="BoS minutes / syllabus comparison…"
+                  <input
+                    disabled={isReadOnly}
+                    type="text" value={row.proofDescription} placeholder="BoS minutes / syllabus comparison…"
                     onChange={e => updateRow(row.id, 'proofDescription', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none" />
+                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none disabled:text-academic-slate"
+                  />
                 </td>
                 {/* Remarks */}
                 <td className="border-r border-academic-border p-0">
-                  <input type="text" value={row.remarks} placeholder="Remarks…"
+                  <input
+                    disabled={isReadOnly}
+                    type="text" value={row.remarks} placeholder="Remarks…"
                     onChange={e => updateRow(row.id, 'remarks', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none" />
+                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none disabled:text-academic-slate"
+                  />
                 </td>
-                <td className="text-center">
-                  <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={10} /></button>
-                </td>
+                {!isReadOnly && (
+                  <td className="text-center">
+                    <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={10} /></button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -226,10 +284,15 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
       {/* Footer */}
       <div className="p-4 bg-academic-paper border-t border-academic-border flex justify-between items-center">
         <div className="flex items-center gap-6">
-          <button onClick={addRow} disabled={rows.length >= 8}
-            className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95 disabled:opacity-40">
-            <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" /> Add Course
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={addRow}
+              disabled={rows.length >= 8}
+              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95 disabled:opacity-40"
+            >
+              <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" /> Add Course
+            </button>
+          )}
           <div className="flex items-center gap-4 border-l border-academic-border pl-6 py-1">
             <div className="flex flex-col">
               <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">Eligible Courses</p>
@@ -245,11 +308,30 @@ const CourseRevisionGrid: React.FC<CourseRevisionGridProps> = ({
           <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
             <Upload size={12} /> Evidence
           </button>
-          <button onClick={onClose} className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif">
-            Finalize
+
+          <div className="w-[1px] h-8 bg-academic-border mx-2" />
+
+          {onPrevious && (
+            <button
+              onClick={onPrevious}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+            >
+              <ChevronLeft size={12} /> Previous
+            </button>
+          )}
+
+          <button
+            onClick={onClose}
+            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+          >
+            {isReadOnly ? 'Close' : 'Close Form'}
           </button>
+
           {onNext && (
-            <button onClick={onNext} className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95">
+            <button
+              onClick={onNext}
+              className="flex items-center gap-2 px-5 py-2 bg-academic-dark text-white border border-academic-dark text-[10px) font-bold uppercase tracking-widest hover:bg-academic-gold hover:border-academic-gold transition-all font-serif shadow-md active:scale-95"
+            >
               Next KPI <ChevronRight size={12} />
             </button>
           )}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, FlaskConical, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BaseGridProps } from './types';
 
 interface InnovativeMethodRow {
   id: string;
@@ -11,14 +12,6 @@ interface InnovativeMethodRow {
   sessions: number;
   studentsBenefited: number;
   proofDescription: string;
-}
-
-interface InnovativeTeachingGridProps {
-  initialData?: any;
-  onDataChange: (data: any) => void;
-  onAutoSave?: (data: any) => void;
-  onClose?: () => void;
-  onNext?: () => void;
 }
 
 const METHOD_TYPES = [
@@ -33,7 +26,15 @@ const METHOD_TYPES = [
   'Simulation'
 ];
 
-const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initialData, onDataChange, onAutoSave, onClose, onNext }) => {
+const InnovativeTeachingGrid: React.FC<BaseGridProps> = ({ 
+  initialData, 
+  onDataChange, 
+  onAutoSave, 
+  onClose, 
+  onNext,
+  onPrevious,
+  isReadOnly 
+}) => {
   const [rows, setRows] = useState<InnovativeMethodRow[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
     if (data?.rows && Array.isArray(data.rows) && data.rows.length > 0) {
@@ -59,9 +60,10 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
 
   useEffect(() => {
     onDataChange({ rows, calculatedScore, uniqueTypesCount: uniqueTypes.size });
-  }, [rows]);
+  }, [rows, calculatedScore, uniqueTypes.size]);
 
   const addRow = () => {
+    if (isReadOnly) return;
     setRows([...rows, {
       id: Math.random().toString(36).substr(2, 9),
       methodName: '',
@@ -75,12 +77,14 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
   };
 
   const removeRow = (id: string) => {
+    if (isReadOnly) return;
     if (rows.length > 1) {
       setRows(rows.filter(r => r.id !== id));
     }
   };
 
   const updateRow = (id: string, field: keyof InnovativeMethodRow, value: any) => {
+    if (isReadOnly) return;
     let finalValue = value;
     if (typeof value === 'number') {
       finalValue = Math.min(500, Math.max(0, value)); // Sessions/Students can be higher than 50
@@ -89,7 +93,7 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
   };
 
   const handleManualSave = async () => {
-    if (onAutoSave) {
+    if (onAutoSave && !isReadOnly) {
       setSaving(true);
       await onAutoSave({ rows, calculatedScore });
       setSaving(false);
@@ -109,7 +113,7 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark">KPI 1.2: Innovative Pedagogy Registry</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em]">Teaching-Learning Process & Methodologies</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Teaching-Learning Process & Methodologies</p>
           </div>
         </div>
 
@@ -120,14 +124,21 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
                {calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 15</span>
             </p>
           </div>
-          <button
-            onClick={handleManualSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
-          >
-            {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
-            {saving ? 'Saving...' : 'Commit'}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleManualSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50"
+            >
+              {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
+              {saving ? 'Saving...' : 'Commit'}
+            </button>
+          )}
+          {isReadOnly && (
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
+              Read Only
+            </div>
+          )}
         </div>
       </div>
 
@@ -158,7 +169,7 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
               <th className="px-2 py-3 w-16 text-center text-[8px] font-bold uppercase tracking-[0.1em] text-academic-slate">Students</th>
               <th className="px-2 py-3 w-16 text-center text-[8px] font-bold uppercase tracking-[0.1em] text-academic-gold bg-academic-dark/5">Marks</th>
               <th className="px-4 py-3 w-64 text-academic-dark font-serif font-bold italic text-center text-xs">Proof / LMS Description</th>
-              <th className="px-1 py-3 w-10"></th>
+              {!isReadOnly && <th className="px-1 py-3 w-10"></th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-academic-border bg-white/40">
@@ -168,11 +179,12 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
                 
                 <td className="border-r border-academic-border p-0 align-top">
                   <textarea
+                    disabled={isReadOnly}
                     rows={1}
                     value={row.methodName}
                     placeholder="e.g. VR Prep"
                     onChange={(e) => updateRow(row.id, 'methodName', e.target.value)}
-                    className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden"
+                    className="w-full bg-transparent py-2.5 px-4 text-sm font-medium text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none overflow-hidden disabled:text-academic-slate"
                     style={{ 
                       fontFamily: "'Times New Roman', Times, serif"
                     }}
@@ -192,9 +204,10 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
 
                 <td className="border-r border-academic-border p-0">
                   <select
+                    disabled={isReadOnly}
                     value={row.methodType}
                     onChange={(e) => updateRow(row.id, 'methodType', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark"
+                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none cursor-pointer text-academic-dark disabled:cursor-default"
                   >
                     {METHOD_TYPES.map(type => (
                       <option key={type} value={type}>{type}</option>
@@ -205,18 +218,20 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
                 <td className="border-r border-academic-border p-0">
                   <input
                     type="text"
+                    disabled={isReadOnly}
                     value={row.courses}
                     placeholder="Codes"
                     onChange={(e) => updateRow(row.id, 'courses', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper"
+                    className="w-full bg-transparent p-2.5 text-[10px] font-mono focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
                   />
                 </td>
 
                 <td className="border-r border-academic-border p-0">
                   <select
+                    disabled={isReadOnly}
                     value={row.semester}
                     onChange={(e) => updateRow(row.id, 'semester', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none text-center cursor-pointer"
+                    className="w-full bg-transparent p-2.5 text-xs font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none text-center cursor-pointer disabled:cursor-default"
                   >
                     <option>Sem 1</option>
                     <option>Sem 2</option>
@@ -227,26 +242,28 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
                 <td className="border-r border-academic-border p-0 leading-none">
                   <input 
                     type="number" 
+                    disabled={isReadOnly}
                     min="0" 
                     max="500" 
                     placeholder="0"
                     value={row.sessions === 0 ? '' : row.sessions} 
                     onChange={(e) => updateRow(row.id, 'sessions', e.target.value === '' ? 0 : parseInt(e.target.value) || 0)} 
                     onFocus={(e) => e.target.select()} 
-                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:text-academic-slate" 
                   />
                 </td>
 
                 <td className="border-r border-academic-border p-0 leading-none">
                   <input 
                     type="number" 
+                    disabled={isReadOnly}
                     min="0" 
                     max="1000" 
                     placeholder="0"
                     value={row.studentsBenefited === 0 ? '' : row.studentsBenefited} 
                     onChange={(e) => updateRow(row.id, 'studentsBenefited', e.target.value === '' ? 0 : parseInt(e.target.value) || 0)} 
                     onFocus={(e) => e.target.select()} 
-                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                    className="w-full bg-transparent p-2.5 text-center text-xs font-bold focus:outline-none focus:bg-academic-paper [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:text-academic-slate" 
                   />
                 </td>
 
@@ -259,16 +276,19 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
                 <td className="border-r border-academic-border p-0">
                   <input
                     type="text"
+                    disabled={isReadOnly}
                     value={row.proofDescription}
                     placeholder="Evidence link..."
                     onChange={(e) => updateRow(row.id, 'proofDescription', e.target.value)}
-                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none"
+                    className="w-full bg-transparent p-2.5 text-[9px] font-serif focus:outline-none disabled:text-academic-slate"
                   />
                 </td>
 
-                <td className="text-center">
-                  <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={10} /></button>
-                </td>
+                {!isReadOnly && (
+                  <td className="text-center">
+                    <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={10} /></button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -278,13 +298,15 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
       {/* Control Footer */}
       <div className="p-4 bg-academic-paper border-t border-academic-border flex justify-between items-center bg-academic-paper/50">
         <div className="flex items-center gap-6">
-          <button
-            onClick={addRow}
-            className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95"
-          >
-            <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
-            Add Entry
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={addRow}
+              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-academic-dark hover:text-white transition-all active:scale-95"
+            >
+              <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
+              Add Entry
+            </button>
+          )}
           
           <div className="flex items-center gap-4 border-l border-academic-border pl-6 py-1">
             <div className="flex flex-col">
@@ -299,12 +321,25 @@ const InnovativeTeachingGrid: React.FC<InnovativeTeachingGridProps> = ({ initial
             <Upload size={12} />
             Evidence
           </button>
+
+          <div className="w-[1px] h-8 bg-academic-border mx-2" />
+
+          {onPrevious && (
+            <button
+              onClick={onPrevious}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+            >
+              <ChevronLeft size={12} /> Previous
+            </button>
+          )}
+
           <button 
             onClick={onClose}
-            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif"
+            className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
           >
-            Finalize
+            {isReadOnly ? 'Close' : 'Close Form'}
           </button>
+
           {onNext && (
             <button
               onClick={onNext}

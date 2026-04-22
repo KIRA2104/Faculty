@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BaseGridProps } from './types';
 
 interface InstituteContribution {
   id: string;
@@ -24,15 +25,15 @@ const CONTRIBUTION_TYPES = [
   'Other'
 ];
 
-interface InstituteContributionGridProps {
-  initialData?: any;
-  onDataChange: (data: any) => void;
-  onAutoSave?: (data: any) => void;
-  onClose?: () => void;
-  onNext?: () => void;
-}
-
-const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ initialData, onDataChange, onAutoSave, onClose, onNext }) => {
+const InstituteContributionGrid: React.FC<BaseGridProps> = ({ 
+  initialData, 
+  onDataChange, 
+  onAutoSave, 
+  onClose, 
+  onNext,
+  onPrevious,
+  isReadOnly 
+}) => {
   const [rows, setRows] = useState<InstituteContribution[]>(() => {
     const data = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
     if (data?.rows && Array.isArray(data.rows) && data.rows.length > 0) {
@@ -66,6 +67,7 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
   }, [rows]);
 
   const addRow = () => {
+    if (isReadOnly) return;
     setRows([...rows, {
       id: Math.random().toString(36).substr(2, 9),
       name: '',
@@ -79,17 +81,19 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
   };
 
   const removeRow = (id: string) => {
+    if (isReadOnly) return;
     if (rows.length > 1) {
       setRows(rows.filter(r => r.id !== id));
     }
   };
 
   const updateRow = (id: string, field: keyof InstituteContribution, value: any) => {
+    if (isReadOnly) return;
     setRows(rows.map(r => r.id === id ? { ...r, [field]: value } : r));
   };
 
   const handleManualSave = async () => {
-    if (onAutoSave) {
+    if (onAutoSave && !isReadOnly) {
       setSaving(true);
       await onAutoSave({ rows, calculatedScore });
       setSaving(false);
@@ -119,14 +123,21 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
                {calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 8</span>
             </p>
           </div>
-          <button
-            onClick={handleManualSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50 font-sans"
-          >
-            {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
-            {saving ? 'Saving...' : 'Commit'}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleManualSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-4 py-2 bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95 disabled:opacity-50 font-sans"
+            >
+              {saving ? <div className="w-3 h-3 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={12} />}
+              {saving ? 'Saving...' : 'Commit'}
+            </button>
+          )}
+          {isReadOnly && (
+            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest font-sans">
+              Read Only
+            </div>
+          )}
         </div>
       </div>
 
@@ -146,15 +157,15 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
           <thead>
             <tr className="bg-academic-paper/50 backdrop-blur-sm border-b border-academic-border shadow-sm text-center">
               <th className="px-1 py-3 w-10 text-[9px] font-bold text-academic-slate uppercase border-r border-academic-border font-sans">Sr.</th>
-              <th className="px-3 py-3 w-72 text-academic-dark font-bold text-xs border-r border-academic-border">Contribution / Activity Name</th>
+              <th className="px-3 py-3 w-72 text-academic-dark font-bold text-xs border-r border-academic-border font-serif">Contribution / Activity Name</th>
               <th className="px-2 py-3 w-44 text-academic-dark font-bold text-[10px] border-r border-academic-border uppercase tracking-wider font-sans">Type</th>
               <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border font-sans">Date(s)</th>
-              <th className="px-2 py-3 w-40 text-[9px] font-bold text-academic-slate border-r border-academic-border">Details / Role</th>
-              <th className="px-3 py-3 w-56 text-academic-dark font-bold italic border-r border-academic-border uppercase text-[9px]">Beneficiaries / Impact</th>
-              <th className="px-2 py-3 w-16 text-[10px] font-bold text-white uppercase border-r border-white/20 bg-[#1a237e] font-sans leading-tight">Marks<br/>(Auto)</th>
-              <th className="px-2 py-3 w-20 text-academic-slate text-[9px] font-bold border-r border-academic-border font-sans">Proof</th>
-              <th className="px-3 py-3 w-48 text-academic-dark font-bold italic text-center">Remarks</th>
-              <th className="px-1 py-3 w-10"></th>
+              <th className="px-2 py-3 w-40 text-[9px] font-bold text-academic-slate border-r border-academic-border font-sans uppercase">Details / Role</th>
+              <th className="px-3 py-3 w-56 text-academic-dark font-bold italic border-r border-academic-border uppercase text-[9px] font-serif">Beneficiaries / Impact</th>
+              <th className="px-2 py-3 w-16 text-[10px] font-bold text-white uppercase border-r border-white/20 bg-[#1a237e] font-sans leading-tight font-sans">Marks<br/>(Auto)</th>
+              <th className="px-2 py-3 w-20 text-academic-slate text-[9px] font-bold border-r border-academic-border font-sans font-sans">Proof</th>
+              <th className="px-3 py-3 w-48 text-academic-dark font-bold italic text-center font-serif">Remarks</th>
+              {!isReadOnly && <th className="px-1 py-3 w-10"></th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-academic-border bg-white/60">
@@ -163,23 +174,25 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
               const rowMarks = (index < 2 && hasName) ? 4 : 0;
               return (
                 <tr key={row.id} className="group hover:bg-white transition-all duration-200">
-                  <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10">{index + 1}</td>
+                  <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10 font-sans">{index + 1}</td>
                   
                   <td className="border-r border-academic-border p-0 align-top relative">
                     <textarea
+                      disabled={isReadOnly}
                       rows={2}
                       value={row.name}
                       placeholder="Admission counselling, Lab dev, Newsletter etc..."
                       onChange={(e) => updateRow(row.id, 'name', e.target.value)}
-                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-2"
+                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-2 disabled:text-academic-slate"
                     />
                   </td>
 
                   <td className="border-r border-academic-border p-0 font-sans">
                     <select
+                      disabled={isReadOnly}
                       value={row.type}
                       onChange={(e) => updateRow(row.id, 'type', e.target.value)}
-                      className="w-full h-full bg-transparent p-2 text-[10px] text-center font-black uppercase tracking-widest focus:outline-none focus:bg-academic-paper appearance-none"
+                      className="w-full h-full bg-transparent p-2 text-[10px] text-center font-black uppercase tracking-widest focus:outline-none focus:bg-academic-paper appearance-none disabled:text-academic-slate"
                     >
                       <option value="">Select Type...</option>
                       {CONTRIBUTION_TYPES.map(opt => <option key={opt} value={opt}>{opt}</option>)}
@@ -188,31 +201,34 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
 
                   <td className="border-r border-academic-border p-0 font-sans text-center align-middle">
                     <input
+                      disabled={isReadOnly}
                       type="text"
                       value={row.date}
                       placeholder="Term/Dates"
                       onChange={(e) => updateRow(row.id, 'date', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper uppercase tracking-tighter"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center font-mono focus:outline-none focus:bg-academic-paper uppercase tracking-tighter disabled:text-academic-slate"
                     />
                   </td>
 
-                  <td className="border-r border-academic-border p-0">
+                  <td className="border-r border-academic-border p-0 font-sans">
                     <input
+                      disabled={isReadOnly}
                       type="text"
                       value={row.role}
                       placeholder="Role played..."
                       onChange={(e) => updateRow(row.id, 'role', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center focus:outline-none focus:bg-academic-paper italic font-bold tracking-tight bg-academic-paper/5"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] text-center focus:outline-none focus:bg-academic-paper italic font-bold tracking-tight bg-academic-paper/5 disabled:text-academic-slate"
                     />
                   </td>
 
                   <td className="border-r border-academic-border p-0 align-top relative">
                     <textarea
+                      disabled={isReadOnly}
                       rows={2}
                       value={row.impact}
                       placeholder="Impact on dept/inst..."
                       onChange={(e) => updateRow(row.id, 'impact', e.target.value)}
-                      className="w-full h-full bg-transparent py-2 px-3 text-[10px] font-sans focus:outline-none focus:bg-academic-paper resize-none absolute inset-0"
+                      className="w-full h-full bg-transparent py-2 px-3 text-[10px] font-sans focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 disabled:text-academic-slate font-bold shrink-0"
                     />
                   </td>
 
@@ -224,28 +240,32 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
 
                   <td className="border-r border-academic-border p-0 text-center font-sans">
                     <select
+                      disabled={isReadOnly}
                       value={row.proofUploaded}
                       onChange={(e) => updateRow(row.id, 'proofUploaded', e.target.value as any)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] font-bold text-center appearance-none focus:outline-none"
+                      className="w-full h-full bg-transparent p-2.5 text-[10px] font-bold text-center appearance-none focus:outline-none disabled:text-academic-slate"
                     >
                       <option value="Yes">Yes</option>
                       <option value="No">No</option>
                     </select>
                   </td>
 
-                  <td className="border-r border-academic-border p-0 align-top relative text-center">
+                  <td className="border-r border-academic-border p-0 align-top relative text-center font-serif">
                      <textarea
+                      disabled={isReadOnly}
                       rows={2}
                       value={row.remarks}
                       placeholder="..."
                       onChange={(e) => updateRow(row.id, 'remarks', e.target.value)}
-                      className="w-full h-full bg-transparent py-1.5 px-2 text-[10px] focus:outline-none absolute inset-0 border-transparent italic"
+                      className="w-full h-full bg-transparent py-1.5 px-2 text-[10px] focus:outline-none absolute inset-0 border-transparent italic disabled:text-academic-slate font-serif"
                     />
                   </td>
 
-                  <td className="text-center align-middle">
-                    <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={12} /></button>
-                  </td>
+                  {!isReadOnly && (
+                    <td className="text-center align-middle font-sans">
+                      <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={12} /></button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -255,13 +275,15 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
 
       <div className="p-4 border-t border-academic-border flex justify-between items-center bg-academic-paper/50 font-sans">
         <div className="flex items-center gap-6">
-          <button
-            onClick={addRow}
-            className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-[#1a237e] hover:text-white transition-all active:scale-95"
-          >
-            <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
-            Add Contribution
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={addRow}
+              className="group flex items-center gap-2 px-6 py-2 bg-white text-academic-dark border border-academic-border shadow-sm font-serif font-bold text-xs hover:bg-[#1a237e] hover:text-white transition-all active:scale-95"
+            >
+              <Plus size={14} className="group-hover:rotate-90 transition-transform duration-300" />
+              Add Contribution
+            </button>
+          )}
           
           <div className="px-4 py-1.5 bg-[#1a237e] text-white rounded-full text-[9px] font-black uppercase tracking-[0.2em] shadow-lg">
             Impact: Internal Growth & Visibility
@@ -273,11 +295,23 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
             <Upload size={12} />
             Upload Evidence
           </button>
+          
+          <div className="w-[1px] h-8 bg-academic-border mx-2" />
+
+          {onPrevious && (
+            <button
+              onClick={onPrevious}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-academic-paper transition-all font-serif"
+            >
+              <ChevronLeft size={12} /> Previous
+            </button>
+          )}
+
           <button 
             onClick={onClose}
             className="flex items-center gap-2 px-4 py-2 bg-white text-academic-dark border border-academic-border text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all font-serif"
           >
-            Finalize
+            {isReadOnly ? 'Close' : 'Close Form'}
           </button>
           {onNext && (
             <button
@@ -294,3 +328,4 @@ const InstituteContributionGrid: React.FC<InstituteContributionGridProps> = ({ i
 };
 
 export default InstituteContributionGrid;
+

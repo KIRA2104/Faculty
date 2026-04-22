@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { MetricTile } from '@/components/dashboard/MetricTile';
-import { AcademicLedger } from '@/components/dashboard/AcademicLedger';
+import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import { 
   Users, 
   ClipboardCheck, 
@@ -80,9 +80,9 @@ export default function HodDashboard() {
         />
       </div>
 
-      {/* PERSONNEL LEDGER */}
-      <AcademicLedger 
-        title="Faculty Personnel Ledger"
+      {/* PERSONNEL RECORD */}
+      <AppraisalForm 
+        title="Faculty Personnel Record"
         data={facultyList}
         keyExtractor={(f) => f.id}
         columns={[
