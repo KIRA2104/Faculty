@@ -29,6 +29,7 @@ model Faculty {
   hodDepartments Department[] @relation("HodFaculty")
   department     Department   @relation(fields: [departmentId], references: [id])
   notifications  Notification[]
+  notificationsClearedAt DateTime?
   deanSchools    School[]     @relation("DeanFaculty")
 }
 

@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 
 const NAV_ITEMS = [
-  { label: 'Intelligence Hub', href: '/dean/dashboard', icon: LayoutDashboard },
+  { label: 'Faculty Registry', href: '/dean/dashboard', icon: LayoutDashboard },
   { label: 'Audit Trail', href: '/dean/audit', icon: Activity },
   { label: 'Finalized Marks', href: '/dean/marks', icon: FileCheck },
 ];

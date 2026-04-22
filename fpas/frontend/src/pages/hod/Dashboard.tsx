@@ -17,7 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
-  { label: 'Dept Overview', href: '/hod/dashboard', icon: LayoutDashboard },
+  { label: 'Faculty Registry', href: '/hod/dashboard', icon: LayoutDashboard },
   { label: 'Analytics', href: '/hod/analytics', icon: BarChart3 },
   { label: 'Configuration', href: '/hod/settings', icon: Settings },
 ];

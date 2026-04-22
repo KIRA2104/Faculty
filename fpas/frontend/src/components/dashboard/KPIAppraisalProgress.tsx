@@ -8,7 +8,7 @@ interface KPIAppraisalProgressProps {
   className?: string;
 }
 
-export const KPIAppraisalProgress = ({ appraisal, inputs, className }: KPIAppraisalProgressProps) => {
+export const KPIAppraisalProgress = ({ inputs, className }: KPIAppraisalProgressProps) => {
   const facultyKpis = KPI_DATA.filter(k => k.section <= 4);
   const totalKpis = facultyKpis.length;
   const completedKpis = facultyKpis.filter(k => inputs[k.code] && inputs[k.code] !== '').length;

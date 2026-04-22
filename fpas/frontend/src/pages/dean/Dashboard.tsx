@@ -2,7 +2,6 @@ import { useEffect, useState, useMemo } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
-import { MetricTile } from '@/components/dashboard/MetricTile';
 import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import {
   Users,
@@ -15,12 +14,11 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { FacultyIntelligenceCard } from '@/components/dashboard/FacultyIntelligenceCard';
 // Intelligence charts removed from compact header
 
 
 const NAV_ITEMS = [
-  { label: 'Intelligence Hub', href: '/dean/dashboard', icon: LayoutDashboard },
+  { label: 'Faculty Registry', href: '/dean/dashboard', icon: LayoutDashboard },
   { label: 'Audit Trail', href: '/dean/audit', icon: Activity },
   { label: 'Finalized Marks', href: '/dean/marks', icon: FileCheck },
 ];
@@ -63,22 +61,6 @@ export default function DeanDashboard() {
     }
   };
 
-  const resetToDraft = async (appraisalId: string) => {
-    if (!window.confirm("Are you sure you want to reset this appraisal to DRAFT? This will unlock it for the faculty member.")) return;
-    try {
-      await axios.post(`/api/dean/appraisal/${appraisalId}/reset`);
-      alert("Appraisal has been reset to DRAFT and unlocked.");
-      // Refresh the local list state
-      setFacultyList(prev => prev.map(f => {
-        if (f.appraisals?.[0]?.id === appraisalId) {
-          return { ...f, appraisals: [{ ...f.appraisals[0], status: 'DRAFT' }] };
-        }
-        return f;
-      }));
-    } catch (e) {
-      alert("Failed to reset appraisal.");
-    }
-  };
 
   const [reminding, setReminding] = useState(false);
 
@@ -206,9 +188,9 @@ export default function DeanDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Faculty Registry */}
-        <div className="xl:col-span-8">
+      <div className="grid grid-cols-1 gap-8 items-start">
+        {/* Faculty Registry */}
+        <div className="xl:col-span-12">
           <AppraisalForm
             title="Faculty Appraisal Registry"
             onRowClick={(f) => setSelectedFaculty(f)}
@@ -314,16 +296,6 @@ export default function DeanDashboard() {
                 className: "text-right"
               }
             ]}
-          />
-        </div>
-
-        {/* Right Column: Intelligence Panel */}
-        <div className="xl:col-span-4 sticky top-6">
-          <FacultyIntelligenceCard 
-            appraisalId={selectedFaculty?.appraisals?.[0]?.id || null} 
-            facultyName={selectedFaculty?.fullName || null}
-            status={selectedFaculty?.appraisals?.[0]?.status}
-            className="h-[calc(100vh-160px)] shadow-xl" 
           />
         </div>
       </div>

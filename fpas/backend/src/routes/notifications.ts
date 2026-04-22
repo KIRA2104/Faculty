@@ -13,16 +13,30 @@ const router = Router();
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Auth required' });
 
-    // 1. Fetch persistent notifications for this user
-    const dbNotifications = await prisma.notification.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-      take: 10
+    // Fetch user for notificationsClearedAt timestamp
+    const user = await prisma.faculty.findUnique({
+      where: { id: userId },
+      select: { notificationsClearedAt: true }
     });
 
-    // 2. Fetch derived activity feed
+    const clearedAt = user?.notificationsClearedAt || new Date(0);
+
+    const dbNotifications = await prisma.notification.findMany({
+      where: { 
+        userId,
+        createdAt: { gt: clearedAt }
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20
+    });
+
+    // 2. Fetch derived activity feed (after they were last cleared)
     const recent = await prisma.appraisal.findMany({
+      where: {
+        updatedAt: { gt: clearedAt }
+      },
       take: 15,
       orderBy: { updatedAt: 'desc' },
       select: {
@@ -89,7 +103,7 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
         read: false,
       });
 
-      if (appraisal.aiGeneratedAt && appraisal.aiReportText) {
+      if (appraisal.aiGeneratedAt && appraisal.aiReportText && new Date(appraisal.aiGeneratedAt) > clearedAt) {
         notifications.push({
           id: `${appraisal.id}-ai`,
           type: 'report',
@@ -101,13 +115,39 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       }
     });
 
-    // Sort by timestamp descending, keep top 15
+    // Sort by timestamp descending
     notifications.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
     
     res.json({ notifications: notifications.slice(0, 15) });
   } catch (error) {
     console.error('Notifications error:', error);
     res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
+});
+
+/**
+ * POST /api/notifications/clear
+ * Clears all notifications for the user by updating the clearedAt timestamp.
+ */
+router.post('/clear', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Auth required' });
+
+    await prisma.faculty.update({
+      where: { id: userId },
+      data: { notificationsClearedAt: new Date() }
+    });
+
+    // Optional: Also delete physical db notifications to clean up
+    await prisma.notification.deleteMany({
+      where: { userId }
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Failed to clear notifications:', error);
+    res.status(500).json({ error: 'Failed to clear notifications' });
   }
 });
 

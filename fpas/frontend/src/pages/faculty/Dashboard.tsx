@@ -19,11 +19,8 @@ import {
   History,
   FileText,
   Send,
-  CalendarClock,
   CheckCircle2,
-  AlertTriangle,
-  Flame
-} from 'lucide-react';
+  AlertTriangle} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Chart as ChartJS,

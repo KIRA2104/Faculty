@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BaseGridProps } from './types';
 
@@ -31,7 +31,6 @@ const SocietyContributionGrid: React.FC<BaseGridProps> = ({
   onDataChange, 
   onAutoSave, 
   onClose, 
-  onNext,
   onPrevious,
   isReadOnly 
 }) => {

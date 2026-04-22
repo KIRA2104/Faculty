@@ -80,6 +80,16 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
     });
   };
 
+  const clearAll = async () => {
+    if (!window.confirm("Clear all notifications and activity feed?")) return;
+    try {
+      await axios.post('/api/notifications/clear');
+      setNotifications([]);
+    } catch (e) {
+      console.error('Failed to clear notifications', e);
+    }
+  };
+
 
   return (
     <div className="min-h-screen bg-academic-paper flex text-academic-dark font-sans selection:bg-academic-gold selection:text-white">
@@ -174,11 +184,18 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
                 <div className="absolute right-0 top-10 w-80 bg-white border border-academic-border rounded-sm shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-academic-border bg-academic-dark text-white">
                     <span className="text-[10px] font-bold uppercase tracking-widest">Notifications</span>
-                    {unreadCount > 0 && (
-                      <button onClick={markAllRead} className="text-[9px] text-academic-gold/80 hover:text-academic-gold uppercase tracking-wider">
-                        Mark all read
-                      </button>
-                    )}
+                    <div className="flex gap-3">
+                      {unreadCount > 0 && (
+                        <button onClick={markAllRead} className="text-[9px] text-academic-gold/60 hover:text-academic-gold uppercase tracking-wider border-r border-white/20 pr-3">
+                          Mark read
+                        </button>
+                      )}
+                      {notifications.length > 0 && (
+                        <button onClick={clearAll} className="text-[9px] text-academic-gold/80 hover:text-academic-gold uppercase tracking-wider font-bold">
+                          Clear All
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="divide-y divide-academic-border max-h-72 overflow-y-auto">
                     {notifications.length === 0 ? (
