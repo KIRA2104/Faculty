@@ -268,5 +268,14 @@ export const KPI_DATA = [
     formulaDesc: '4 per activity | Cap = 8',
     max: 8,
     type: 'COMPOSITE_CAPPED'
+  },
+  {
+    code: '5.1',
+    section: 5,
+    title: 'Professional Attributes (Institutional Residency)',
+    description: 'Flexibility, Responsiveness, Innovation, Initiative, Interpersonal Skills, Collaboration, Leadership, Feedback Seeking, Self-Improvement',
+    formulaDesc: 'ROUND((HoD Total + Dean Total) ÷ 2)',
+    max: 45,
+    type: 'AVERAGE_AUDITOR'
   }
 ];

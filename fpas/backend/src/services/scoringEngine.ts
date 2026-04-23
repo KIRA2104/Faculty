@@ -126,7 +126,7 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
 
   const kpis = await prisma.kpiMaster.findMany();
   
-  let s1Raw = 0; let s2Raw = 0; let s3Raw = 0; let s4Raw = 0;
+  let s1Raw = 0; let s2Raw = 0; let s3Raw = 0; let s4Raw = 0; let s5Raw = 0;
 
   // 1. Calculate Raw Totals Synchronously
   appraisal.kpiScores.forEach(score => {
@@ -138,11 +138,19 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
     if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;
     if (score.deanScore !== null && score.deanScore !== undefined) finalVal = score.deanScore;
 
+    if (kpiMeta.sectionNumber === 5) return;
+
     if (kpiMeta.sectionNumber === 1) s1Raw += finalVal;
     else if (kpiMeta.sectionNumber === 2) s2Raw += finalVal;
     else if (kpiMeta.sectionNumber === 3) s3Raw += finalVal;
     else if (kpiMeta.sectionNumber === 4) s4Raw += finalVal;
   });
+
+  // Calculate Section 5 Raw Score: ROUND((HoD Total + Dean Total) / 2)
+  const s5Kpi = appraisal.kpiScores.find(s => s.kpiCode === '5.1');
+  const s5HodTotal = s5Kpi?.hodScore || 0;
+  const s5DeanTotal = s5Kpi?.deanScore || 0;
+  s5Raw = Math.round((s5HodTotal + s5DeanTotal) / 2);
 
   // 2. Fire Async Updates for Computed Scores
   const updatePromises = appraisal.kpiScores.map(async (score) => {
@@ -153,6 +161,12 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
     if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;
     if (score.deanScore !== null && score.deanScore !== undefined) finalVal = score.deanScore;
 
+    if (score.kpiCode === '5.1') {
+      const hodVal = score.hodScore || 0;
+      const deanVal = score.deanScore || 0;
+      finalVal = Math.round((hodVal + deanVal) / 2);
+    }
+
     return prisma.kpiScore.update({
       where: { id: score.id },
       data: { computedScore: finalVal }
@@ -162,23 +176,25 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
   await Promise.all(updatePromises);
 
   // 3. Scale and Update Appraisal
-  const s1Weighted = computeScaledScore(s1Raw, 125, weights.s1Max);
-  const s2Weighted = computeScaledScore(s2Raw, 550, weights.s2Max);
-  const s3Weighted = computeScaledScore(s3Raw, 50, weights.s3Max);
-  const s4Weighted = computeScaledScore(s4Raw, 30, weights.s4Max);
+  // Capping raw totals at the institutional "Raw Max" before scaling
+  const s1Weighted = computeScaledScore(Math.min(s1Raw, 125), 125, weights.s1Max);
+  const s2Weighted = computeScaledScore(Math.min(s2Raw, 50),  50,  weights.s2Max);
+  const s3Weighted = computeScaledScore(Math.min(s3Raw, 50),  50,  weights.s3Max);
+  const s4Weighted = computeScaledScore(Math.min(s4Raw, 30),  30,  weights.s4Max);
+  const s5Weighted = computeScaledScore(Math.min(s5Raw, 45),  45,  (weights as any).s5Max);
 
-  const grandTotal = s1Weighted + s2Weighted + s3Weighted + s4Weighted;
+  const grandTotal = s1Weighted + s2Weighted + s3Weighted + s4Weighted + s5Weighted;
   const percentage = (grandTotal / 300) * 100;
   const band = getPerformanceBand(grandTotal);
 
   await prisma.appraisal.update({
     where: { id: appraisalId },
     data: {
-      s1Raw, s2Raw, s3Raw, s4Raw,
-      s1Weighted, s2Weighted, s3Weighted, s4Weighted,
+      s1Raw, s2Raw, s3Raw, s4Raw, s5Raw,
+      s1Weighted, s2Weighted, s3Weighted, s4Weighted, s5Weighted,
       grandTotal,
       percentage,
       performanceBand: band
-    }
+    } as any
   });
 }

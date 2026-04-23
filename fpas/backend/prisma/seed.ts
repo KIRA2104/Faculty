@@ -298,13 +298,18 @@ const kpiMasterData = [
     formulaConfig: { countField: "activitiesCount", multiplier: 4, cap: 8 },
     proofRequirements: ["Activity report with photos", "Beneficiary list"]
   },
-
+  // ── SECTION V: PROFESSIONAL QUALITIES (Raw Max: 45) ──
+  {
+    kpiCode: "5.1", sectionNumber: 5, name: "Professional Attributes", maxMarks: 45, formulaType: "AVERAGE_AUDITOR",
+    formulaConfig: {},
+    proofRequirements: ["Auditor verified rating (9 Traits)"]
+  },
 ];
 
 const designationWeights = [
-  { designation: "Professor",           s1Max: 130, s2Max: 100, s3Max: 40, s4Max: 30 },
-  { designation: "AssociateProfessor",  s1Max: 140, s2Max: 85,  s3Max: 45, s4Max: 30 },
-  { designation: "AssistantProfessor",  s1Max: 150, s2Max: 70,  s3Max: 50, s4Max: 30 }
+  { designation: "Professor",           s1Max: 100, s2Max: 70, s3Max: 40, s4Max: 30, s5Max: 60 },
+  { designation: "AssociateProfessor",  s1Max: 110, s2Max: 60, s3Max: 45, s4Max: 30, s5Max: 55 },
+  { designation: "AssistantProfessor",  s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 }
 ];
 
 async function main() {

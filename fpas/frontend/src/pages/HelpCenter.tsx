@@ -19,8 +19,8 @@ const FAQ_DATA = [
     icon: BookOpen,
     questions: [
       {
-        q: "What is the new 4-section model?",
-        a: "The system has been streamlined into four core academic sections: Section I (Teaching, 150 pts), Section II (Research, 80 pts), Section III (Outreach, 40 pts), and Section IV (Service, 30 pts). Section 5 has been decommissioned to focus on purely academic outcomes."
+        q: "What is the new 5-section model?",
+        a: "The system is built on five core academic sections: Section I (Teaching, 125 pts), Section II (Research, 50 pts), Section III (Outreach, 50 pts), Section IV (Service, 30 pts), and Section V (Professional Qualities, 45 pts). Each section is weighted according to institutional requirements."
       },
       {
         q: "How is my final score calculated?",
@@ -77,7 +77,8 @@ export default function HelpCenter() {
             { label: 'Teaching', icon: FileText, color: 'bg-blue-50 text-blue-700 border-blue-100' },
             { label: 'Research', icon: FlaskConical, color: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
             { label: 'Outreach', icon: Users, color: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
-            { label: 'Service', icon: Award, color: 'bg-amber-50 text-amber-700 border-amber-100' }
+            { label: 'Service', icon: Award, color: 'bg-amber-50 text-amber-700 border-amber-100' },
+            { label: 'Professional', icon: ShieldCheck, color: 'bg-academic-gold/5 text-academic-gold border-academic-gold/10' }
           ].map((item) => (
             <div key={item.label} className={`p-6 border rounded-sm transition-all hover:shadow-lg flex flex-col items-center text-center group cursor-help ${item.color}`}>
               <item.icon size={24} className="mb-4 transform group-hover:scale-110 transition-transform" />

@@ -4,6 +4,8 @@ import { ReactNode } from 'react';
  * Base interface for all KPI grid component props
  */
 export interface BaseGridProps<T = any> {
+  /** The identifying code for this KPI (e.g., '1.1') */
+  kpiCode: string;
   /** Existing KPI data from backend (parsed from JSON) */
   initialData?: T;
   /** Callback when data changes - parent updates local state */

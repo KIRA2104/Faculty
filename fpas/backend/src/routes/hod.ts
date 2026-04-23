@@ -29,7 +29,8 @@ router.get('/department/faculty', async (req: any, res) => {
     const faculty = await prisma.faculty.findMany({
       where: { 
         departmentId: dept.id,
-        id: { notIn: excludedIds }
+        id: { notIn: excludedIds },
+        isActive: true
       },
       include: { appraisals: true }
     });
@@ -151,7 +152,7 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     // 3. Robust weight lookup
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
-    }) || { s1Max: 150, s2Max: 70, s3Max: 50, s4Max: 30 };
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     // 4. Generate Metric-Dense AI Audit Report
     const aiText = await generateAiReport(
@@ -189,7 +190,10 @@ router.get('/audit/reports', async (req: any, res) => {
 
     const appraisals = await prisma.appraisal.findMany({
       where: { 
-        faculty: { departmentId: dept.id },
+        faculty: { 
+          departmentId: dept.id,
+          isActive: true
+        },
         status: { not: 'DRAFT' } // Show everything that started the workflow
       },
       include: {
@@ -231,7 +235,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
-    }) || { s1Max: 150, s2Max: 70, s3Max: 50, s4Max: 30 };
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     const aiText = await generateAiReport(
       appraisal.faculty, 

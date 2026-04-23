@@ -2,9 +2,9 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 
 // Initialize Gemini API
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
-const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 const jsonModel = genAI.getGenerativeModel({ 
-  model: 'gemini-1.5-flash',
+  model: 'gemini-2.5-flash',
   generationConfig: { responseMimeType: "application/json" }
 });
 
@@ -20,6 +20,7 @@ export async function generateAiReport(
     s2: weights.s2Max ? `${Math.round((appraisalData.s2Weighted / weights.s2Max) * 100)}%` : 'N/A',
     s3: weights.s3Max ? `${Math.round((appraisalData.s3Weighted / weights.s3Max) * 100)}%` : 'N/A',
     s4: weights.s4Max ? `${Math.round((appraisalData.s4Weighted / weights.s4Max) * 100)}%` : 'N/A',
+    s5: weights.s5Max ? `${Math.round((appraisalData.s5Weighted / weights.s5Max) * 100)}%` : 'N/A',
   } : null;
 
   const historicalSnippet = historicalAppraisals.length > 0
@@ -44,8 +45,9 @@ Grand Total: ${appraisalData.grandTotal}/300 (${appraisalData.percentage}%) — 
 SECTION SCORES:
 - Teaching: ${appraisalData.s1Weighted}/${weights?.s1Max || 150} (${utilization?.s1})
 - Research: ${appraisalData.s2Weighted}/${weights?.s2Max || 80} (${utilization?.s2})
-- Outreach: ${appraisalData.s3Weighted}/${weights?.s3Max || 40} (${utilization?.s3})
+- Outreach: ${appraisalData.s3Weighted}/${weights?.s3Max || 50} (${utilization?.s3})
 - Service: ${appraisalData.s4Weighted}/${weights?.s4Max || 30} (${utilization?.s4})
+- Professional: ${appraisalData.s5Weighted}/${weights?.s5Max || 45} (${utilization?.s5})
 
 HISTORY: ${historicalSnippet}
 KEY KPIs: ${highlights}

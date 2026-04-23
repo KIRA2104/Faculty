@@ -30,7 +30,6 @@ export function EvidenceUploadModal({
   onClose,
   kpiCode,
   kpiTitle,
-  appraisalId,
   existingFiles = [],
   isReadOnly = false,
   onUploadSuccess

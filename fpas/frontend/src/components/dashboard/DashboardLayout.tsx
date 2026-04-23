@@ -145,9 +145,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
 
         {/* Sidebar Footer */}
         <div className="p-6 border-t border-academic-border space-y-4 shrink-0">
-          <button className="flex items-center gap-4 px-4 text-[10px] font-bold uppercase tracking-widest text-academic-slate hover:text-academic-dark transition-colors whitespace-nowrap w-full">
-            <HelpCircle size={14} /> Help Center
-          </button>
+          {/* Help Center removed per user request */}
           <button
             onClick={logout}
             className="flex items-center gap-4 px-4 text-[10px] font-bold uppercase tracking-widest text-rose-700 hover:text-rose-900 transition-colors whitespace-nowrap w-full"
@@ -175,7 +173,17 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
             <div className="flex items-center gap-2">
               <div className="h-1 w-8 bg-academic-gold" />
               <span className="font-serif font-bold text-lg italic capitalize">
-                {location.pathname.split('/').pop()?.replace('-', ' ')}
+                {(() => {
+                  const segments = location.pathname.split('/').filter(Boolean);
+                  const last = segments[segments.length - 1];
+                  const penultimate = segments[segments.length - 2];
+                  
+                  // If last segment is a UUID/ID (contains digits or is very long), use penultimate
+                  if (last && (/\d/.test(last) || last.length > 20)) {
+                    return penultimate?.replace('-', ' ') || 'Audit View';
+                  }
+                  return last?.replace('-', ' ') || 'Dashboard';
+                })()}
               </span>
             </div>
           </div>

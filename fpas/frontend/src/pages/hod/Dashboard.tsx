@@ -124,7 +124,7 @@ export default function HodDashboard() {
               <option value="s2Weighted">S2: RESEARCH</option>
               <option value="s3Weighted">S3: CO-CURRICULAR</option>
               <option value="s4Weighted">S4: UNIVERSITY</option>
-              <option value="s4Weighted">S4: SERVICE</option>
+              <option value="s5Weighted">S5: PROFESSIONAL</option>
             </select>
           </div>
         }
@@ -162,6 +162,11 @@ export default function HodDashboard() {
           {
             header: 'S4',
             accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s4Weighted || 0}</span>,
+            className: "w-[7%]"
+          },
+          {
+            header: 'S5',
+            accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s5Weighted || 0}</span>,
             className: "w-[7%]"
           },
           {

@@ -30,6 +30,7 @@ import UniversityContributionGrid from './UniversityContributionGrid';
 import InstituteContributionGrid from './InstituteContributionGrid';
 import TrustContributionGrid from './TrustContributionGrid';
 import SocietyContributionGrid from './SocietyContributionGrid';
+import ProfessionalQualitiesGrid from './ProfessionalQualitiesGrid';
 
 /**
  * Map of KPI codes to their grid components
@@ -65,6 +66,7 @@ const KPI_COMPONENTS: Record<string, React.ComponentType<BaseGridProps<any>>> = 
   '4.2': InstituteContributionGrid,
   '4.3': TrustContributionGrid,
   '4.4': SocietyContributionGrid,
+  '5.1': ProfessionalQualitiesGrid,
 };
 
 interface KpiModalWrapperProps {
@@ -118,6 +120,7 @@ export const KpiModalWrapper: React.FC<KpiModalWrapperProps> = ({
   return (
     <div className="animate-in slide-in-from-bottom-8 duration-500">
       <GridComponent
+        kpiCode={kpiCode}
         initialData={initialData}
         onDataChange={onDataChange}
         onAutoSave={onAutoSave}

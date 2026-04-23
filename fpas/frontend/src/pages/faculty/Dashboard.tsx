@@ -55,6 +55,7 @@ interface SectionMax {
   s2: number;
   s3: number;
   s4: number;
+  s5: number;
 }
 
 export default function FacultyDashboard() {
@@ -128,8 +129,8 @@ export default function FacultyDashboard() {
     const sectionKpis = KPI_DATA.filter(k => k.section === section);
     const sum = sectionKpis.reduce((acc, k) => acc + (scores[k.code] || 0), 0);
     const max = sectionMax ?
-      (section === 1 ? sectionMax.s1 : section === 2 ? sectionMax.s2 : section === 3 ? sectionMax.s3 : sectionMax.s4) :
-      [0, 125, 50, 50, 30][section];
+      (section === 1 ? sectionMax.s1 : section === 2 ? sectionMax.s2 : section === 3 ? sectionMax.s3 : section === 4 ? sectionMax.s4 : sectionMax.s5) :
+      [0, 125, 50, 50, 30, 45][section];
     return Math.min(sum, max);
   }, [scores, sectionMax]);
 
@@ -231,7 +232,8 @@ export default function FacultyDashboard() {
       '1.1','1.2','1.3','1.4','1.5','1.6','1.7','1.8','1.9','1.10',
       '2.1','2.2','2.3','2.4','2.5','2.6','2.7','2.8','2.9','2.10','2.11',
       '3.1','3.2','3.3','3.4','3.5',
-      '4.1','4.2','4.3','4.4'
+      '4.1','4.2','4.3','4.4',
+      '5.1'
     ].includes(k.code)) {
       setExpandedKpi(k.code);
     }
@@ -260,7 +262,8 @@ export default function FacultyDashboard() {
     'I: Teaching Performance',
     'II: Research & Innovation',
     'III: Co-curricular & Outreach',
-    'IV: University Contributions'
+    'IV: University Contributions',
+    'V: Professional Qualities'
   ][activeSection];
 
   return (
@@ -355,12 +358,12 @@ export default function FacultyDashboard() {
               { id: 1, label: 'Section I: Teaching', icon: BookOpen },
               { id: 2, label: 'Section II: Research', icon: FlaskConical },
               { id: 3, label: 'Section III: Outreach', icon: Users },
-              { id: 4, label: 'Section IV: Service', icon: Award }
+              { id: 4, label: 'Section IV: Service', icon: Award },
             ].map(section => {
               const currentScore = getSectionTotal(section.id);
               const maxScore = sectionMax ? 
-                (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : sectionMax.s4) : 
-                [0, 125, 550, 50, 30][section.id];
+                (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : 
+                [0, 125, 50, 50, 30, 45][section.id];
 
               return (
                 <button

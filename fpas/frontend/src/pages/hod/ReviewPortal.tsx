@@ -104,7 +104,11 @@ export default function AuditorReviewPortal() {
         const remarks: Record<string, string> = {};
         if (app.kpiScores) {
           app.kpiScores.forEach((k: any) => {
-            scores[k.kpiCode] = isDeanMode ? (k.deanScore ?? k.hodScore ?? k.selfScore) : (k.hodScore ?? k.selfScore);
+            if (k.kpiCode === '5.1') {
+              scores[k.kpiCode] = Math.round(((k.hodScore || 0) + (k.deanScore || 0)) / 2);
+            } else {
+              scores[k.kpiCode] = isDeanMode ? (k.deanScore ?? k.hodScore ?? k.selfScore) : (k.hodScore ?? k.selfScore);
+            }
             remarks[k.kpiCode] = k.remarks || '';
           });
         }
@@ -241,45 +245,39 @@ export default function AuditorReviewPortal() {
             </p>
           </div>
 
-          <div className="flex items-end gap-8 bg-black/20 p-6 rounded-sm border border-white/5 backdrop-blur-sm">
-            <div className="text-right border-r border-white/10 pr-8">
-              <span className="text-academic-paper/60 text-[10px] font-bold uppercase tracking-widest block mb-1">Current Calculated Score</span>
-              <span className="text-4xl font-serif font-black text-academic-gold tracking-tighter">
+          <div className="flex flex-col md:flex-row items-center gap-4 bg-black/30 p-2 rounded-sm border border-white/10 backdrop-blur-md shadow-inner">
+            <div className="px-6 py-2 border-r border-white/10 text-right">
+              <span className="text-academic-paper/60 text-[8px] font-bold uppercase tracking-[0.2em] block mb-1">Audit Score Aggregate</span>
+              <span className="text-3xl font-serif font-black text-academic-gold tracking-tighter">
                 {appraisal?.grandTotal}
                 <span className="text-sm font-normal text-academic-paper/40 ml-1">/ 300</span>
               </span>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 px-4">
               <button
                 onClick={() => setBulkEvidenceOpen(true)}
-                className="flex items-center gap-2 px-6 py-2.5 bg-white border border-white/20 text-academic-dark hover:bg-academic-paper transition-all font-serif italic text-sm rounded-sm"
+                className="flex items-center gap-2 px-5 py-2.5 bg-academic-paper/10 border border-white/20 text-white hover:bg-white hover:text-academic-dark transition-all font-serif italic text-xs rounded-sm group"
               >
-                <ClipboardCheck size={16} /> Evidence Ledger
+                <ClipboardCheck size={14} className="text-academic-gold group-hover:text-academic-dark" />
+                Evidence Ledger
               </button>
               {isDeanMode && appraisal?.aiReportText && (
                 <Button
                   variant="outline"
-                  className="bg-academic-gold/20 border-academic-gold/50 text-white hover:bg-academic-gold hover:text-academic-dark font-bold animate-pulse hover:animate-none"
+                  className="bg-academic-gold text-academic-dark border-academic-gold hover:bg-white hover:border-white font-bold h-10 px-6 text-xs uppercase tracking-widest transition-all"
                   onClick={() => setShowAiReport(true)}
                 >
-                  <Sparkles size={16} className="mr-2" />
-                  View AI Audit
+                  <Sparkles size={14} className="mr-2" />
+                  AI Audit
                 </Button>
               )}
-              <button
-                onClick={() => navigate(isDeanMode ? '/dean/dashboard' : '/hod/dashboard')}
-                className="flex items-center gap-2 px-6 py-2.5 border border-white/10 text-white/50 hover:text-white hover:bg-white/5 hover:border-white/30 transition-all font-serif italic text-sm rounded-sm group"
-              >
-                <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-                Exit Audit
-              </button>
               <Button
                 disabled={!isEditable}
-                className="bg-academic-gold text-academic-dark hover:bg-academic-gold/90 font-bold"
+                className="bg-academic-gold text-academic-dark hover:bg-white font-bold h-10 px-8 text-xs uppercase tracking-widest shadow-xl transition-all"
                 onClick={handleRequestSubmit}
               >
-                <Send size={16} className="mr-2" />
-                {isDeanMode ? 'Finalize & Lock Registry' : 'Forward to Dean'}
+                <Send size={14} className="mr-2" />
+                {isDeanMode ? 'Finalize Registry' : 'Forward to Dean'}
               </Button>
             </div>
           </div>
@@ -347,7 +345,8 @@ export default function AuditorReviewPortal() {
           { id: 1, label: 'Section I: Teaching', icon: FileText },
           { id: 2, label: 'Section II: Research', icon: FlaskConical },
           { id: 3, label: 'Section III: Outreach', icon: Users },
-          { id: 4, label: 'Section IV: Service', icon: Award }
+          { id: 4, label: 'Section IV: Service', icon: Award },
+          { id: 5, label: 'Section V: Professional', icon: CheckCircle2 }
         ].map(section => {
           const score = appraisal?.[`s${section.id}Weighted`] || 0;
           return (
@@ -422,9 +421,28 @@ export default function AuditorReviewPortal() {
                 const scoreObj = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
                 const isOverridden = isDeanMode ? scoreObj?.deanScore !== null : scoreObj?.hodScore !== null;
                 const scoreVal = localScores[k.code] ?? 0;
-                const isSection5 = false;
+                const isSection5 = k.code.startsWith('5.');
 
-                if (isDeanMode && isEditable && !isSection5) {
+                if (isSection5) {
+                  return (
+                    <button
+                      onClick={() => setSelectedKpiForLedger(k)}
+                      className={cn(
+                        "group relative flex flex-col items-center gap-1 p-2 rounded-sm border transition-all w-24 mx-auto shadow-sm",
+                        isOverridden ? "bg-academic-gold/5 border-academic-gold" : "bg-white border-academic-border hover:border-academic-gold"
+                      )}
+                    >
+                      <div className={cn(
+                        "text-3xl font-serif font-black",
+                        isOverridden ? "text-academic-gold" : "text-academic-dark"
+                      )}>{scoreVal}</div>
+                      <span className="text-[7px] font-bold text-academic-gold opacity-0 group-hover:opacity-100 uppercase tracking-widest transition-all">Rate Traits</span>
+                      <Edit3 size={10} className="absolute top-1 right-1 text-academic-gold/20 group-hover:text-academic-gold transition-colors" />
+                    </button>
+                  );
+                }
+
+                if (isDeanMode && isEditable) {
                   return (
                     <button
                       onClick={() => setAdjustmentKpi(k)}
@@ -582,7 +600,7 @@ export default function AuditorReviewPortal() {
               <KpiModalWrapper
                 kpiCode={selectedKpiForLedger.code}
                 initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === selectedKpiForLedger.code)?.dataInput}
-                isReadOnly={true}
+                isReadOnly={!(isEditable && selectedKpiForLedger.code.startsWith('5.'))}
                 onClose={() => setSelectedKpiForLedger(null)}
                 onNext={handleNextKpi}
                 onPrevious={handlePreviousKpi}
@@ -590,7 +608,22 @@ export default function AuditorReviewPortal() {
                   setActiveEvidenceKpi(selectedKpiForLedger.code as KpiCode);
                   setEvidenceModalOpen(true);
                 }}
-                onDataChange={() => {}} // No-op as it's read only
+                onAutoSave={async (data: any) => {
+                  if (selectedKpiForLedger.code.startsWith('5.')) {
+                    // Section 5 special save
+                    await axios.put(`${apiBase}/appraisal/${id}/kpi/${selectedKpiForLedger.code}`, {
+                      dataInput: data,
+                      hodScore: data.hodScore,
+                      deanScore: data.deanScore
+                    });
+                    const res = await axios.get(`${apiBase}/appraisal/${id}`);
+                    setAppraisal(res.data.appraisal);
+                    // Update local scores
+                    const k = res.data.appraisal.kpiScores.find((s: any) => s.kpiCode === selectedKpiForLedger.code);
+                    setLocalScores(prev => ({ ...prev, [selectedKpiForLedger.code]: isDeanMode ? (k.deanScore ?? k.hodScore) : k.hodScore }));
+                  }
+                }}
+                onDataChange={() => {}} 
               />
             </div>
 

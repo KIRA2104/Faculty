@@ -22,7 +22,8 @@ router.get('/school/appraisals', async (req: any, res) => {
     const faculty = await prisma.faculty.findMany({
       where: { 
         departmentId: { in: deptIds },
-        id: { not: req.user.id } // Exclude the Dean from their own audit list
+        id: { not: req.user.id }, // Exclude the Dean from their own audit list
+        isActive: true
       },
       include: { appraisals: true }
     });
@@ -79,7 +80,10 @@ router.get('/audit/reports', async (req: any, res) => {
 
     const appraisals = await prisma.appraisal.findMany({
       where: { 
-        faculty: { departmentId: { in: deptIds } },
+        faculty: { 
+          departmentId: { in: deptIds },
+          isActive: true
+        },
         status: { in: ['DEAN_REVIEW', 'LOCKED'] }
       },
       include: {
@@ -175,7 +179,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
-    }) || { s1Max: 150, s2Max: 70, s3Max: 50, s4Max: 30 };
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     const aiText = await generateAiReport(
       appraisal.faculty, 
@@ -255,7 +259,7 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
-    }) || { s1Max: 150, s2Max: 70, s3Max: 50, s4Max: 30 };
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     // 2. Trigger Final Metric-Dense AI Report
     const aiText = await generateAiReport(
