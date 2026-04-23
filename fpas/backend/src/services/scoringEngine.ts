@@ -89,11 +89,6 @@ export function computeKpiScore(kpi: KpiMaster, input: any): number {
       const role = input.highestRole || "None";
       return config.roles[role] || 0;
     }
-
-    case "RATING": {
-      // Section V — handled separately via HoD and Dean inputs
-      return 0; // Handled separately
-    }
       
     default:
       return 0;
@@ -132,18 +127,12 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
   const kpis = await prisma.kpiMaster.findMany();
   
   let s1Raw = 0; let s2Raw = 0; let s3Raw = 0; let s4Raw = 0;
-  let s5HodTotal = 0; let s5DeanTotal = 0;
 
   // 1. Calculate Raw Totals Synchronously
   appraisal.kpiScores.forEach(score => {
     const kpiMeta = kpis.find(k => k.kpiCode === score.kpiCode);
     if (!kpiMeta) return;
 
-    if (kpiMeta.sectionNumber === 5) {
-      s5HodTotal += score.hodScore || 0;
-      s5DeanTotal += score.deanScore || 0;
-      return;
-    }
 
     let finalVal = score.selfScore || 0;
     if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;
@@ -156,19 +145,13 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
   });
 
   // 2. Fire Async Updates for Computed Scores
-  const s5RawAvg = Math.round((s5HodTotal + s5DeanTotal) / 2);
   const updatePromises = appraisal.kpiScores.map(async (score) => {
     const kpiMeta = kpis.find(k => k.kpiCode === score.kpiCode);
     if (!kpiMeta) return;
 
-    let finalVal;
-    if (kpiMeta.sectionNumber === 5) {
-      finalVal = Math.round(((score.hodScore || 0) + (score.deanScore || 0)) / 2);
-    } else {
-      finalVal = score.selfScore || 0;
-      if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;
-      if (score.deanScore !== null && score.deanScore !== undefined) finalVal = score.deanScore;
-    }
+    let finalVal = score.selfScore || 0;
+    if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;
+    if (score.deanScore !== null && score.deanScore !== undefined) finalVal = score.deanScore;
 
     return prisma.kpiScore.update({
       where: { id: score.id },
@@ -179,22 +162,20 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
   await Promise.all(updatePromises);
 
   // 3. Scale and Update Appraisal
-  const s5Raw = s5RawAvg;
   const s1Weighted = computeScaledScore(s1Raw, 125, weights.s1Max);
   const s2Weighted = computeScaledScore(s2Raw, 550, weights.s2Max);
   const s3Weighted = computeScaledScore(s3Raw, 50, weights.s3Max);
   const s4Weighted = computeScaledScore(s4Raw, 30, weights.s4Max);
-  const s5Weighted = computeScaledScore(s5Raw, 45, weights.s5Max);
 
-  const grandTotal = s1Weighted + s2Weighted + s3Weighted + s4Weighted + s5Weighted;
+  const grandTotal = s1Weighted + s2Weighted + s3Weighted + s4Weighted;
   const percentage = (grandTotal / 300) * 100;
   const band = getPerformanceBand(grandTotal);
 
   await prisma.appraisal.update({
     where: { id: appraisalId },
     data: {
-      s1Raw, s2Raw, s3Raw, s4Raw, s5Raw,
-      s1Weighted, s2Weighted, s3Weighted, s4Weighted, s5Weighted,
+      s1Raw, s2Raw, s3Raw, s4Raw,
+      s1Weighted, s2Weighted, s3Weighted, s4Weighted,
       grandTotal,
       percentage,
       performanceBand: band

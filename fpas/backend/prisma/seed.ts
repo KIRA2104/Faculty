@@ -299,22 +299,12 @@ const kpiMasterData = [
     proofRequirements: ["Activity report with photos", "Beneficiary list"]
   },
 
-  // ── SECTION V: PROFESSIONAL QUALITIES (Raw Max: 45) ──
-  { kpiCode: "5.1", sectionNumber: 5, name: "Flexibility", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.2", sectionNumber: 5, name: "Responsiveness", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.3", sectionNumber: 5, name: "Innovation", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.4", sectionNumber: 5, name: "Initiative & Risk-Taking", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.5", sectionNumber: 5, name: "Interpersonal Skills", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.6", sectionNumber: 5, name: "Collaboration", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.7", sectionNumber: 5, name: "Leadership", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.8", sectionNumber: 5, name: "Feedback Seeking", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] },
-  { kpiCode: "5.9", sectionNumber: 5, name: "Self-Improvement", maxMarks: 5, formulaType: "RATING", formulaConfig: { raters: ["hod", "dean"], scale: [1, 5] }, proofRequirements: [] }
 ];
 
 const designationWeights = [
-  { designation: "Professor",           s1Max: 100, s2Max: 70, s3Max: 40, s4Max: 30, s5Max: 60 },
-  { designation: "AssociateProfessor",  s1Max: 110, s2Max: 60, s3Max: 45, s4Max: 30, s5Max: 55 },
-  { designation: "AssistantProfessor",  s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 }
+  { designation: "Professor",           s1Max: 130, s2Max: 100, s3Max: 40, s4Max: 30 },
+  { designation: "AssociateProfessor",  s1Max: 140, s2Max: 85,  s3Max: 45, s4Max: 30 },
+  { designation: "AssistantProfessor",  s1Max: 150, s2Max: 70,  s3Max: 50, s4Max: 30 }
 ];
 
 async function main() {

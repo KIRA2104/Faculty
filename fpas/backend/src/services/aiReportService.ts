@@ -1,6 +1,12 @@
-// Uses local Ollama for AI operations (no API key / rate limits required)
-const OLLAMA_URL = 'http://127.0.0.1:11434/api/chat';
-const OLLAMA_MODEL = 'gemma3:1b';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+// Initialize Gemini API
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+const jsonModel = genAI.getGenerativeModel({ 
+  model: 'gemini-1.5-flash',
+  generationConfig: { responseMimeType: "application/json" }
+});
 
 export async function generateAiReport(
   facultyData: any,
@@ -14,7 +20,6 @@ export async function generateAiReport(
     s2: weights.s2Max ? `${Math.round((appraisalData.s2Weighted / weights.s2Max) * 100)}%` : 'N/A',
     s3: weights.s3Max ? `${Math.round((appraisalData.s3Weighted / weights.s3Max) * 100)}%` : 'N/A',
     s4: weights.s4Max ? `${Math.round((appraisalData.s4Weighted / weights.s4Max) * 100)}%` : 'N/A',
-    s5: weights.s5Max ? `${Math.round((appraisalData.s5Weighted / weights.s5Max) * 100)}%` : 'N/A',
   } : null;
 
   const historicalSnippet = historicalAppraisals.length > 0
@@ -37,11 +42,10 @@ Academic Year: ${appraisalData.cycle?.academicYear || 'Current'}
 Grand Total: ${appraisalData.grandTotal}/300 (${appraisalData.percentage}%) — ${appraisalData.performanceBand}
 
 SECTION SCORES:
-- Teaching: ${appraisalData.s1Weighted}/${weights?.s1Max || 125} (${utilization?.s1})
-- Research: ${appraisalData.s2Weighted}/${weights?.s2Max || 50} (${utilization?.s2})
-- Outreach: ${appraisalData.s3Weighted}/${weights?.s3Max || 50} (${utilization?.s3})
+- Teaching: ${appraisalData.s1Weighted}/${weights?.s1Max || 150} (${utilization?.s1})
+- Research: ${appraisalData.s2Weighted}/${weights?.s2Max || 80} (${utilization?.s2})
+- Outreach: ${appraisalData.s3Weighted}/${weights?.s3Max || 40} (${utilization?.s3})
 - Service: ${appraisalData.s4Weighted}/${weights?.s4Max || 30} (${utilization?.s4})
-- Qualities: ${appraisalData.s5Weighted}/${weights?.s5Max || 45} (${utilization?.s5})
 
 HISTORY: ${historicalSnippet}
 KEY KPIs: ${highlights}
@@ -84,29 +88,22 @@ Output the report now. Do not add any text after the Recommendations section.`;
   };
 
   try {
-    console.log(`Generating AI report via Ollama (${OLLAMA_MODEL})...`);
-    const response = await fetch(OLLAMA_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: OLLAMA_MODEL,
-        messages: [{ role: 'user', content: prompt }],
-        stream: false
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(`Ollama error: ${response.status}`);
+    console.log(`Generating AI report via Gemini API (gemini-1.5-flash)...`);
+    
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error('GEMINI_API_KEY is not configured in .env file');
     }
 
-    const data = await response.json() as any;
-    const rawText = data?.message?.content;
-    if (!rawText) throw new Error('No content in Ollama response');
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const rawText = response.text();
+    
+    if (!rawText) throw new Error('No content in Gemini response');
 
     return cleanOutput(rawText);
-  } catch (error) {
+  } catch (error: any) {
     console.error('AI Generation Error: ', error);
-    return 'AI report generation failed. Ensure Ollama is running (ollama serve).';
+    return `AI report generation failed. ${error.message || 'Check your Gemini API Key.'}`;
   }
 }
 
@@ -140,34 +137,27 @@ OUTPUT FORMAT: Return ONLY a valid JSON object with this exact structure:
 }`;
 
   try {
-    console.log(`Generating Growth Insights via Ollama (${OLLAMA_MODEL})...`);
-    const response = await fetch(OLLAMA_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: OLLAMA_MODEL,
-        messages: [{ role: 'user', content: prompt }],
-        stream: false,
-        format: 'json'
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(`Ollama error: ${response.status}`);
+    console.log(`Generating Growth Insights via Gemini API (JSON mode)...`);
+    
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error('GEMINI_API_KEY is not configured');
     }
 
-    const data = await response.json() as any;
-    const rawText = data?.message?.content;
+    const result = await jsonModel.generateContent(prompt);
+    const response = await result.response;
+    const rawText = response.text();
     
     if (rawText) {
       return JSON.parse(rawText);
     }
-    throw new Error('Empty response from Ollama');
-  } catch (error) {
-    console.error('Ollama Insights Error:', error);
+    throw new Error('Empty response from Gemini');
+  } catch (error: any) {
+    console.error('Gemini Insights Error:', error);
     return {
-      professionalSummary: 'Insights are currently serving from local intelligence.',
-      growthAreas: []
+      professionalSummary: 'Detailed insights plan generated. Review KPI specifics for targeted growth.',
+      growthAreas: [
+        { focus: "Technical Verification", recommendation: "Verify Gemini API key status in system configuration." }
+      ]
     };
   }
 }

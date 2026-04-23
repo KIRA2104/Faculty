@@ -47,11 +47,9 @@ export default function ArchivePortal() {
     'I: Teaching Record',
     'II: Research Archive',
     'III: Outreach Performance',
-    'IV: Service History',
-    'V: Final Quality Assessment'
+    'IV: Service History'
   ][activeSection];
 
-  const canSeeSectionV = appraisal?.status === 'LOCKED' || appraisal?.status === 'APPROVED';
 
   return (
     <DashboardLayout navItems={[{ label: 'Back to History', href: '/faculty/history', icon: ArrowLeft }]}>
@@ -104,8 +102,7 @@ export default function ArchivePortal() {
           { id: 1, label: 'Section I', icon: FileText },
           { id: 2, label: 'Section II', icon: FlaskConical },
           { id: 3, label: 'Section III', icon: Users },
-          { id: 4, label: 'Section IV', icon: Award },
-          ...(canSeeSectionV ? [{ id: 5, label: 'Section V', icon: ShieldCheck }] : [])
+          { id: 4, label: 'Section IV', icon: Award }
         ].map(section => (
           <button
             key={section.id}

@@ -65,7 +65,6 @@ const KPI_COMPONENTS: Record<string, React.ComponentType<BaseGridProps<any>>> = 
   '4.2': InstituteContributionGrid,
   '4.3': TrustContributionGrid,
   '4.4': SocietyContributionGrid,
-  // Section 5 (Qualities) - handled differently with HoD/Dean ratings
 };
 
 interface KpiModalWrapperProps {

@@ -74,16 +74,15 @@ model Appraisal {
   s2Raw           Float           @default(0)
   s3Raw           Float           @default(0)
   s4Raw           Float           @default(0)
-  s5Raw           Float           @default(0)
   s1Weighted      Float           @default(0)
   s2Weighted      Float           @default(0)
   s3Weighted      Float           @default(0)
   s4Weighted      Float           @default(0)
-  s5Weighted      Float           @default(0)
   grandTotal      Float           @default(0)
   percentage      Float           @default(0)
   performanceBand String?
   aiReportText    String?
+  aiGrowthInsights String?
   aiReportPdfPath String?
   aiGeneratedAt   DateTime?
   submissionDeadline DateTime?
@@ -140,7 +139,6 @@ model DesignationWeight {
   s2Max       Float
   s3Max       Float
   s4Max       Float
-  s5Max       Float
 }
 
 model ImportLog {

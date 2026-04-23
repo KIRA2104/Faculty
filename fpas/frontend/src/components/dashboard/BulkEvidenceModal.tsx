@@ -33,7 +33,7 @@ export function BulkEvidenceModal({
     k.code.includes(searchTerm)
   );
 
-  const sections = [1, 2, 3, 4, 5];
+  const sections = [1, 2, 3, 4];
 
   return (
     <div className="fixed inset-0 z-[180] flex items-center justify-center p-4 bg-academic-dark/60 backdrop-blur-sm animate-in fade-in duration-300">

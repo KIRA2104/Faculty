@@ -17,7 +17,7 @@ const NAV_ITEMS = [
 const SECTIONS = [
   {
     id: 'S1', title: 'Section I — Teaching & Learning',
-    icon: BookOpen, color: '#1a2744', maxMarks: 125,
+    icon: BookOpen, color: '#1a2744', maxMarks: 150,
     description: 'Evaluates academic delivery, curriculum design, student feedback scores, and supplementary teaching activities.',
     guidelines: [
       { label: 'Courses Taught', rule: 'Report only courses where you are the officially registered instructor in the department records. Verify UG/PG classification with your HoD before entry.' },
@@ -31,7 +31,7 @@ const SECTIONS = [
   },
   {
     id: 'S2', title: 'Section II — Research & Publications',
-    icon: FlaskConical, color: '#b8933f', maxMarks: 50,
+    icon: FlaskConical, color: '#b8933f', maxMarks: 80,
     description: 'Covers journal publications, conference papers, patents, funded projects, and research supervision.',
     guidelines: [
       { label: 'Journal Publications', rule: 'Only peer-reviewed publications in UGC-CARE, Scopus, or Web of Science indexed journals are eligible. Pre-prints or non-indexed papers are NOT counted.' },
@@ -45,7 +45,7 @@ const SECTIONS = [
   },
   {
     id: 'S3', title: 'Section III — Outreach & Extension',
-    icon: Users, color: '#4a6fa5', maxMarks: 50,
+    icon: Users, color: '#4a6fa5', maxMarks: 40,
     description: 'Accounts for industry collaboration, consultancy, community engagement, and professional memberships.',
     guidelines: [
       { label: 'Industry Consultancy', rule: 'Paid consultancy with an MOU or work order is eligible. Self-declared or informal consultancy is not valid unless backed by documentation.' },
@@ -72,17 +72,6 @@ const SECTIONS = [
     ],
     evidence: ['Committee appointment letter', 'Exam duty allotment sheet (CoE issued)', 'Mentee list (signed by HoD)', 'Event report + HoD endorsement', 'IQAC/NBA documentation proof'],
     warnings: ['Duplicate committee memberships (same committee different names) will be counted once only.', 'Roles taken after the cycle close date are not eligible.'],
-  },
-  {
-    id: 'S5', title: 'Section V — Competencies & Personal Qualities',
-    icon: Star, color: '#d4a853', maxMarks: 45,
-    description: 'This section is exclusively evaluated by your HoD and the Dean. No input or evidence upload is required from the faculty.',
-    guidelines: [
-      { label: 'No Action Required', rule: 'You do not need to fill out any KPIs or upload any documents for this section. It will be assessed after you submit your appraisal.' },
-      { label: 'Assessment Criteria', rule: 'Evaluation is based on professional conduct, leadership, institutional alignment, and interdisciplinary collaboration.' }
-    ],
-    evidence: [],
-    warnings: ['Scores for this section will remain blank until the HoD and Dean complete their reviews.'],
   },
 ];
 

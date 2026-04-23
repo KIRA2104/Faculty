@@ -244,7 +244,7 @@ export default function DeanDashboard() {
                     <option value="s2Weighted">S2: RESEARCH</option>
                     <option value="s3Weighted">S3: CO-CURRICULAR</option>
                     <option value="s4Weighted">S4: UNIVERSITY</option>
-                    <option value="s5Weighted">S5: PROF QUALITY</option>
+                    <option value="s4Weighted">S4: UNIVERSITY</option>
                   </select>
                 </div>
               </div>
@@ -290,11 +290,6 @@ export default function DeanDashboard() {
               {
                header: 'S4',
                accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s4Weighted || 0}</span>,
-               className: "w-[8%]"
-              },
-              {
-               header: 'S5',
-               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s5Weighted || 0}</span>,
                className: "w-[8%]"
               },
               {

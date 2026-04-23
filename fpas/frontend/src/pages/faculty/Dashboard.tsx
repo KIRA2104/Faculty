@@ -34,7 +34,6 @@ import {
   Tooltip,
   Legend,
 } from 'chart.js';
-import { Radar } from 'react-chartjs-2';
 
 ChartJS.register(
   RadialLinearScale,
@@ -56,7 +55,6 @@ interface SectionMax {
   s2: number;
   s3: number;
   s4: number;
-  s5: number;
 }
 
 export default function FacultyDashboard() {
@@ -68,7 +66,7 @@ export default function FacultyDashboard() {
 
   const [scores, setScores] = useState<Record<string, number>>({});
   const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [remarks, setRemarks] = useState<Record<string, string>>({});
+  const [ ,setRemarks] = useState<Record<string, string>>({});
 
   const [activeSection, setActiveSection] = useState(1);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -130,7 +128,7 @@ export default function FacultyDashboard() {
     const sectionKpis = KPI_DATA.filter(k => k.section === section);
     const sum = sectionKpis.reduce((acc, k) => acc + (scores[k.code] || 0), 0);
     const max = sectionMax ?
-      (section === 1 ? sectionMax.s1 : section === 2 ? sectionMax.s2 : section === 3 ? sectionMax.s3 : section === 4 ? sectionMax.s4 : sectionMax.s5) :
+      (section === 1 ? sectionMax.s1 : section === 2 ? sectionMax.s2 : section === 3 ? sectionMax.s3 : sectionMax.s4) :
       [0, 125, 50, 50, 30][section];
     return Math.min(sum, max);
   }, [scores, sectionMax]);
@@ -361,7 +359,7 @@ export default function FacultyDashboard() {
             ].map(section => {
               const currentScore = getSectionTotal(section.id);
               const maxScore = sectionMax ? 
-                (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : 
+                (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : sectionMax.s4) : 
                 [0, 125, 550, 50, 30][section.id];
 
               return (

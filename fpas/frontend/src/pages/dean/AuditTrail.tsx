@@ -77,11 +77,10 @@ export default function AuditTrail() {
 
   const printReport = (report: any) => {
     const sections = [
-      { label: 'Teaching & Learning', score: report.s1Weighted, max: 125 },
-      { label: 'Research & Publications', score: report.s2Weighted, max: 50 },
-      { label: 'Outreach & Extension', score: report.s3Weighted, max: 50 },
+      { label: 'Teaching & Learning', score: report.s1Weighted, max: 150 },
+      { label: 'Research & Publications', score: report.s2Weighted, max: 80 },
+      { label: 'Outreach & Extension', score: report.s3Weighted, max: 40 },
       { label: 'Institutional Service', score: report.s4Weighted, max: 30 },
-      { label: 'Competencies & Qualities', score: report.s5Weighted, max: 45 },
     ];
 
     const reportLines = (report.aiReportText || '').split('\n').map((line: string) => {
@@ -223,11 +222,10 @@ export default function AuditTrail() {
                     const r = selectedReport;
                     const cx = 130, cy = 130, radius = 100;
                     const sections = [
-                      { label: 'Teaching', value: r.s1Weighted, max: 125 },
-                      { label: 'Research', value: r.s2Weighted, max: 50 },
-                      { label: 'Outreach', value: r.s3Weighted, max: 50 },
+                      { label: 'Teaching', value: r.s1Weighted, max: 150 },
+                      { label: 'Research', value: r.s2Weighted, max: 80 },
+                      { label: 'Outreach', value: r.s3Weighted, max: 40 },
                       { label: 'Service', value: r.s4Weighted, max: 30 },
-                      { label: 'Qualities', value: r.s5Weighted, max: 45 },
                     ];
                     const angleStep = (2 * Math.PI) / sections.length;
                     const toXY = (angle: number, r: number) => ({
@@ -291,11 +289,10 @@ export default function AuditTrail() {
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-academic-gold mb-5">Section Utilization</p>
                   {[
-                    { label: 'I · Teaching & Learning', value: selectedReport.s1Weighted, max: 125, color: '#1a2744' },
-                    { label: 'II · Research & Publications', value: selectedReport.s2Weighted, max: 50, color: '#b8933f' },
-                    { label: 'III · Outreach & Extension', value: selectedReport.s3Weighted, max: 50, color: '#4a6fa5' },
+                    { label: 'I · Teaching & Learning', value: selectedReport.s1Weighted, max: 150, color: '#1a2744' },
+                    { label: 'II · Research & Publications', value: selectedReport.s2Weighted, max: 80, color: '#b8933f' },
+                    { label: 'III · Outreach & Extension', value: selectedReport.s3Weighted, max: 40, color: '#4a6fa5' },
                     { label: 'IV · Institutional Service', value: selectedReport.s4Weighted, max: 30, color: '#6b8cba' },
-                    { label: 'V · Competencies', value: selectedReport.s5Weighted, max: 45, color: '#d4b896' },
                   ].map((s, i) => {
                     const pct = Math.round(Math.min((s.value / s.max) * 100, 100));
                     return (

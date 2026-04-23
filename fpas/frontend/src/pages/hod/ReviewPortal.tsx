@@ -347,8 +347,7 @@ export default function AuditorReviewPortal() {
           { id: 1, label: 'Section I: Teaching', icon: FileText },
           { id: 2, label: 'Section II: Research', icon: FlaskConical },
           { id: 3, label: 'Section III: Outreach', icon: Users },
-          { id: 4, label: 'Section IV: Service', icon: Award },
-          { id: 5, label: 'Section V: Professional', icon: Award }
+          { id: 4, label: 'Section IV: Service', icon: Award }
         ].map(section => {
           const score = appraisal?.[`s${section.id}Weighted`] || 0;
           return (
@@ -383,117 +382,7 @@ export default function AuditorReviewPortal() {
           title={sectionTitle}
           data={sectionKpis}
           keyExtractor={(k) => k.code}
-          columns={activeSection === 5 ? [
-            {
-              header: 'Trait Identity',
-              accessor: (k) => (
-                <div className="max-w-md">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-mono text-[10px] bg-academic-paper px-1.5 py-0.5 border border-academic-border font-bold">{k.code}</span>
-                    <span className="font-serif font-bold text-base text-academic-dark">{k.title}</span>
-                  </div>
-                  <p className="text-xs text-academic-slate leading-relaxed line-clamp-2">{k.description}</p>
-                </div>
-              ),
-              className: "w-[40%]"
-            },
-            {
-              header: 'HoD Rating (1-5)',
-              accessor: (k) => {
-                const scoreObj = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
-                const isHoDMe = !isDeanMode;
-                return (
-                  <div className="flex flex-col items-center gap-1">
-                    <input
-                      type="number" min={1} max={5}
-                      disabled={!isHoDMe || !isEditable}
-                      className={cn(
-                        "w-16 text-center font-serif font-black text-2xl p-2 rounded-sm border outline-none transition-all",
-                        !isHoDMe ? "bg-academic-paper text-academic-slate border-academic-border cursor-not-allowed" :
-                          "bg-white text-academic-dark border-academic-border focus:border-academic-dark shadow-inner"
-                      )}
-                      value={isHoDMe ? (localScores[k.code] ?? 0) : (scoreObj?.hodScore ?? 0)}
-                      onChange={(e) => isHoDMe && setLocalScores(p => ({ ...p, [k.code]: parseFloat(e.target.value) || 0 }))}
-                      onBlur={() => isHoDMe && isEditable && saveKPI(k.code)}
-                    />
-                    <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic">Rating scale 1–5</span>
-                  </div>
-                );
-              },
-              className: "w-[120px] bg-academic-paper/20"
-            },
-            ...(isDeanMode ? [
-              {
-                header: 'Dean Rating (1-5)',
-                accessor: (k: any) => {
-                  const scoreObj = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
-                  const isDeanMe = isDeanMode;
-                  const scoreVal = isDeanMe ? (localScores[k.code] ?? 0) : (scoreObj?.deanScore ?? 0);
-
-                  if (isDeanMe && isEditable) {
-                    return (
-                      <div className="flex flex-col items-center gap-1">
-                        <input
-                          type="number" min={1} max={5}
-                          step="1"
-                          className="w-16 text-center font-serif font-black text-2xl p-2 rounded-sm border bg-white text-academic-dark border-academic-border focus:border-academic-dark outline-none transition-all shadow-inner"
-                          value={scoreVal}
-                          onChange={(e) => setLocalScores(p => ({ ...p, [k.code]: parseFloat(e.target.value) || 0 }))}
-                          onBlur={() => isEditable && saveKPI(k.code)}
-                        />
-                        <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic">Rating scale 1–5</span>
-                        {savingKpi === k.code && (
-                          <div className="w-3 h-3 border border-academic-gold border-t-transparent rounded-full animate-spin mt-1" />
-                        )}
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div className="flex flex-col items-center gap-1">
-                      <div className="w-16 text-center font-serif font-black text-2xl p-2 rounded-sm border bg-academic-paper text-academic-slate border-academic-border cursor-not-allowed">
-                        {scoreVal}
-                      </div>
-                      <span className="text-[7px] font-bold text-academic-slate uppercase tracking-tighter italic text-center">Dean rating</span>
-                    </div>
-                  );
-                },
-                className: "w-[120px] bg-academic-paper/20 border-l border-academic-border"
-              },
-              {
-                header: 'Auditor Consensus',
-                accessor: (k: any) => {
-                  const scoreObj = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
-                  const h = (!isDeanMode ? (localScores[k.code] ?? 0) : (scoreObj?.hodScore ?? 0));
-                  const d = (isDeanMode ? (localScores[k.code] ?? 0) : (scoreObj?.deanScore ?? 0));
-                  const avg = Math.round((h + d) / 2);
-                  return (
-                    <div className="text-center">
-                      <div className="text-3xl font-serif font-black text-[#4a148c]">
-                        {avg}
-                      </div>
-                      <span className="text-[8px] font-bold text-[#4a148c] uppercase tracking-widest italic font-serif">Consensus</span>
-                    </div>
-                  );
-                },
-                className: "w-[120px] bg-[#f3e5f5] border-l border-academic-border"
-              }
-            ] : []),
-            {
-              header: 'Remarks',
-              accessor: (k) => (
-                <textarea
-                  placeholder="Personnel observations..."
-                  disabled={!isEditable}
-                  className="w-full bg-academic-paper border border-academic-border p-3 text-[11px] text-academic-dark focus:outline-none focus:border-academic-gold transition-all resize-none rounded-sm min-h-[60px]"
-                  value={localRemarks[k.code] || ''}
-                  onChange={(e) => setLocalRemarks(p => ({ ...p, [k.code]: e.target.value }))}
-                  onBlur={() => isEditable && saveKPI(k.code)}
-                />
-              ),
-              className: "min-w-[150px]"
-            }
-          ] : [
+          columns={[
             {
               header: 'KPI Identity',
               accessor: (k) => (
@@ -528,12 +417,12 @@ export default function AuditorReviewPortal() {
               className: "w-[120px]"
             },
             {
-              header: activeSection === 5 ? `${roleLabel} Rating (1-5)` : `${roleLabel} Audit`,
+              header: `${roleLabel} Audit`,
               accessor: (k) => {
                 const scoreObj = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
                 const isOverridden = isDeanMode ? scoreObj?.deanScore !== null : scoreObj?.hodScore !== null;
                 const scoreVal = localScores[k.code] ?? 0;
-                const isSection5 = k.code.startsWith('5.');
+                const isSection5 = false;
 
                 if (isDeanMode && isEditable && !isSection5) {
                   return (
