@@ -28,6 +28,7 @@ export default function DeanDashboard() {
   const [facultyList, setFacultyList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [designationFilter, setDesignationFilter] = useState<string>('ALL');
+  const [sortField, setSortField] = useState<string>('fullName');
   const [selectedFaculty, setSelectedFaculty] = useState<any | null>(null);
 
   useEffect(() => {
@@ -81,8 +82,6 @@ export default function DeanDashboard() {
     let locked = 0;
     let actionable = 0;
     let awaitingHod = 0;
-    let totalScore = 0;
-    let scoredCount = 0;
 
     facultyList.forEach(f => {
       const app = f.appraisals?.[0];
@@ -92,11 +91,6 @@ export default function DeanDashboard() {
       else if (['LOCKED', 'DEAN_APPROVED', 'APPROVED'].includes(status)) locked++;
       else if (status === 'HOD_REVIEW' || status === 'SUBMITTED') awaitingHod++;
       else if (status) pending++;
-
-      if (app?.grandTotal > 0) {
-        totalScore += app.grandTotal;
-        scoredCount++;
-      }
     });
 
     return { 
@@ -109,9 +103,34 @@ export default function DeanDashboard() {
   }, [facultyList]);
 
   const filteredFaculty = useMemo(() => {
-    if (designationFilter === 'ALL') return facultyList;
-    return facultyList.filter(f => f.designation === designationFilter);
-  }, [facultyList, designationFilter]);
+    let result = [...facultyList];
+    
+    // Apply designation filter
+    if (designationFilter !== 'ALL') {
+      result = result.filter(f => f.designation === designationFilter);
+    }
+
+    // Apply sorting
+    result.sort((a, b) => {
+      const appA = a.appraisals?.[0];
+      const appB = b.appraisals?.[0];
+
+      if (sortField === 'fullName') {
+        return a.fullName.localeCompare(b.fullName);
+      }
+
+      const valA = appA?.[sortField as keyof any] || 0;
+      const valB = appB?.[sortField as keyof any] || 0;
+
+      if (valA !== valB) {
+        // Descending order for scores (highest first)
+        return (valB as number) - (valA as number);
+      }
+      return a.fullName.localeCompare(b.fullName);
+    });
+
+    return result;
+  }, [facultyList, designationFilter, sortField]);
 
   if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing School Intelligence Hub...</div>;
 
@@ -197,18 +216,37 @@ export default function DeanDashboard() {
             subtitle="Official School Register for Performance Audits"
             className={cn(selectedFaculty && "border-academic-gold/50 shadow-md")}
             actionItem={
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase font-bold text-academic-slate tracking-widest">Filter Role</span>
-                <select
-                  value={designationFilter}
-                  onChange={e => setDesignationFilter(e.target.value)}
-                  className="text-xs bg-white border border-academic-border text-academic-dark px-3 py-1 rounded-sm outline-none focus:border-academic-gold"
-                >
-                  <option value="ALL">All Roles</option>
-                  <option value="Professor">Professor</option>
-                  <option value="AssociateProfessor">Associate Professor</option>
-                  <option value="AssistantProfessor">Assistant Professor</option>
-                </select>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase font-bold text-academic-slate tracking-widest">Filter Role</span>
+                  <select
+                    value={designationFilter}
+                    onChange={e => setDesignationFilter(e.target.value)}
+                    className="text-xs bg-white border border-academic-border text-academic-dark px-2 py-1 rounded-sm outline-none focus:border-academic-gold"
+                  >
+                    <option value="ALL">All Roles</option>
+                    <option value="Professor">Professor</option>
+                    <option value="AssociateProfessor">Associate Professor</option>
+                    <option value="AssistantProfessor">Assistant Professor</option>
+                  </select>
+                </div>
+
+                 <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase font-bold text-academic-slate tracking-widest">Sort By</span>
+                  <select
+                    value={sortField}
+                    onChange={e => setSortField(e.target.value)}
+                    className="text-xs font-bold bg-white border border-academic-border text-academic-gold px-2 py-1 rounded-sm outline-none focus:border-academic-gold"
+                  >
+                    <option value="fullName">NAME (A-Z)</option>
+                    <option value="grandTotal">TOTAL MARKS (DESC)</option>
+                    <option value="s1Weighted">S1: TEACHING</option>
+                    <option value="s2Weighted">S2: RESEARCH</option>
+                    <option value="s3Weighted">S3: CO-CURRICULAR</option>
+                    <option value="s4Weighted">S4: UNIVERSITY</option>
+                    <option value="s5Weighted">S5: PROF QUALITY</option>
+                  </select>
+                </div>
               </div>
             }
             data={filteredFaculty}
@@ -232,12 +270,44 @@ export default function DeanDashboard() {
                     </div>
                   </div>
                 ),
-                className: "w-2/5"
+                className: "w-[20%]"
               },
               {
-                header: 'Designation',
-                accessor: 'designation',
-                className: "text-[10px] font-bold text-academic-slate uppercase tracking-tight"
+               header: 'S1',
+               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s1Weighted || 0}</span>,
+               className: "w-[8%]"
+              },
+              {
+               header: 'S2',
+               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s2Weighted || 0}</span>,
+               className: "w-[8%]"
+              },
+              {
+               header: 'S3',
+               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s3Weighted || 0}</span>,
+               className: "w-[8%]"
+              },
+              {
+               header: 'S4',
+               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s4Weighted || 0}</span>,
+               className: "w-[8%]"
+              },
+              {
+               header: 'S5',
+               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s5Weighted || 0}</span>,
+               className: "w-[8%]"
+              },
+              {
+                header: 'TOTAL',
+                accessor: (f) => (
+                  <div className="flex flex-col">
+                    <span className="font-serif font-bold text-academic-gold">{f.appraisals?.[0]?.grandTotal || 0}</span>
+                    {f.appraisals?.[0]?.percentage > 0 && (
+                      <span className="text-[8px] opacity-70 italic">{f.appraisals?.[0]?.percentage.toFixed(1)}%</span>
+                    )}
+                  </div>
+                ),
+                className: "w-[10%]"
               },
               {
                 header: 'Status',
@@ -256,7 +326,8 @@ export default function DeanDashboard() {
                       {status.replace('_', ' ')}
                     </span>
                   );
-                }
+                },
+                className: "w-[15%]"
               },
               {
                 header: 'Action',

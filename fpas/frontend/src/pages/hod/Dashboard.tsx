@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
@@ -25,6 +25,7 @@ const NAV_ITEMS = [
 export default function HodDashboard() {
   const [facultyList, setFacultyList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sortField, setSortField] = useState<string>('fullName');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -40,6 +41,31 @@ export default function HodDashboard() {
     };
     fetchFaculty();
   }, []);
+
+  const filteredFaculty = useMemo(() => {
+    let result = [...facultyList];
+    
+    // Apply sorting
+    result.sort((a, b) => {
+      const appA = a.appraisals?.[0];
+      const appB = b.appraisals?.[0];
+
+      if (sortField === 'fullName') {
+        return a.fullName.localeCompare(b.fullName);
+      }
+
+      const valA = appA?.[sortField as keyof any] || 0;
+      const valB = appB?.[sortField as keyof any] || 0;
+
+      if (valA !== valB) {
+        // Descending order for scores (highest first)
+        return (valB as number) - (valA as number);
+      }
+      return a.fullName.localeCompare(b.fullName);
+    });
+
+    return result;
+  }, [facultyList, sortField]);
 
   const stats = {
     total: facultyList.length,
@@ -81,8 +107,27 @@ export default function HodDashboard() {
       {/* PERSONNEL RECORD */}
       <AppraisalForm 
         title="Faculty Personnel Record"
-        data={facultyList}
+        subtitle="Departmental Performance Registry"
+        data={filteredFaculty}
         keyExtractor={(f) => f.id}
+        actionItem={
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] uppercase font-bold text-academic-slate tracking-widest">Sort By</span>
+            <select
+              value={sortField}
+              onChange={e => setSortField(e.target.value)}
+              className="text-xs font-bold bg-white border border-academic-border text-academic-gold px-2 py-1 rounded-sm outline-none focus:border-academic-gold"
+            >
+              <option value="fullName">NAME (A-Z)</option>
+              <option value="grandTotal">TOTAL MARKS (DESC)</option>
+              <option value="s1Weighted">S1: TEACHING</option>
+              <option value="s2Weighted">S2: RESEARCH</option>
+              <option value="s3Weighted">S3: CO-CURRICULAR</option>
+              <option value="s4Weighted">S4: UNIVERSITY</option>
+              <option value="s5Weighted">S5: PROF QUALITY</option>
+            </select>
+          </div>
+        }
         columns={[
           {
             header: 'Faculty Member',
@@ -97,15 +142,47 @@ export default function HodDashboard() {
                 </div>
               </div>
             ),
-            className: "w-1/3"
+            className: "w-[25%]"
           },
           {
-            header: 'Designation',
-            accessor: 'designation',
-            className: "text-academic-slate"
+            header: 'S1',
+            accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s1Weighted || 0}</span>,
+            className: "w-[7%]"
           },
           {
-            header: 'Workflow Status',
+            header: 'S2',
+            accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s2Weighted || 0}</span>,
+            className: "w-[7%]"
+          },
+          {
+            header: 'S3',
+            accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s3Weighted || 0}</span>,
+            className: "w-[7%]"
+          },
+          {
+            header: 'S4',
+            accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s4Weighted || 0}</span>,
+            className: "w-[7%]"
+          },
+          {
+            header: 'S5',
+            accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s5Weighted || 0}</span>,
+            className: "w-[7%]"
+          },
+          {
+            header: 'TOTAL',
+            accessor: (f) => (
+              <div className="flex flex-col">
+                <span className="font-serif font-bold text-academic-gold">{f.appraisals?.[0]?.grandTotal || 0}</span>
+                {f.appraisals?.[0]?.percentage > 0 && (
+                  <span className="text-[8px] opacity-70 italic">{f.appraisals?.[0]?.percentage.toFixed(1)}%</span>
+                )}
+              </div>
+            ),
+            className: "w-[10%]"
+          },
+          {
+            header: 'Status',
             accessor: (f) => {
               const status = f.appraisals?.[0]?.status || 'NOT STARTED';
               const isSubmitted = status === 'SUBMITTED' || status === 'HOD_REVIEW';
@@ -113,7 +190,7 @@ export default function HodDashboard() {
               
               return (
                 <span className={cn(
-                  "px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest border",
+                  "px-3 py-1 rounded-sm text-[8px] font-bold uppercase tracking-widest border",
                   isDone ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                   isSubmitted ? "bg-academic-dark text-white border-academic-dark" :
                   "bg-academic-paper text-academic-slate border-academic-border"
@@ -121,14 +198,13 @@ export default function HodDashboard() {
                   {status}
                 </span>
               );
-            }
+            },
+            className: "w-[15%]"
           },
           {
             header: 'Audit Action',
             accessor: (f) => {
               const appraisalId = f.appraisals?.[0]?.id;
-              const status = f.appraisals?.[0]?.status;
-              const canReview = status === 'SUBMITTED' || status === 'HOD_REVIEW' || status === 'DRAFT';
 
               return (
                 <button 
