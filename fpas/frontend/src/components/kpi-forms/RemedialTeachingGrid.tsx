@@ -219,7 +219,7 @@ const RemedialTeachingGrid: React.FC<ExtendedBaseGridProps> = ({
                 Duration (hrs)
               </th>
               <th className="px-2 py-3 w-20 text-center text-[8px] font-bold uppercase tracking-[0.1em] text-academic-slate">
-                Students
+                Students Attended
               </th>
               <th className="px-3 py-3 w-28 text-academic-dark font-serif font-bold text-xs">
                 Course

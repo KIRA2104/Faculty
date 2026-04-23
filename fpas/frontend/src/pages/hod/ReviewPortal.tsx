@@ -399,6 +399,19 @@ export default function AuditorReviewPortal() {
               header: 'Faculty Self-Claim',
               accessor: (k) => {
                 const scoreObj = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
+                const isSection5 = k.code.startsWith('5.');
+
+                if (isSection5) {
+                  return (
+                    <div className="text-center">
+                      <div className="text-sm font-serif font-bold text-academic-slate/40 italic">
+                        N/A
+                      </div>
+                      <p className="text-[8px] text-academic-slate/30 uppercase mt-1">Auditor Only</p>
+                    </div>
+                  );
+                }
+
                 return (
                   <div className="text-center group">
                     <div className="text-2xl font-serif font-black text-academic-slate/60 group-hover:text-academic-dark transition-colors">

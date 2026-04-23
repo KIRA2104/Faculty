@@ -184,7 +184,7 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
               <th rowSpan={2} className="border-r border-academic-border px-3 py-3 w-12 text-center text-[9px] font-bold text-academic-slate uppercase bg-academic-paper/30">Ref.</th>
               <th rowSpan={2} className="border-r border-academic-border px-3 py-3 w-28 text-academic-dark font-serif font-bold italic text-xs">Semester</th>
               <th rowSpan={2} className="border-r border-academic-border px-4 py-3 w-auto text-academic-dark font-bold text-sm" style={{ fontFamily: "'Times New Roman', Times, serif" }}>Course Title / Nomenclature</th>
-              <th colSpan={3} className="border-r border-academic-border px-2 py-3 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate bg-academic-paper/50">Weekly Allotment</th>
+              <th colSpan={3} className="border-r border-academic-border px-2 py-3 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate bg-academic-paper/50">Total Allotment</th>
               <th colSpan={3} className="border-r border-academic-border px-2 py-3 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-academic-gold bg-academic-dark/5">Conducted Records</th>
               <th rowSpan={2} className="border-r border-academic-border px-2 py-4 w-24 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate">Makeup</th>
               <th rowSpan={2} className="border-r border-academic-border px-6 py-4 w-32 text-center text-academic-dark font-serif font-bold italic bg-academic-paper/30">Comp %</th>
