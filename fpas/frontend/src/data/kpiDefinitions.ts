@@ -111,7 +111,7 @@ export const KPI_DATA = [
     code: '2.3',
     section: 2,
     title: 'Funded Research Projects',
-    description: 'Research projects with funding from internal (seed) or external (DST, AICTE, UGC, industry) sources',
+    description: 'Research projects with funding from internal (seed) or external (DST, SERB, Govt, industry) sources',
     formulaDesc: 'External funding sanctioned = 50 | Internal seed sanctioned = 25 | External applied = 20 | Internal applied = 10\nHighest applicable score only (not summed)',
     max: 50,
     type: 'MAX_CATEGORY'

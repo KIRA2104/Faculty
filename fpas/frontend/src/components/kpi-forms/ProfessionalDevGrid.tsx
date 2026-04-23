@@ -149,7 +149,7 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 6.3.3 | Orientation / Refresher / FDP (&ge;5 Days)</span>
+          
           <span>International=15 | National=10 | State=5 | University=2</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">

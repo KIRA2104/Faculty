@@ -157,7 +157,7 @@ const MoUsGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.5.1 (Wt:20), Functional MoUs (Wt:10) | External Relations</span>
+          
           <span>Per Active MoU: Signed = 15 | Activity with Outcome = 10 | Total = 25/MoU</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper border-t border-white/10 pt-1 mt-1">

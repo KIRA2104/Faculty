@@ -154,7 +154,7 @@ const EContentGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.4.6 (Wt:15), 5.2.1 (Wt:30) | Digital Pedagogies</span>
+          
           <span>SWAYAM/NPTEL: 25 | Automation Tool: 20 | LMS/YouTube: 10</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper border-t border-white/10 pt-1 mt-1">

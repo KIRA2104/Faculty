@@ -175,7 +175,7 @@ const ExaminationDutiesGrid: React.FC<BaseGridProps> = ({
             <span className="font-serif normal-case font-medium tracking-normal">
               Max possible 14 → CAPPED at 10
             </span>
-            <span className="opacity-60 text-academic-gold">NAAC 2.5.1</span>
+            <span className="opacity-60 text-academic-gold">Appraisal Standard</span>
           </div>
         </div>
       </div>

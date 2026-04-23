@@ -190,7 +190,7 @@ const RemedialTeachingGrid: React.FC<ExtendedBaseGridProps> = ({
             <span className="font-serif normal-case font-medium tracking-normal">
               Types: Remedial, Bridge Course, Doubt Clearing, Exam Prep, Value-Added
             </span>
-            <span className="opacity-60 text-academic-gold">NAAC 2.3.2 · 2.6.2</span>
+            <span className="opacity-60 text-academic-gold">Appraisal Standard · 2.6.2</span>
           </div>
         </div>
       </div>
@@ -398,10 +398,10 @@ const RemedialTeachingGrid: React.FC<ExtendedBaseGridProps> = ({
             </div>
             <div className="flex flex-col border-l border-academic-border pl-4">
               <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-1">
-                NAAC Metrics
+                Appraisal Metrics
               </p>
               <p className="text-[10px] font-serif italic text-academic-dark">
-                Criterion 2.3.2 · 2.6.2
+                Academic Standard · 2.6.2
               </p>
             </div>
           </div>

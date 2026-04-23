@@ -148,7 +148,7 @@ const ExtensionActivitiesGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#047857] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase font-sans shadow-md">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.6.1 (Wt:10), 3.6.2 (Wt:10)</span>
+          
           <span>NSS, NCC, NGO collaborations, social awareness health camps</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">

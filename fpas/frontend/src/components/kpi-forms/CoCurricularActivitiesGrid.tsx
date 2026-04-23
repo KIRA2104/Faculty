@@ -148,7 +148,7 @@ const CoCurricularActivitiesGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#047857] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 5.3.1 (Wt:10), 5.3.3 (Wt:5)</span>
+          
           <span>Technical events, hackathons, exhibitions, student clubs</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">

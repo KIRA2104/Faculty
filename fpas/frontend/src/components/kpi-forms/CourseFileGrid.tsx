@@ -187,7 +187,7 @@ const CourseFileGrid: React.FC<BaseGridProps & { onEvidence?: () => void }> = ({
 
       <div className="bg-academic-dark text-white px-4 py-1.5 flex justify-between items-center text-[9px] tracking-widest font-bold uppercase shadow-sm">
         <div className="flex gap-4">
-          <span className="opacity-80 text-academic-gold">NAAC 1.1.1, 2.5.1</span>
+          <span className="opacity-80 text-academic-gold">Appraisal Standard, 2.5.1</span>
         </div>
         <div className="text-right">
           <span className="text-academic-paper opacity-90">100%=25 | 90-99%=22 | 80-89%=18 | 70-79%=14 | 60-69%=10 | &lt;60%=5</span>

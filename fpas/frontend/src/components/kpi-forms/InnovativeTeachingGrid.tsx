@@ -152,7 +152,7 @@ const InnovativeTeachingGrid: React.FC<BaseGridProps> = ({
           </div>
           <div className="bg-academic-paper border-l border-academic-border text-academic-dark px-6 py-2 flex items-center gap-4 justify-end">
              <span className="font-serif normal-case font-medium tracking-normal">Eligible: PBL, Flipped, Case Study, ICT Tools, Gamification, Simulation</span>
-             <span className="opacity-60 text-academic-gold">NAAC 2.3.1 Standards</span>
+             <span className="opacity-60 text-academic-gold">Appraisal Standards</span>
           </div>
         </div>
       </div>
@@ -311,8 +311,8 @@ const InnovativeTeachingGrid: React.FC<BaseGridProps> = ({
           
           <div className="flex items-center gap-4 border-l border-academic-border pl-6 py-1">
             <div className="flex flex-col">
-              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-1">NAAC Metrics</p>
-              <p className="text-[10px] font-serif italic text-academic-dark">Criterion 2.3.1</p>
+              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-1">Appraisal Metrics</p>
+              <p className="text-[10px] font-serif italic text-academic-dark">Academic Standard</p>
             </div>
           </div>
         </div>

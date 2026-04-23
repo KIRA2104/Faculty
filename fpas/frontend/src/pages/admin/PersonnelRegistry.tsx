@@ -80,6 +80,11 @@ export default function PersonnelRegistry() {
     isOpen: false,
     faculty: null
   });
+  const [deleteConfirmData, setDeleteConfirmData] = useState<{ isOpen: boolean; faculty: Faculty | null }>({
+    isOpen: false,
+    faculty: null
+  });
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Debounce search
   useEffect(() => {
@@ -144,6 +149,23 @@ export default function PersonnelRegistry() {
     } catch (err) {
       alert("Failed to update status");
       throw err;
+    }
+  };
+
+  const handleDeleteFaculty = async () => {
+    const f = deleteConfirmData.faculty;
+    if (!f) return;
+    
+    setIsDeleting(true);
+    try {
+      await axios.delete(`/api/admin/faculty/${f.id}`);
+      setFaculty(prev => prev.filter(item => item.id !== f.id));
+      setTotal(prev => prev - 1);
+      setDeleteConfirmData({ isOpen: false, faculty: null });
+    } catch (err: any) {
+      alert(err.response?.data?.error || "Failed to delete personnel record");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -353,8 +375,16 @@ export default function PersonnelRegistry() {
                              "p-2 rounded-full transition-all",
                              f.isActive ? "hover:bg-red-50 text-academic-slate hover:text-red-600" : "hover:bg-emerald-50 text-academic-slate hover:text-emerald-600"
                           )}
+                          title={f.isActive ? "Deactivate" : "Activate"}
                         >
                           {f.isActive ? <Lock size={14} /> : <Unlock size={14} />}
+                        </button>
+                        <button 
+                          onClick={() => setDeleteConfirmData({ isOpen: true, faculty: f })}
+                          className="p-2 hover:bg-red-50 rounded-full text-academic-slate hover:text-red-600 transition-all"
+                          title="Delete"
+                        >
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </td>
@@ -564,6 +594,40 @@ export default function PersonnelRegistry() {
               </Button>
               <Button 
                 onClick={() => setEmailConfirmation(false)}
+                variant="outline"
+                className="rounded-none border-academic-border font-bold uppercase tracking-widest text-[10px] h-12 w-full"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* DELETE CONFIRMATION MODAL */}
+      {deleteConfirmData.isOpen && (
+        <div className="fixed inset-0 bg-academic-dark/95 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+          <div className="bg-white border border-academic-border w-full max-w-md shadow-2xl p-8">
+            <div className="flex justify-center mb-6">
+              <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center text-red-600">
+                <Trash2 size={32} />
+              </div>
+            </div>
+            <h3 className="font-serif text-2xl font-bold text-academic-dark text-center mb-2">Purge Personnel Record?</h3>
+            <p className="text-academic-slate text-center text-sm mb-8">
+              Are you absoluteley sure you want to delete <strong>{deleteConfirmData.faculty?.fullName}</strong>? 
+              This action is <span className="text-red-600 font-black uppercase tracking-tighter">irreversible</span> and will wipe all associated appraisals and evidence.
+            </p>
+            <div className="flex flex-col gap-3">
+              <Button 
+                onClick={handleDeleteFaculty}
+                disabled={isDeleting}
+                className="bg-red-600 hover:bg-red-700 text-white rounded-none font-bold uppercase tracking-widest text-[10px] h-12 w-full flex items-center justify-center gap-2 shadow-lg"
+              >
+                {isDeleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
+                Confirm Permanent Deletion
+              </Button>
+              <Button 
+                onClick={() => setDeleteConfirmData({ isOpen: false, faculty: null })}
                 variant="outline"
                 className="rounded-none border-academic-border font-bold uppercase tracking-widest text-[10px] h-12 w-full"
               >

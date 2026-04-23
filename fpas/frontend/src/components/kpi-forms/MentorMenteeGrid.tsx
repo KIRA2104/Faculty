@@ -133,7 +133,7 @@ const MentorMenteeGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-academic-dark text-white px-4 py-1.5 flex justify-between items-center text-[9px] tracking-widest font-bold uppercase shadow-sm">
         <div className="flex gap-4">
-          <span className="opacity-80 text-academic-gold">4 Sub-Criteria × 2.5 marks each = 10 | NAAC 2.3.2</span>
+          <span className="opacity-80 text-academic-gold">4 Sub-Criteria × 2.5 marks each = 10 | Appraisal Standard</span>
         </div>
         <div className="text-right">
           <span className="text-academic-paper opacity-90">Each is binary (Yes/No)</span>

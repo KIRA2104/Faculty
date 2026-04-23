@@ -170,7 +170,7 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
              <span className="font-serif normal-case font-medium tracking-normal">100%=15 | 90-99%=13 | 80-89%=11 | 70-79%=8 | &lt;70%=5</span>
           </div>
           <div className="bg-academic-paper border-l border-academic-border text-academic-dark px-6 py-2 flex items-center gap-4 justify-end">
-             <span className="font-serif normal-case font-medium tracking-normal">AICTE Norms: Prof=14 hrs/wk, AssocProf=14 hrs/wk, AsstProf=16 hrs/wk</span>
+             <span className="font-serif normal-case font-medium tracking-normal">Standard Academic Workload Norms Apply</span>
              <span className="opacity-60 text-academic-gold">Faculty Standards</span>
           </div>
         </div>
@@ -397,8 +397,8 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
           
           <div className="flex items-center gap-4 border-l border-academic-border pl-6 py-1">
             <div className="flex flex-col">
-              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-1">NAAC Benchmark</p>
-              <p className="text-[10px] font-serif italic text-academic-dark">Criterion 2.4.1</p>
+              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-1">Standard Benchmark</p>
+              <p className="text-[10px] font-serif italic text-academic-dark">Academic Standard</p>
             </div>
           </div>
         </div>

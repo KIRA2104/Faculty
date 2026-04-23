@@ -144,7 +144,7 @@ const SocietyContributionGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#4a148c] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase font-sans shadow-md">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.6.1 (Wt:10), 7.1.4 (Wt:10) — Extension & Social Responsibility</span>
+          
           <span>Blood Donation, Environmental, SDG activities, Health/Literacy Camps</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">

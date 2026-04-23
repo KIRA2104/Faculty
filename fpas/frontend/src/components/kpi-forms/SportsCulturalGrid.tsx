@@ -146,7 +146,7 @@ const SportsCulturalGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#047857] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase font-sans shadow-md">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 5.3.3 (Wt:5)</span>
+          
           <span>Sports org, cultural fest, annual day, competitions, inter-univ events</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">

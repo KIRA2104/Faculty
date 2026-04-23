@@ -343,6 +343,41 @@ router.patch('/faculty/:id/status', async (req, res) => {
   }
 });
 
+// 5.1 DELETE /api/admin/faculty/:id
+router.delete('/faculty/:id', async (req, res) => {
+  const { id } = req.params;
+  
+  try {
+    // Check if the faculty is an HOD or Dean
+    const deptAsHod = await prisma.department.findFirst({ where: { hodFacultyId: id } });
+    const schoolAsDean = await prisma.school.findFirst({ where: { deanFacultyId: id } });
+
+    if (deptAsHod || schoolAsDean) {
+      return res.status(400).json({ 
+        error: `Cannot delete: This personnel is currently assigned as ${deptAsHod ? 'HOD' : ''}${deptAsHod && schoolAsDean ? ' and ' : ''}${schoolAsDean ? 'Dean' : ''}. Unassign them first.` 
+      });
+    }
+
+    // Cascade delete manually (Prisma doesn't have it enabled in schema)
+    const appraisals = await prisma.appraisal.findMany({ where: { facultyId: id } });
+    for (const appraisal of appraisals) {
+      const kpiScores = await prisma.kpiScore.findMany({ where: { appraisalId: appraisal.id } });
+      for (const score of kpiScores) {
+        await prisma.evidenceFile.deleteMany({ where: { kpiScoreId: score.id } });
+      }
+      await prisma.kpiScore.deleteMany({ where: { appraisalId: appraisal.id } });
+    }
+    await prisma.appraisal.deleteMany({ where: { facultyId: id } });
+    await prisma.notification.deleteMany({ where: { userId: id } });
+
+    await prisma.faculty.delete({ where: { id } });
+    
+    res.json({ message: 'Personnel record purged successfully' });
+  } catch (err: any) {
+    res.status(500).json({ error: `Deletion failed: ${err.message}` });
+  }
+});
+
 // 6. GET /api/admin/faculty (Must come after specific sub-paths)
 router.get('/faculty', async (req: any, res: Response) => {
   try {

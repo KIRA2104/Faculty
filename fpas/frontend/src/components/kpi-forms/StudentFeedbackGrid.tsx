@@ -159,7 +159,7 @@ const StudentFeedbackGrid: React.FC<BaseGridProps> = ({
           </div>
           <div className="bg-academic-paper border-l border-academic-border text-academic-dark px-6 py-2 flex items-center gap-4 justify-end">
             <span className="font-serif normal-case font-medium tracking-normal">Must be ERP-based · Min 70% response rate per course</span>
-            <span className="opacity-60 text-academic-gold">NAAC 2.7.1</span>
+            <span className="opacity-60 text-academic-gold">Appraisal Standard</span>
           </div>
         </div>
       </div>
@@ -286,7 +286,7 @@ const StudentFeedbackGrid: React.FC<BaseGridProps> = ({
             <tr className="bg-academic-dark text-academic-paper font-serif font-bold">
               <td colSpan={6} className="px-6 py-3 text-right text-[10px] uppercase tracking-[0.3em] opacity-70">KPI 1.6 Marks</td>
               <td className="text-center border-x border-white/10 text-academic-gold text-lg font-black">{calculatedScore}</td>
-              <td colSpan={3} className="px-4 text-[9px] opacity-60 italic">/ 10 · NAAC 2.7.1</td>
+              <td colSpan={3} className="px-4 text-[9px] opacity-60 italic">/ 10 · Appraisal Standard</td>
             </tr>
           </tfoot>
         </table>
@@ -310,8 +310,8 @@ const StudentFeedbackGrid: React.FC<BaseGridProps> = ({
               <p className="text-[10px] font-serif italic text-academic-dark">{validRows.length} of {rows.length} counted</p>
             </div>
             <div className="flex flex-col border-l border-academic-border pl-4">
-              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">NAAC Metrics</p>
-              <p className="text-[10px] font-serif italic text-academic-dark">Criterion 2.7.1 · 1.4.1</p>
+              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">Appraisal Metrics</p>
+              <p className="text-[10px] font-serif italic text-academic-dark">Academic Standard · 1.4.1</p>
             </div>
           </div>
         </div>

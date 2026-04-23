@@ -37,7 +37,7 @@ const SECTIONS = [
       { label: 'Journal Publications', rule: 'Only peer-reviewed publications in UGC-CARE, Scopus, or Web of Science indexed journals are eligible. Pre-prints or non-indexed papers are NOT counted.' },
       { label: 'Conference Papers', rule: 'Must be published in proceedings with an ISBN/ISSN. Poster presentations are awarded at 50% of full paper weightage.' },
       { label: 'Patents', rule: 'Filed patents (Indian or international) must have the application number. Only granted patents receive full marks; filed patents receive partial credit.' },
-      { label: 'Funded Projects', rule: 'Enter the funding amount in INR. Only extramural funded projects (DST, AICTE, DBT, ICMR, industry) are eligible. Internal seed grants have a separate cap.' },
+      { label: 'Funded Projects', rule: 'Enter the funding amount in INR. Only extramural funded projects (DST, SERB, DBT, ICMR, industry) are eligible. Internal seed grants have a separate cap.' },
       { label: 'PhD Supervision', rule: 'Only registered full-time PhD scholars are counted. Co-supervisors receive 50% of the marks. M.Tech thesis supervision has a separate KPI.' },
     ],
     evidence: ['DOI-linked publication printout or acceptance letter', 'Patent application/grant certificate', 'Funding sanction letter', 'Research scholar registration certificate'],
@@ -50,7 +50,7 @@ const SECTIONS = [
     guidelines: [
       { label: 'Industry Consultancy', rule: 'Paid consultancy with an MOU or work order is eligible. Self-declared or informal consultancy is not valid unless backed by documentation.' },
       { label: 'Community Service', rule: 'Must be co-ordinated through the institutions NSS/ extension wing.Independently organised activities require prior dean / HoD approval.' },
-      { label: 'Expert Lectures Given', rule: 'Invited talks at other recognised institutions (NAAC accredited or autonomous) carry full marks. Webinar talks carry 50% of the marks.' },
+      { label: 'Expert Lectures Given', rule: 'Invited talks at other recognised institutions (Accredited or autonomous) carry full marks. Webinar talks carry 50% of the marks.' },
       { label: 'Professional Memberships', rule: 'Life/annual membership of IEEE, ACM, ISTE, CSI, or equivalent bodies are eligible. Upload current-year membership certificate.' },
       { label: 'Editorial or Reviewer', rule: 'Active reviewer roles in indexed journals (minimum 3 reviews in the cycle year) are eligible. Attach reviewer acknowledgement emails.' },
     ],
@@ -68,9 +68,9 @@ const SECTIONS = [
         label: 'Student Mentoring', rule: 'Formally assigned mentors under the institutes mentoring program can claim this KPI.Upload the signed mentee record for the cycle year.'
       },
       { label: 'Event Coordination', rule: 'Coordinator role for approved institute events (technical fests, seminars, workshops) is eligible. Attach the event report and HoD endorsement.' },
-      { label: 'Accreditation Support', rule: 'Active participation in NAAC/NBA documentation tasks carries dedicated marks. Attach the IQAC coordinators endorsement.' },
+      { label: 'Accreditation Support', rule: 'Active participation in Accreditation documentation tasks carries dedicated marks. Attach the IQAC coordinators endorsement.' },
     ],
-    evidence: ['Committee appointment letter', 'Exam duty allotment sheet (CoE issued)', 'Mentee list (signed by HoD)', 'Event report + HoD endorsement', 'IQAC/NBA documentation proof'],
+    evidence: ['Committee appointment letter', 'Exam duty allotment sheet (CoE issued)', 'Mentee list (signed by HoD)', 'Event report + HoD endorsement', 'Internal Audit documentation proof'],
     warnings: ['Duplicate committee memberships (same committee different names) will be counted once only.', 'Roles taken after the cycle close date are not eligible.'],
   },
 ];

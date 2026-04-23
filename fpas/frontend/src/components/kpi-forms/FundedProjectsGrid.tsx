@@ -17,7 +17,7 @@ interface FundedProjectRow {
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-const AGENCIES = ['DST', 'SERB', 'AICTE', 'UGC', 'CSIR', 'DBT', 'ICMR', 'ISRO', 'MeitY', 'DRDO', 'Industry', 'Internal Seed', 'Other'];
+const AGENCIES = ['DST', 'SERB', 'GOVT', 'UGC', 'CSIR', 'DBT', 'ICMR', 'ISRO', 'MeitY', 'DRDO', 'Industry', 'Internal Seed', 'Other'];
 const STATUS_OPTIONS = ['External Sanctioned', 'Internal Seed Sanctioned', 'External Applied', 'Internal Applied', ''];
 const ROLES = ['PI', 'Co-PI', ''];
 
@@ -154,7 +154,7 @@ const FundedProjectsGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.2.1 (Research funding) | 3.2.2 (Projects per teacher) | 3.1.2 (Seed money)</span>
+          <span>Research Funding | Projects per teacher | Seed money</span>
           <span>External Sanctioned=50 | Int Seed=25 | Ext Applied=20 | Int Applied=10</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
@@ -169,7 +169,7 @@ const FundedProjectsGrid: React.FC<BaseGridProps> = ({
             <tr className="bg-academic-paper/50 backdrop-blur-sm border-b border-academic-border shadow-sm">
               <th className="px-1 py-3 w-10 text-center text-[9px] font-bold text-academic-slate uppercase border-r border-academic-border">Sr.</th>
               <th className="px-3 py-3 w-64 text-academic-dark font-bold text-xs font-serif text-center border-r border-academic-border">Project Title</th>
-              <th className="px-2 py-3 w-36 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Funding Agency<br/>(DST/AICTE/etc)</th>
+              <th className="px-2 py-3 w-36 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Funding Agency<br/>(DST/SERB/etc)</th>
               <th className="px-2 py-3 w-44 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Status<br/>(Sanctioned/Applied)</th>
               <th className="px-2 py-3 w-28 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Role<br/>(PI/Co-PI)</th>
               <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Amount Sanctioned<br/>(₹)</th>

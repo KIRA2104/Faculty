@@ -139,7 +139,7 @@ const StakeholderFeedbackGrid: React.FC<BaseGridProps> = ({
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark">KPI 1.8: Stakeholder Feedback Collection</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Student Exit + Alumni + Industry · NAAC 1.4.1 · Wt:10</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Student Exit + Alumni + Industry · Survey Standards · Wt:10</p>
           </div>
         </div>
         <div className="flex items-center gap-4 font-serif">
@@ -176,7 +176,7 @@ const StakeholderFeedbackGrid: React.FC<BaseGridProps> = ({
           </div>
           <div className="bg-academic-paper border-l border-academic-border text-academic-dark px-6 py-2 flex items-center gap-4 justify-end">
             <span className="font-serif normal-case font-medium tracking-normal">All 3 = 10 · Any 2 = 7.5 · Any 1 = 5 · None = 0</span>
-            <span className="opacity-60 text-academic-gold">NAAC 1.4.1</span>
+            <span className="opacity-60 text-academic-gold">Survey Metrics</span>
           </div>
         </div>
       </div>
@@ -301,7 +301,7 @@ const StakeholderFeedbackGrid: React.FC<BaseGridProps> = ({
             <tr className="bg-academic-dark text-academic-paper font-serif font-bold">
               <td colSpan={7} className="px-6 py-3 text-right text-[10px] uppercase tracking-[0.3em] opacity-70">KPI 1.8 Total (Max 10)</td>
               <td className="text-center border-x border-white/10 text-academic-gold text-lg font-black">{calculatedScore}</td>
-              <td colSpan={2} className="px-4 text-[9px] opacity-60 italic">{collectedCount} / 3 stakeholders · NAAC 1.4.1</td>
+              <td colSpan={2} className="px-4 text-[9px] opacity-60 italic">{collectedCount} / 3 stakeholders · Survey Targets</td>
             </tr>
           </tfoot>
         </table>
@@ -320,8 +320,8 @@ const StakeholderFeedbackGrid: React.FC<BaseGridProps> = ({
               <p className="text-[10px] font-serif italic text-academic-dark">Questionnaire + Analysis Report + ATR + BoS Minutes</p>
             </div>
             <div className="flex flex-col border-l border-academic-border pl-4">
-              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">NAAC Metric</p>
-              <p className="text-[10px] font-serif italic text-academic-dark">Criterion 1.4.1 · QIM · Wt:10</p>
+              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">Appraisal Metric</p>
+              <p className="text-[10px] font-serif italic text-academic-dark">Academic Standard · QIM · Wt:10</p>
             </div>
           </div>
         </div>

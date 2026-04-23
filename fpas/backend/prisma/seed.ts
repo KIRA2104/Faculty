@@ -342,22 +342,36 @@ async function main() {
   });
 
   // 2. Create School & Department structure
-  const school = await prisma.school.create({
-    data: {
+  const school = await prisma.school.upsert({
+    where: { id: 'school-eng-001' },
+    update: { name: 'School of Engineering' },
+    create: {
+      id: 'school-eng-001',
       name: 'School of Engineering',
     }
   });
 
-  const department = await prisma.department.create({
-    data: {
+  const department = await prisma.department.upsert({
+    where: { id: 'dept-cse-001' },
+    update: { name: 'Computer Science & Engineering' },
+    create: {
+      id: 'dept-cse-001',
       name: 'Computer Science & Engineering',
       schoolId: school.id
     }
   });
 
   // 3. Create Dean User
-  const dean = await prisma.faculty.create({
-    data: {
+  const dean = await prisma.faculty.upsert({
+    where: { employeeId: 'DEAN001' },
+    update: {
+      fullName: 'Dr. John Dean',
+      email: 'dean@mit.local',
+      designation: 'Professor',
+      departmentId: department.id,
+    },
+    create: {
+      id: 'faculty-dean-001',
       employeeId: 'DEAN001',
       fullName: 'Dr. John Dean',
       email: 'dean@mit.local',
@@ -373,8 +387,16 @@ async function main() {
   });
 
   // 4. Create HOD User
-  const hod = await prisma.faculty.create({
-    data: {
+  const hod = await prisma.faculty.upsert({
+    where: { employeeId: 'HOD001' },
+    update: {
+      fullName: 'Dr. Sarah Smith',
+      email: 'hod@mit.local',
+      designation: 'AssociateProfessor',
+      departmentId: department.id,
+    },
+    create: {
+      id: 'faculty-hod-001',
       employeeId: 'HOD001',
       fullName: 'Dr. Sarah Smith',
       email: 'hod@mit.local',
@@ -390,8 +412,16 @@ async function main() {
   });
 
   // 5. Create standard Faculty
-  const faculty = await prisma.faculty.create({
-    data: {
+  const faculty = await prisma.faculty.upsert({
+    where: { employeeId: 'FAC001' },
+    update: {
+      fullName: 'Mr. Alex Faculty',
+      email: 'faculty@mit.local',
+      designation: 'AssistantProfessor',
+      departmentId: department.id,
+    },
+    create: {
+      id: 'faculty-fac-001',
       employeeId: 'FAC001',
       fullName: 'Mr. Alex Faculty',
       email: 'faculty@mit.local',
@@ -407,8 +437,15 @@ async function main() {
   });
 
   // 6. Create a Sample Appraisal for FAC001
-  const appraisal = await prisma.appraisal.create({
-    data: {
+  const appraisal = await prisma.appraisal.upsert({
+    where: { facultyId_cycleId: { facultyId: faculty.id, cycleId: cycle.id } },
+    update: {
+      status: 'SUBMITTED',
+      s1Raw: 15,
+      s1Weighted: 15,
+      grandTotal: 15,
+    },
+    create: {
       facultyId: faculty.id,
       cycleId: cycle.id,
       status: 'SUBMITTED',

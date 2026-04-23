@@ -162,7 +162,7 @@ const BooksAndConferencesGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.4.5 (Books & Chapters per teacher) | 3.4.4 (Research papers in UGC CARE for conf papers)</span>
+          
           <span>Book = 25 | Chapter/Edited Vol = 15 | Funded Conf = 20</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">

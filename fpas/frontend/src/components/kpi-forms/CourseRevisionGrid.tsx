@@ -149,7 +149,7 @@ const CourseRevisionGrid: React.FC<BaseGridProps> = ({
           </div>
           <div className="bg-academic-paper border-l border-academic-border text-academic-dark px-6 py-2 flex items-center gap-4 justify-end">
             <span className="font-serif normal-case font-medium tracking-normal">Minor cosmetic changes = 0 · Must have BoS approval</span>
-            <span className="opacity-60 text-academic-gold">NAAC 1.2.1 · 1.1.1</span>
+            <span className="opacity-60 text-academic-gold">Appraisal Standard · 1.1.1</span>
           </div>
         </div>
       </div>
@@ -275,7 +275,7 @@ const CourseRevisionGrid: React.FC<BaseGridProps> = ({
               <td colSpan={7} className="px-6 py-3 text-right text-[10px] uppercase tracking-[0.3em] opacity-70">Total (Max 10)</td>
               <td className="text-center border-x border-white/10 text-academic-gold text-lg font-black">{calculatedScore}</td>
               <td colSpan={3} className="px-4 text-[9px] opacity-60 italic">
-                {Math.min(eligibleCount, MAX_COURSES)} / {MAX_COURSES} eligible · NAAC 1.2.1
+                {Math.min(eligibleCount, MAX_COURSES)} / {MAX_COURSES} eligible · Appraisal Standard
               </td>
             </tr>
           </tfoot>
@@ -300,8 +300,8 @@ const CourseRevisionGrid: React.FC<BaseGridProps> = ({
               <p className="text-[10px] font-serif italic text-academic-dark">{Math.min(eligibleCount, MAX_COURSES)} / {MAX_COURSES} counted</p>
             </div>
             <div className="flex flex-col border-l border-academic-border pl-4">
-              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">NAAC Metrics</p>
-              <p className="text-[10px] font-serif italic text-academic-dark">Criterion 1.2.1 · 1.1.1</p>
+              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">Appraisal Metrics</p>
+              <p className="text-[10px] font-serif italic text-academic-dark">Academic Standard · 1.1.1</p>
             </div>
           </div>
         </div>

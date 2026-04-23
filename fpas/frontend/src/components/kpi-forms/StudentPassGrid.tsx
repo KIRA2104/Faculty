@@ -174,7 +174,7 @@ const StudentPassGrid: React.FC<BaseGridProps> = ({
             <span className="font-serif normal-case font-medium tracking-normal">
               Re-exam results NOT included · Average across all courses
             </span>
-            <span className="opacity-60 text-academic-gold">NAAC 2.6.2</span>
+            <span className="opacity-60 text-academic-gold">Appraisal Standard</span>
           </div>
         </div>
       </div>
@@ -340,7 +340,7 @@ const StudentPassGrid: React.FC<BaseGridProps> = ({
               <td className="text-center border-x border-white/10 text-academic-gold text-lg font-black">
                 {calculatedScore}
               </td>
-              <td colSpan={3} className="px-4 text-[9px] opacity-60 italic">/ 10 · NAAC 2.6.2</td>
+              <td colSpan={3} className="px-4 text-[9px] opacity-60 italic">/ 10 · Appraisal Standard</td>
             </tr>
           </tfoot>
         </table>
@@ -366,8 +366,8 @@ const StudentPassGrid: React.FC<BaseGridProps> = ({
               <p className="text-[10px] font-serif italic text-academic-dark">{validRows.length} of {rows.length} counted</p>
             </div>
             <div className="flex flex-col border-l border-academic-border pl-4">
-              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">NAAC Metrics</p>
-              <p className="text-[10px] font-serif italic text-academic-dark">Criterion 2.6.2</p>
+              <p className="text-[8px] uppercase font-bold text-academic-slate tracking-widest leading-none mb-0.5">Appraisal Metrics</p>
+              <p className="text-[10px] font-serif italic text-academic-dark">Academic Standard</p>
             </div>
           </div>
         </div>

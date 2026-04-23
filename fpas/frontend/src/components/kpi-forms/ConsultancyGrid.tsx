@@ -158,7 +158,7 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.5.1 (Revenue from consultancy & corporate training)</span>
+          
           <span>TOTAL REVENUE ≥ ₹25,000 = 50 marks | {">"} ₹0 BUT {"<"} ₹25,000 = 25 marks</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">

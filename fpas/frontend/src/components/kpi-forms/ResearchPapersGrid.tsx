@@ -174,7 +174,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>NAAC: 3.4.4 (Papers in UGC CARE) | 3.4.7 (Citation Index) | 3.4.8 (h-index)</span>
+          
           <span>1st/2nd Author = 25 | 3rd/4th = 15 | 5th+ = 10</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
