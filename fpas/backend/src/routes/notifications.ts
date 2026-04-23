@@ -15,13 +15,15 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Auth required' });
 
-    // Fetch user for notificationsClearedAt timestamp
-    const user = await prisma.faculty.findUnique({
-      where: { id: userId },
-      select: { notificationsClearedAt: true }
-    });
-
-    const clearedAt = user?.notificationsClearedAt || new Date(0);
+    // 1. Fetch persistent messages specifically for the user
+    let clearedAt = new Date(0);
+    if (req.user?.role === 'FACULTY') {
+      const user = await prisma.faculty.findUnique({
+        where: { id: userId },
+        select: { notificationsClearedAt: true }
+      });
+      clearedAt = user?.notificationsClearedAt || new Date(0);
+    }
 
     const dbNotifications = await prisma.notification.findMany({
       where: { 
@@ -134,10 +136,12 @@ router.post('/clear', authenticate, async (req: AuthRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Auth required' });
 
-    await prisma.faculty.update({
-      where: { id: userId },
-      data: { notificationsClearedAt: new Date() }
-    });
+    if (req.user?.role === 'FACULTY') {
+      await prisma.faculty.update({
+        where: { id: userId },
+        data: { notificationsClearedAt: new Date() }
+      });
+    }
 
     // Optional: Also delete physical db notifications to clean up
     await prisma.notification.deleteMany({

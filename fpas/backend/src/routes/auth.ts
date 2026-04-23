@@ -48,6 +48,10 @@ router.post('/login', async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
+    if (!faculty.isActive) {
+      return res.status(403).json({ error: 'Your account has been deactivated. Please contact the administrator.' });
+    }
+
     if (password !== employeeId) {
       return res.status(401).json({ error: 'Invalid password' });
     }

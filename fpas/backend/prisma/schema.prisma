@@ -64,8 +64,8 @@ model AppraisalCycle {
 
 model Appraisal {
   id              String          @id @default(uuid())
-  facultyId       String          @unique
-  cycleId         String?
+  facultyId       String
+  cycleId         String
   status          AppraisalStatus @default(DRAFT)
   s1Raw           Float           @default(0)
   s2Raw           Float           @default(0)
@@ -86,9 +86,11 @@ model Appraisal {
   submissionDeadline DateTime?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
-  cycle           AppraisalCycle? @relation(fields: [cycleId], references: [id])
-  faculty         Faculty         @relation(fields: [facultyId], references: [id])
+  cycle           AppraisalCycle @relation(fields: [cycleId], references: [id])
+  faculty         Faculty        @relation(fields: [facultyId], references: [id])
   kpiScores       KpiScore[]
+
+  @@unique([facultyId, cycleId])
 }
 
 model KpiScore {
@@ -136,6 +138,16 @@ model DesignationWeight {
   s3Max       Float
   s4Max       Float
   s5Max       Float
+}
+
+model ImportLog {
+  id            String      @id @default(uuid())
+  filename      String
+  importedBy    String      // SystemAdmin id
+  successCount  Int
+  failureCount  Int
+  errors        Json?       // Per-row error details
+  createdAt     DateTime    @default(now())
 }
 
 model SystemAdmin {

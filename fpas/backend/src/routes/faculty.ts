@@ -55,18 +55,36 @@ router.use(authenticate);
 // GET /api/faculty/appraisal
 router.get('/appraisal', async (req: any, res) => {
   try {
-    let appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId: req.user.id },
-      include: { kpiScores: { include: { evidenceFiles: true } } }
+    const currentCycle = await prisma.appraisalCycle.findFirst({
+      where: { status: 'OPEN' }
+    });
+
+    let appraisal = await prisma.appraisal.findFirst({
+      where: { 
+        facultyId: req.user.id,
+        cycle: { status: 'OPEN' }
+      },
+      include: { 
+        kpiScores: { include: { evidenceFiles: true } },
+        cycle: true
+      }
     });
 
     if (!appraisal) {
+      if (!currentCycle) {
+        return res.status(404).json({ error: 'No active appraisal cycle found. Please contact your administrator.' });
+      }
+
       appraisal = await prisma.appraisal.create({
         data: {
           facultyId: req.user.id,
+          cycleId: currentCycle.id,
           status: 'DRAFT'
         },
-        include: { kpiScores: { include: { evidenceFiles: true } } }
+        include: { 
+          kpiScores: { include: { evidenceFiles: true } },
+          cycle: true
+        }
       });
     }
 
@@ -94,10 +112,12 @@ router.get('/appraisal', async (req: any, res) => {
 // GET /api/faculty/history
 router.get('/history', async (req: any, res) => {
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId: req.user.id },
+    const historicalAppraisals = await prisma.appraisal.findMany({
+      where: { facultyId: req.user.id, cycle: { status: "OPEN" } },
+      include: { cycle: true },
+      orderBy: { cycle: { academicYear: 'desc' } }
     });
-    res.json({ history: appraisal ? [appraisal] : [] });
+    res.json({ history: historicalAppraisals });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -106,8 +126,11 @@ router.get('/history', async (req: any, res) => {
 // GET /api/faculty/appraisal/insights
 router.get('/appraisal/insights', async (req: any, res) => {
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId: req.user.id },
+    const appraisal = await prisma.appraisal.findFirst({
+      where: { 
+        facultyId: req.user.id,
+        cycle: { status: 'OPEN' }
+      },
       include: {
         kpiScores: true,
         faculty: true
@@ -177,8 +200,8 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
       });
     }
 
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId: req.user.id }
+    const appraisal = await prisma.appraisal.findFirst({
+      where: { facultyId: req.user.id, cycle: { status: "OPEN" } }
     });
 
     if (!appraisal) {
@@ -229,8 +252,8 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
   if (!file) return res.status(400).json({ error: 'File is missing' });
 
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId: req.user.id }
+    const appraisal = await prisma.appraisal.findFirst({
+      where: { facultyId: req.user.id, cycle: { status: "OPEN" } }
     });
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
@@ -260,8 +283,11 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
 // POST /api/faculty/appraisal/submit
 router.post('/appraisal/submit', async (req: any, res) => {
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { facultyId: req.user.id },
+    const appraisal = await prisma.appraisal.findFirst({
+      where: { 
+        facultyId: req.user.id,
+        cycle: { status: 'OPEN' }
+      },
       include: { kpiScores: { include: { evidenceFiles: true } } }
     });
 

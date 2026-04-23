@@ -10,6 +10,7 @@ import HodReviewPortal from './pages/hod/ReviewPortal';
 import DeanDashboard from './pages/dean/Dashboard';
 import AuditTrail from './pages/dean/AuditTrail';
 import AdminDashboard from './pages/admin/Dashboard';
+import PersonnelRegistry from './pages/admin/PersonnelRegistry';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { isAuthenticated } = useAuth();
@@ -35,6 +36,7 @@ function App() {
           <Route path="/dean/audit" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
           <Route path="/dean/review/:id" element={<ProtectedRoute><HodReviewPortal /></ProtectedRoute>} />
           <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/faculty" element={<ProtectedRoute><PersonnelRegistry /></ProtectedRoute>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

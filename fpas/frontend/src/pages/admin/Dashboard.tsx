@@ -56,18 +56,17 @@ export default function AdminDashboard() {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [analyticsRes, deptsRes] = await Promise.all([
-          axios.get('/api/admin/analytics', {
-             params: { 
-               year: selectedYear === 'all' ? undefined : selectedYear,
-               departmentId: selectedDept === 'all' ? undefined : selectedDept
-             }
-          }),
-          axios.get('/api/hod/department/faculty') // Just to get list of depts/faculty for demo
-        ]);
+        const [analyticsRes] = await Promise.all([
+         axios.get('/api/admin/analytics', {
+          params: { 
+         year: selectedYear === 'all' ? undefined : selectedYear,
+        departmentId: selectedDept === 'all' ? undefined : selectedDept
+          }
+        }),
+      ]);
         
         setData(analyticsRes.data);
-        // Extract depts if not directly provided
+        // Extract depts if not directly providedwtf is
         if (analyticsRes.data.deptStats) {
             setDepts(analyticsRes.data.deptStats.map((d: any, i: number) => ({ id: `dept-${i}`, name: d.name })));
         }
@@ -109,11 +108,6 @@ export default function AdminDashboard() {
             <p className="text-academic-slate text-xs font-bold uppercase tracking-[0.2em] mt-2 flex items-center gap-2">
               <ShieldCheck size={14} className="text-academic-gold" /> Centralized Appraisal Analytics Console
             </p>
-          </div>
-          <div className="flex gap-3">
-             <Button className="bg-academic-paper hover:bg-white text-academic-dark border border-academic-border text-[9px] font-bold uppercase tracking-widest px-4 h-9">
-               <Activity size={12} className="mr-2" /> Global Health Audit
-             </Button>
           </div>
         </div>
         
@@ -252,10 +246,15 @@ export default function AdminDashboard() {
                 <h3 className="font-serif text-2xl font-bold italic mb-6">Cycle Operations</h3>
                 <p className="text-academic-paper/60 text-xs mb-8 leading-relaxed italic">System command for initializing academic cycles and bulk registry updates.</p>
                 <div className="space-y-3">
-                  <Button className="w-full bg-academic-gold hover:bg-white text-white hover:text-academic-dark font-bold uppercase tracking-widest text-[10px] py-6 shadow-lg transition-all">
+                  <Button 
+                    className="w-full bg-academic-gold hover:bg-white text-white hover:text-academic-dark font-bold uppercase tracking-widest text-[10px] py-6 shadow-lg transition-all"
+                  >
                     <Plus size={16} className="mr-2" /> New Cycle Registry
                   </Button>
-                  <Button className="w-full bg-transparent border border-academic-paper/30 hover:bg-academic-paper/10 text-white font-bold uppercase tracking-widest text-[10px] py-6 transition-all">
+                  <Button 
+                    className="w-full bg-transparent border border-academic-paper/30 hover:bg-academic-paper/10 text-white font-bold uppercase tracking-widest text-[10px] py-6 transition-all"
+                    onClick={() => window.location.href = '/admin/faculty'}
+                  >
                     <FileUp size={16} className="mr-2" /> Import Faculty CSV
                   </Button>
                 </div>
