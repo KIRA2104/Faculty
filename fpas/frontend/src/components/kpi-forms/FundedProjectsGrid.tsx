@@ -56,24 +56,28 @@ const FundedProjectsGrid: React.FC<BaseGridProps> = ({
   const calculateRowMarks = (row: FundedProjectRow): number => {
     if (row.title.trim() === '') return 0;
     
+    const amt = parseFloat(row.amount.replace(/,/g, '')) || 0;
     const isCoPI = row.role === 'Co-PI';
-    switch (row.status) {
-      case 'External Sanctioned':
-        return isCoPI ? 35 : 50;
-      case 'Internal Seed Sanctioned':
-        return isCoPI ? 17.5 : 25;
-      case 'External Applied':
-        return isCoPI ? 14 : 20;
-      case 'Internal Applied':
-        return isCoPI ? 7 : 10;
-      default:
-        return 0;
+    let baseMarks = 0;
+
+    if (row.status === 'External Sanctioned') {
+      if (amt >= 500000) baseMarks = 40;
+      else if (amt >= 100000) baseMarks = 25;
+      else baseMarks = 15;
+    } else if (row.status === 'Internal Seed Sanctioned') {
+      baseMarks = 15;
+    } else if (row.status === 'External Applied') {
+      baseMarks = 10;
+    } else if (row.status === 'Internal Applied') {
+      baseMarks = 5;
     }
+
+    return isCoPI ? Math.round(baseMarks * 0.7) : baseMarks;
   };
 
   const scores = rows.map(calculateRowMarks);
-  // Important Rule: "TOTAL (HIGHEST score only, capped at 50)"
-  const calculatedScore = scores.length > 0 ? Math.max(0, ...scores) : 0;
+  const totalMarks = scores.reduce((sum, s) => sum + s, 0);
+  const calculatedScore = Math.min(50, totalMarks); // CAPPED at 50
 
   useEffect(() => {
     onDataChange({ rows, calculatedScore, totalProjects: rows.filter(r => r.title.trim() !== '').length });
@@ -131,7 +135,6 @@ const FundedProjectsGrid: React.FC<BaseGridProps> = ({
         <div className="flex items-center gap-4 font-serif">
           <div className="text-right mr-4">
             <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Marks Validated</p>
-            <span className="text-[8px] italic text-red-500 font-sans tracking-tight leading-none block mb-1">Takes HIGHEST score; Not Summed!</span>
             <p className="text-xl font-black text-academic-dark">{calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 50</span></p>
           </div>
           {!isReadOnly && (
@@ -154,12 +157,12 @@ const FundedProjectsGrid: React.FC<BaseGridProps> = ({
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          <span>Research Funding | Projects per teacher | Seed money</span>
-          <span>External Sanctioned=50 | Int Seed=25 | Ext Applied=20 | Int Applied=10</span>
+          <span>Major Project ({">"}5L)=40 | Minor (1-5L)=25 | Small/Seed=15 | Applied=10</span>
+          <span>Co-PI = 70% of PI Marks</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
-          <span className="text-emerald-400 font-bold">Role based weighting: Co-PI = 70% of PI Score</span>
-          <span>Policy: Highest category score only (Sum not allowed)</span>
+          <span className="text-emerald-400 font-bold">Total Marks = Sum of all projects, CAPPED at 50</span>
+          <span>Verification Requirement: Sanction letter + Univ Account Routing</span>
         </div>
       </div>
 

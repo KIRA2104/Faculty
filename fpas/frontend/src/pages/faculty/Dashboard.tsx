@@ -127,15 +127,22 @@ export default function FacultyDashboard() {
 
   const getSectionTotal = useCallback((section: number): number => {
     const sectionKpis = KPI_DATA.filter(k => k.section === section);
-    const sum = sectionKpis.reduce((acc, k) => acc + (scores[k.code] || 0), 0);
-    const max = sectionMax ?
+    const rawSum = sectionKpis.reduce((acc, k) => acc + (scores[k.code] || 0), 0);
+    
+    // Official Institutional Raw Maxes
+    const RAW_MAXES = [0, 125, 550, 50, 30, 45];
+    const rawMax = RAW_MAXES[section];
+    
+    const designationMax = sectionMax ?
       (section === 1 ? sectionMax.s1 : section === 2 ? sectionMax.s2 : section === 3 ? sectionMax.s3 : section === 4 ? sectionMax.s4 : sectionMax.s5) :
-      [0, 125, 50, 50, 30, 45][section];
-    return Math.min(sum, max);
+      rawMax;
+
+    // SCALING FORMULA: (Raw Score / Raw Max) * Designation Weightage
+    return Math.round((Math.min(rawSum, rawMax) / rawMax) * designationMax);
   }, [scores, sectionMax]);
 
   const getGrandTotal = useCallback(() => {
-    return getSectionTotal(1) + getSectionTotal(2) + getSectionTotal(3) + getSectionTotal(4);
+    return getSectionTotal(1) + getSectionTotal(2) + getSectionTotal(3) + getSectionTotal(4) + getSectionTotal(5);
   }, [getSectionTotal]);
 
   // Optimistic update with rollback on error
@@ -363,7 +370,7 @@ export default function FacultyDashboard() {
               const currentScore = getSectionTotal(section.id);
               const maxScore = sectionMax ? 
                 (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : 
-                [0, 125, 50, 50, 30, 45][section.id];
+                [0, 125, 550, 50, 30, 45][section.id];
 
               return (
                 <button
@@ -515,6 +522,31 @@ export default function FacultyDashboard() {
                 }
               ]}
             />
+            
+            {/* OFFICIAL SCALING FORMULA DISPLAY */}
+            <div className="mt-6 p-6 border-t font-serif border-academic-border bg-white shadow-xl rounded-sm">
+                <div className="flex justify-between items-end mb-4">
+                    <div>
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-academic-slate/40 mb-2">Metric Derivation</h4>
+                        <div className="text-xl font-bold italic text-academic-dark">
+                            {activeSection === 1 && `=(SUM(SecI_scores) / 125) * ${sectionMax?.s1 || 'Weightage'}`}
+                            {activeSection === 2 && `=(SUM(SecII_scores) / 550) * ${sectionMax?.s2 || 'Weightage'}`}
+                            {activeSection === 3 && `=(SUM(SecIII_scores) / 50) * ${sectionMax?.s3 || 'Weightage'}`}
+                            {activeSection === 4 && `=(SUM(SecIV_scores) / 30) * ${sectionMax?.s4 || 'Weightage'}`}
+                            {activeSection === 5 && `=(HOD_Rating + Dean_Rating) / 2`}
+                        </div>
+                    </div>
+                    <div className="text-right">
+                        <p className="text-[9px] font-bold uppercase text-academic-slate/60 mb-1">Section {activeSection} Weighted Points</p>
+                        <p className="text-4xl font-black text-[#0d47a1]">
+                           {getSectionTotal(activeSection)} <span className="text-base font-normal text-academic-slate italic">/ {sectionMax ? [0, sectionMax.s1, sectionMax.s2, sectionMax.s3, sectionMax.s4, sectionMax.s5][activeSection] : [0, 125, 550, 50, 30, 45][activeSection]}</span>
+                        </p>
+                    </div>
+                </div>
+                <div className="p-3 bg-academic-paper/50 rounded-sm border border-dashed border-academic-border text-[10px] text-academic-slate italic">
+                    Note: Your Raw Score is scaled based on your Designation ({appraisal?.faculty?.designation || user?.designation || 'Staff'}) weightage as per institutional appraisal standards.
+                </div>
+            </div>
           </div>
         )}
       </div>

@@ -10,7 +10,9 @@ export function computeKpiScore(kpi: KpiMaster, input: any): number {
     case "SLAB": {
       const val = input[config.inputField] || 0;
       for (const slab of config.slabs) {
-        if (val >= slab.min && val <= slab.max) return slab.score;
+        const isMinMatch = val >= slab.min;
+        const isMaxMatch = slab.max === undefined || slab.max === null || val <= slab.max;
+        if (isMinMatch && isMaxMatch) return slab.score;
       }
       return 0;
     }
@@ -52,12 +54,14 @@ export function computeKpiScore(kpi: KpiMaster, input: any): number {
         for (const comp of config.components) {
           total += (input[comp.field] || 0) * comp.weight;
         }
-      } else if (config.perItemComponents) {
+      } else if (config.perItemComponents && config.items) {
         // 2.11 MoUs — each MoU has sub-components
         const items = input[config.items] || [];
         for (const item of items) {
           for (const comp of config.perItemComponents) {
-            if (item[comp.field]) total += comp.value;
+            if (item[comp.field] === true || item[comp.field] === "Yes") {
+              total += comp.value;
+            }
           }
         }
       }
@@ -128,13 +132,18 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
   
   let s1Raw = 0; let s2Raw = 0; let s3Raw = 0; let s4Raw = 0; let s5Raw = 0;
 
-  // 1. Calculate Raw Totals Synchronously
+  // 1. Recompute and Sum Raw Totals
   appraisal.kpiScores.forEach(score => {
     const kpiMeta = kpis.find(k => k.kpiCode === score.kpiCode);
     if (!kpiMeta) return;
 
+    // RECOMPUTE: If dataInput exists, redo the marks calculation to ensure logic parity
+    if (score.dataInput && typeof score.dataInput === 'object') {
+      score.selfScore = computeKpiScore(kpiMeta, score.dataInput);
+    }
 
     let finalVal = score.selfScore || 0;
+    // HOD/Dean overrides still take precedence if they exist
     if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;
     if (score.deanScore !== null && score.deanScore !== undefined) finalVal = score.deanScore;
 
@@ -146,11 +155,17 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
     else if (kpiMeta.sectionNumber === 4) s4Raw += finalVal;
   });
 
-  // Calculate Section 5 Raw Score: ROUND((HoD Total + Dean Total) / 2)
+  // Calculate Section 5 Raw Score: 
+  // If both HOD and Dean have scored, average it. If only one, use that one.
   const s5Kpi = appraisal.kpiScores.find(s => s.kpiCode === '5.1');
-  const s5HodTotal = s5Kpi?.hodScore || 0;
-  const s5DeanTotal = s5Kpi?.deanScore || 0;
-  s5Raw = Math.round((s5HodTotal + s5DeanTotal) / 2);
+  const h = s5Kpi?.hodScore;
+  const d = s5Kpi?.deanScore;
+  
+  if (h !== null && h !== undefined && d !== null && d !== undefined) {
+    s5Raw = Math.round((h + d) / 2);
+  } else {
+    s5Raw = (h !== null && h !== undefined) ? h : (d !== null && d !== undefined ? d : 0);
+  }
 
   // 2. Fire Async Updates for Computed Scores
   const updatePromises = appraisal.kpiScores.map(async (score) => {
@@ -177,8 +192,9 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
 
   // 3. Scale and Update Appraisal
   // Capping raw totals at the institutional "Raw Max" before scaling
+  // S1: 125, S2: 550, S3: 50, S4: 30 (As per official Excel Formulas)
   const s1Weighted = computeScaledScore(Math.min(s1Raw, 125), 125, weights.s1Max);
-  const s2Weighted = computeScaledScore(Math.min(s2Raw, 50),  50,  weights.s2Max);
+  const s2Weighted = computeScaledScore(Math.min(s2Raw, 550), 550, weights.s2Max);
   const s3Weighted = computeScaledScore(Math.min(s3Raw, 50),  50,  weights.s3Max);
   const s4Weighted = computeScaledScore(Math.min(s4Raw, 30),  30,  weights.s4Max);
   const s5Weighted = computeScaledScore(Math.min(s5Raw, 45),  45,  (weights as any).s5Max);

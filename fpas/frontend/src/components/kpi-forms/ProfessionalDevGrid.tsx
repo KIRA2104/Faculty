@@ -3,25 +3,30 @@ import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'l
 import { cn } from '@/lib/utils';
 import { BaseGridProps } from './types';
 
-interface ProfDevRow {
-  id: string;
-  programmeTitle: string;
-  duration: string;
-  organisedBy: string;
-  level: string;
-  proofUploaded: 'Yes' | 'No';
-  remarks: string;
-}
+
 
 const PROGRAMME_TYPES = [
   'MOOC (≥4 weeks)',
   'FDP (2 weeks)',
   'FDP (1 week)',
   'Global Certification',
-  'Refresher/Orientation',
-  'FDP <5 days (0 marks)',
-  ''
+  'Refresher/Orientation'
 ] as const;
+
+type ProgrammeType = typeof PROGRAMME_TYPES[number] | '';
+
+interface ProfDevRow {
+  id: string;
+  programmeTitle: string;
+  type: ProgrammeType;
+  duration: string;
+  institution: string;
+  platform: string;
+  grade: string;
+  date: string;
+  proofUploaded: 'Yes' | 'No';
+  remarks: string;
+}
 
 // ── Component ─────────────────────────────────────────────────────────────────
 const ProfessionalDevGrid: React.FC<BaseGridProps> = ({ 
@@ -42,9 +47,12 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
     return [{
       id: Math.random().toString(36).substr(2, 9),
       programmeTitle: '',
+      type: '',
       duration: '',
-      organisedBy: '',
-      level: '',
+      institution: '',
+      platform: '',
+      grade: '',
+      date: '',
       proofUploaded: 'No',
       remarks: ''
     }];
@@ -53,35 +61,39 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
   const [saving, setSaving] = useState(false);
 
   // Scoring Logic based on Excel Formula
-  // =IF(B8<>"",IF(E8="International",15,IF(E8="National",10,IF(E8="State",5,IF(E8="University",2,0)))),0)
+  // =IF(C6="MOOC (≥4 weeks)",25,IF(C6="FDP (2 weeks)",20,IF(C6="FDP (1 week)",10,IF(C6="Global Certification",20,IF(C6="Refresher/Orientation",25,0)))))
   const calculateRowMarks = (row: ProfDevRow): number => {
-    if (row.programmeTitle.trim() === '') return 0;
+    if (!row.type || row.programmeTitle.trim() === '') return 0;
     
-    switch (row.level) {
-      case 'International': return 15;
-      case 'National': return 10;
-      case 'State': return 5;
-      case 'University': return 2;
+    switch (row.type) {
+      case 'MOOC (≥4 weeks)': return 25;
+      case 'FDP (2 weeks)': return 20;
+      case 'FDP (1 week)': return 10;
+      case 'Global Certification': return 20;
+      case 'Refresher/Orientation': return 25;
       default: return 0;
     }
   };
 
   const scores = rows.map(calculateRowMarks);
   const totalMarks = scores.reduce((sum, s) => sum + s, 0);
-  const calculatedScore = Math.min(30, totalMarks); // CAPPED at 30
+  const calculatedScore = Math.min(50, totalMarks); // CAPPED at 50
 
   useEffect(() => {
     onDataChange({ rows, calculatedScore, totalProgrammes: rows.filter(r => r.programmeTitle.trim() !== '').length });
-  }, [rows]);
+  }, [rows, calculatedScore]);
 
   const addRow = () => {
     if (isReadOnly) return;
     setRows([...rows, {
       id: Math.random().toString(36).substr(2, 9),
       programmeTitle: '',
+      type: '',
       duration: '',
-      organisedBy: '',
-      level: '',
+      institution: '',
+      platform: '',
+      grade: '',
+      date: '',
       proofUploaded: 'No',
       remarks: ''
     }]);
@@ -102,7 +114,11 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
   const handleManualSave = async () => {
     if (onAutoSave && !isReadOnly) {
       setSaving(true);
-      await onAutoSave({ rows, calculatedScore });
+      const cleanedRows = rows.map(r => {
+        const { ...rest } = r;
+        return rest;
+      });
+      await onAutoSave({ rows: cleanedRows, calculatedScore });
       setSaving(false);
     }
   };
@@ -120,14 +136,14 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark uppercase tracking-wide">KPI 2.6: Professional Development Programmes</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">FDP / STTP / Orientation / Refresher | Max 30 Marks</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">FDP / MOOC / CERTIFICATION | Max 50 Marks</p>
           </div>
         </div>
 
         <div className="flex items-center gap-4 font-serif">
           <div className="text-right mr-4">
             <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Marks Validated</p>
-            <p className="text-xl font-black text-academic-dark">{calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 30</span></p>
+            <p className="text-xl font-black text-academic-dark">{calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 50</span></p>
           </div>
           {!isReadOnly && (
             <button
@@ -139,38 +155,35 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
               {saving ? 'Saving...' : 'Commit'}
             </button>
           )}
-          {isReadOnly && (
-            <div className="px-4 py-2 border border-academic-border text-academic-slate rounded-sm text-[10px] font-bold uppercase tracking-widest">
-              Read Only
-            </div>
-          )}
         </div>
       </div>
 
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
-          
-          <span>International=15 | National=10 | State=5 | University=2</span>
+          <span>{`MOOC ≥4wk = 25 | FDP 2wk = 20 | FDP 1wk = 10 | Global Cert = 20 | Refresher/Orientation = 25 | FDP < 5 days = 0`}</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
-          <span className="text-emerald-400 font-bold">Certificates mandatory for all entries. FDP {"<"} 5 days scores 0 marks.</span>
-          <span>Sum CAPPED at 30 Marks</span>
+          <span className="text-emerald-400 font-bold tracking-normal italic uppercase">Certificates mandatory for all entries.</span>
+          <span>Sum CAPPED at 50 Marks</span>
         </div>
       </div>
 
       {/* Grid */}
       <div className="overflow-x-auto academic-grid">
-        <table className="w-full text-left border-collapse table-fixed min-w-[1200px]">
+        <table className="w-full text-left border-collapse table-fixed min-w-[1400px]">
           <thead>
             <tr className="bg-academic-paper/50 backdrop-blur-sm border-b border-academic-border shadow-sm">
               <th className="px-1 py-3 w-10 text-center text-[9px] font-bold text-academic-slate uppercase border-r border-academic-border">Sr.</th>
-              <th className="px-3 py-3 w-64 text-academic-dark font-bold text-xs font-serif text-center border-r border-academic-border">Programme Title</th>
-              <th className="px-3 py-3 w-32 text-academic-dark font-bold text-xs font-serif text-center border-r border-academic-border">Duration</th>
-              <th className="px-3 py-3 w-48 text-academic-dark font-bold text-xs font-serif text-center border-r border-academic-border">Organised By</th>
-              <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Level<br/>(Int/Nat/St/Univ)</th>
+              <th className="px-3 py-3 w-56 text-academic-dark font-bold text-xs font-serif text-center border-r border-academic-border">Programme Title</th>
+              <th className="px-3 py-3 w-44 text-academic-dark font-bold text-xs font-serif text-center border-r border-academic-border uppercase tracking-tight">Type</th>
+              <th className="px-3 py-3 w-28 text-academic-dark font-bold text-[9px] font-serif text-center border-r border-academic-border uppercase">Duration<br/>(Days/Weeks)</th>
+              <th className="px-3 py-3 w-48 text-academic-dark font-bold text-[9px] font-serif text-center border-r border-academic-border uppercase">Conducting<br/>Institution</th>
+              <th className="px-3 py-3 w-48 text-academic-dark font-bold text-[9px] font-serif text-center border-r border-academic-border uppercase leading-tight">Platform<br/>(NPTEL/SWAYAM/etc.)</th>
+              <th className="px-3 py-3 w-28 text-academic-dark font-bold text-[9px] font-serif text-center border-r border-academic-border uppercase">Grade/Score<br/>Obtained</th>
+              <th className="px-3 py-3 w-28 text-academic-dark font-bold text-[9px] font-serif text-center border-r border-academic-border uppercase">Certificate<br/>Date</th>
               <th className="px-2 py-3 w-20 text-[10px] font-bold text-white uppercase border-r border-white/20 bg-[#0d47a1] text-center">Marks<br/>(Auto)</th>
               <th className="px-2 py-3 w-24 text-academic-slate text-[9px] font-bold text-center border-r border-academic-border">Proof<br/>Uploaded</th>
-              <th className="px-3 py-3 w-48 text-academic-dark font-serif font-bold italic text-center">Remarks</th>
+              <th className="px-3 py-3 w-40 text-academic-dark font-serif font-bold italic text-center">Remarks</th>
               <th className="px-1 py-3 w-10"></th>
             </tr>
           </thead>
@@ -180,84 +193,103 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
               return (
                 <tr key={row.id} className="group hover:bg-white transition-all duration-200">
                   <td className="border-r border-academic-border text-center text-[10px] font-mono font-bold text-academic-slate/60 bg-academic-paper/10">{index + 1}</td>
-                  
-                  <td className="border-r border-academic-border p-0 align-top relative">
+                  <td className="border-r border-academic-border p-0 align-top">
                     <textarea
                       disabled={isReadOnly}
                       rows={2}
                       value={row.programmeTitle}
                       placeholder="Title of FDP/STTP/Workshop"
                       onChange={(e) => updateRow(row.id, 'programmeTitle', e.target.value)}
-                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-3 disabled:text-academic-slate"
+                      className="w-full bg-transparent p-2.5 text-[11px] font-bold text-academic-dark placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none disabled:text-academic-slate line-clamp-2"
                       style={{ fontFamily: "'Times New Roman', Times, serif" }}
                     />
                   </td>
-
+                  <td className="border-r border-academic-border p-0">
+                    <select
+                      disabled={isReadOnly}
+                      value={row.type}
+                      onChange={(e) => updateRow(row.id, 'type', e.target.value)}
+                      className="w-full h-full bg-transparent p-2 text-[10px] font-bold focus:outline-none focus:bg-academic-paper appearance-none text-center"
+                    >
+                      <option value="">Select Type...</option>
+                      {PROGRAMME_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </td>
                   <td className="border-r border-academic-border p-0">
                     <input
                       disabled={isReadOnly}
                       type="text"
                       value={row.duration}
-                      placeholder="e.g. 1 Week"
+                      placeholder="e.g. 21 days"
                       onChange={(e) => updateRow(row.id, 'duration', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-xs text-center focus:outline-none focus:bg-academic-paper disabled:text-academic-slate"
+                      className="w-full h-full bg-transparent p-2 text-[10px] text-center focus:outline-none"
                     />
                   </td>
-
-                  <td className="border-r border-academic-border p-0 align-top relative">
+                  <td className="border-r border-academic-border p-0">
                     <textarea
                       disabled={isReadOnly}
                       rows={2}
-                      value={row.organisedBy}
-                      placeholder="Organising Institution"
-                      onChange={(e) => updateRow(row.id, 'organisedBy', e.target.value)}
-                      className="w-full h-full bg-transparent py-2.5 px-3 text-xs font-serif placeholder:text-academic-slate/30 focus:outline-none focus:bg-academic-paper resize-none absolute inset-0 line-clamp-3 disabled:text-academic-slate"
+                      value={row.institution}
+                      placeholder="Conducting Body"
+                      onChange={(e) => updateRow(row.id, 'institution', e.target.value)}
+                      className="w-full bg-transparent p-2 text-[10px] font-serif focus:outline-none resize-none"
                     />
                   </td>
-
                   <td className="border-r border-academic-border p-0">
-                    <select
+                    <textarea
                       disabled={isReadOnly}
-                      value={row.level}
-                      onChange={(e) => updateRow(row.id, 'level', e.target.value)}
-                      className="w-full h-full bg-transparent p-2 text-[10px] font-serif font-bold focus:outline-none focus:bg-academic-paper appearance-none text-center disabled:cursor-default"
-                    >
-                      <option value="">Select Level...</option>
-                      <option value="International">International</option>
-                      <option value="National">National</option>
-                      <option value="State">State</option>
-                      <option value="University">University</option>
-                    </select>
+                      rows={2}
+                      value={row.platform}
+                      placeholder="NPTEL / Coursera…"
+                      onChange={(e) => updateRow(row.id, 'platform', e.target.value)}
+                      className="w-full bg-transparent p-2 text-[10px] font-serif focus:outline-none resize-none"
+                    />
                   </td>
-
+                  <td className="border-r border-academic-border p-0">
+                    <input
+                      disabled={isReadOnly}
+                      type="text"
+                      value={row.grade}
+                      placeholder="Pass / 90%…"
+                      onChange={(e) => updateRow(row.id, 'grade', e.target.value)}
+                      className="w-full h-full bg-transparent p-2 text-[10px] text-center focus:outline-none"
+                    />
+                  </td>
+                  <td className="border-r border-academic-border p-0">
+                    <input
+                      disabled={isReadOnly}
+                      type="text"
+                      value={row.date}
+                      placeholder="Month Year"
+                      onChange={(e) => updateRow(row.id, 'date', e.target.value)}
+                      className="w-full h-full bg-transparent p-2 text-[10px] text-center focus:outline-none font-mono"
+                    />
+                  </td>
                   <td className="border-r border-academic-border text-center bg-[#0d47a1]/5 align-middle">
                      <span className={cn("font-mono text-sm font-black", rowMarks === 0 ? 'text-academic-slate/30' : 'text-[#0d47a1]')}>{rowMarks > 0 ? rowMarks : '-'}</span>
                   </td>
-
                   <td className="border-r border-academic-border p-0">
                     <select
                       disabled={isReadOnly}
                       value={row.proofUploaded}
                       onChange={(e) => updateRow(row.id, 'proofUploaded', e.target.value)}
-                      className="w-full h-full bg-transparent p-2.5 text-[10px] font-serif font-bold text-center appearance-none focus:outline-none disabled:cursor-default"
+                      className="w-full h-full bg-transparent p-2 text-[10px] font-bold text-center appearance-none focus:outline-none"
                     >
                       <option value="Yes">Yes</option>
                       <option value="No">No</option>
                     </select>
                   </td>
-
-                  <td className="border-r border-academic-border p-0 align-top relative text-center">
+                  <td className="border-r border-academic-border p-0">
                     <textarea
                       disabled={isReadOnly}
                       rows={2}
                       value={row.remarks}
                       placeholder="..."
                       onChange={(e) => updateRow(row.id, 'remarks', e.target.value)}
-                      className="w-full h-full bg-transparent py-1.5 px-2 text-[10px] font-serif focus:outline-none absolute inset-0 border-transparent text-center disabled:text-academic-slate"
+                      className="w-full bg-transparent p-2 text-[10px] font-serif focus:outline-none resize-none italic text-center"
                     />
                   </td>
-
-                  <td className="text-center align-middle">
+                  <td className="text-center align-middle whitespace-nowrap">
                     {!isReadOnly && (
                       <button onClick={() => removeRow(row.id)} className="text-academic-slate/30 hover:text-red-500 transition-colors p-1"><Trash2 size={12} /></button>
                     )}
@@ -266,6 +298,13 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
               );
             })}
           </tbody>
+          <tfoot>
+            <tr className="bg-academic-dark text-academic-paper font-serif font-bold">
+              <td colSpan={8} className="px-6 py-3 text-right text-[10px] uppercase tracking-[0.3em] opacity-70">KPI 2.6 Total (Capped at 50)</td>
+              <td className="text-center border-x border-white/10 text-academic-gold text-lg font-black">{calculatedScore}</td>
+              <td colSpan={3} className="px-4 text-[9px] opacity-60 italic">/ 50 Marks</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
 
@@ -291,7 +330,7 @@ const ProfessionalDevGrid: React.FC<BaseGridProps> = ({
           <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all"
             onClick={onEvidence}>
             <Upload size={12} />
-            Bulk Evidence
+            Evidence
           </button>
 
           <div className="w-[1px] h-8 bg-academic-border mx-2" />

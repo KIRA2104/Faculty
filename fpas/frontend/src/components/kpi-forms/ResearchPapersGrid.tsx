@@ -71,18 +71,17 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
     if (row.paperTitle.trim() === '') return 0;
     if (row.mitAdtAffiliation === 'No' || row.predatoryCheck === 'Flag') return 0;
     
-    switch (row.authorPosition) {
-      case '1st':
-      case '2nd':
-        return 25;
-      case '3rd':
-      case '4th':
-        return 15;
-      case '5th+':
-        return 10;
-      default:
-        return 0;
+    // Marks based on Indexing levels (Spreadsheet Alignment)
+    if (row.indexing.includes('WoS') || row.indexing.includes('SSCI') || row.indexing.includes('SCIE')) {
+      return 40;
     }
+    if (row.indexing === 'Scopus' || row.indexing === 'UGC-CARE II') {
+      return 20;
+    }
+    if (row.indexing === 'UGC-CARE I') {
+      return 10;
+    }
+    return 0;
   };
 
   const scores = rows.map(calculateRowMarks);
@@ -175,7 +174,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
           
-          <span>1st/2nd Author = 25 | 3rd/4th = 15 | 5th+ = 10</span>
+          <span>SCI/WoS/A* = 40 | Scopus/UGC II = 20 | UGC-CARE I = 10</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
           <span className="text-emerald-400 font-bold">Predatory/Clone journal = ZERO | MIT-ADT affiliation mandatory | 'Accepted in press' = 0</span>

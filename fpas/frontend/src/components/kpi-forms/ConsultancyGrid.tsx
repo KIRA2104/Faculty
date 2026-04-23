@@ -65,10 +65,12 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
   const totalEligibleRevenue = rows.reduce((sum, row) => sum + calculateRowRevenue(row), 0);
 
   let calculatedScore = 0;
-  if (totalEligibleRevenue >= 25000) {
-    calculatedScore = 50;
-  } else if (totalEligibleRevenue > 0) {
+  if (totalEligibleRevenue >= 100000) {
     calculatedScore = 25;
+  } else if (totalEligibleRevenue >= 50000) {
+    calculatedScore = 15;
+  } else if (totalEligibleRevenue > 0) {
+    calculatedScore = 10;
   }
 
   useEffect(() => {
@@ -121,7 +123,7 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark uppercase tracking-wide">KPI 2.4: Consultancy / Corporate Training</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Revenue Generation | Max 50 Marks</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Revenue Generation | Max 25 Marks</p>
           </div>
         </div>
 
@@ -135,7 +137,7 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
           <div className="text-right mr-2">
             <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">KPI Marks Validated</p>
             <p className="text-xl font-black text-academic-dark mt-1">
-               {calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 50</span>
+               {calculatedScore} <span className="text-[10px] font-normal text-academic-slate">/ 25</span>
             </p>
           </div>
           {!isReadOnly && (
@@ -159,11 +161,11 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
           
-          <span>TOTAL REVENUE ≥ ₹25,000 = 50 marks | {">"} ₹0 BUT {"<"} ₹25,000 = 25 marks</span>
+          <span>TOTAL REVENUE ≥ ₹1 Lakh = 25 marks | ≥ ₹50k = 15 marks | {"<"} ₹50k = 10 marks</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
           <span className="text-emerald-400 font-bold">Revenue MUST be routed through university finance office. Otherwise ZERO.</span>
-          <span>Max Marks CAPPED at 50</span>
+          <span>Max Marks CAPPED at 25</span>
         </div>
       </div>
 

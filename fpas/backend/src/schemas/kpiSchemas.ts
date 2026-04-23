@@ -18,17 +18,13 @@ export const workloadSchema = z.object({
 
 // KPI 1.2: Innovative Teaching Methods
 export const innovativeTeachingSchema = z.object({
-  methods: z.array(z.object({
-    name: z.string().min(1),
-    description: z.string().min(1),
-    count: z.number().min(1),
-  })),
+  rows: z.array(z.any()),
   calculatedScore: z.number().min(0).max(15),
-});
+}).passthrough();
 
 // KPI 1.3: Remedial Teaching
 export const remedialTeachingSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
 
@@ -44,20 +40,22 @@ export const examinationDutiesSchema = z.object({
 
 // KPI 1.5: Student Pass Percentage
 export const studentPassSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   averagePassPct: z.number().optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
 
 // KPI 1.6: Student Feedback
 export const studentFeedbackSchema = z.object({
-  averageRating: z.number().min(0).max(5),
+  rows: z.array(z.any()).optional(),
+  overallAvgRating: z.number().min(0).max(5).nullable().optional(), 
+  averageRating: z.number().min(0).max(5).nullable().optional(),
   calculatedScore: z.number().min(0).max(10),
-});
+}).passthrough();
 
 // KPI 1.7: Course Revision
 export const courseRevisionSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
 
@@ -72,9 +70,10 @@ export const stakeholderFeedbackSchema = z.object({
 
 // KPI 1.9: Course File Preparation
 export const courseFileSchema = z.object({
-  completionPct: z.number().min(0).max(100),
+  rows: z.array(z.any()).optional(),
+  completionPct: z.number().min(0).max(100).optional(),
   calculatedScore: z.number().min(0).max(25),
-});
+}).passthrough();
 
 // KPI 1.10: Mentor-Mentee
 export const mentorMenteeSchema = z.object({
@@ -90,112 +89,69 @@ export const mentorMenteeSchema = z.object({
 
 // KPI 2.1: Research Papers
 export const researchPapersSchema = z.object({
-  rows: z.array(z.object({
-    paperTitle: z.string().min(1, 'Paper title is required'),
-    journalName: z.string().min(1, 'Journal name is required'),
-    issn: z.string().regex(/^\d{4}-\d{4}$/, 'Invalid ISSN format'),
-    indexing: z.enum(['Scopus', 'WoS (SSCI)', 'WoS (SCIE)', 'UGC-CARE I', 'UGC-CARE II', 'Multiple', 'Other', 'NA']),
-    quartile: z.enum(['Q1', 'Q2', 'Q3', 'Q4', 'NA']),
-    impactFactor: z.string().optional(),
-    authorPosition: z.enum(['1st', '2nd', '3rd', '4th', '5th+']),
-    totalAuthors: z.number().min(1).optional(),
-    doi: z.string().optional(),
-    pubDate: z.string().optional(),
-    volumeIssue: z.string().optional(),
-    mitAdtAffiliation: z.enum(['Yes', 'No']),
-    predatoryCheck: z.enum(['Clean', 'Flag']),
-    proofUploaded: z.enum(['Yes', 'No']),
-    remarks: z.string().optional(),
-  })),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
-  totalPapers: z.number().min(0),
-});
+  totalPapers: z.number().min(0).optional(),
+}).passthrough();
 
 // KPI 2.2: Books and Conferences
 export const booksConferencesSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
 }).passthrough();
 
 // KPI 2.3: Funded Projects
 export const fundedProjectsSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
 }).passthrough();
 
 // KPI 2.4: Consultancy
 export const consultancySchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   totalRevenue: z.number().optional(),
   calculatedScore: z.number().min(0).max(50),
 }).passthrough();
 
 // KPI 2.5: Student Research
 export const studentResearchSchema = z.object({
-  rows: z.array(z.object({
-    id: z.string(),
-    studentName: z.string().min(1, 'Student name is required'),
-    programme: z.string().min(1, 'Programme is required'),
-    projectTitle: z.string().min(1, 'Project title is required'),
-    level: z.enum(['PhD', 'Masters', 'Bachelors', 'Other', '']),
-    status: z.enum(['Completed', 'Ongoing', '']),
-    guideType: z.enum(['Main Guide', 'Co-Guide', '']),
-    year: z.string().min(1, 'Year is required'),
-    proofUploaded: z.enum(['Yes', 'No']),
-    remarks: z.string().optional(),
-  })),
-  calculatedScore: z.number().min(0).max(25),
-});
+  rows: z.array(z.any()).optional(),
+  calculatedScore: z.number().min(0).max(50),
+}).passthrough();
 
 // KPI 2.6: Professional Development
 export const professionalDevSchema = z.object({
-  rows: z.array(z.object({
-    id: z.string(),
-    programmeTitle: z.string().min(1, 'Title is required'),
-    duration: z.string().min(1, 'Duration is required'),
-    organisedBy: z.string().min(1, 'Organizer is required'),
-    level: z.enum(['International', 'National', 'State', 'University', '']),
-    proofUploaded: z.enum(['Yes', 'No']),
-    remarks: z.string().optional(),
-  })),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.7: Invited Talks
 export const invitedTalksSchema = z.object({
-  rows: z.array(z.object({
-    id: z.string(),
-    topic: z.string().min(1, 'Topic is required'),
-    eventTitle: z.string().min(1, 'Event title is required'),
-    organisedBy: z.string().min(1, 'Organizer is required'),
-    level: z.enum(['International', 'National', 'State', 'University', '']),
-    proofUploaded: z.enum(['Yes', 'No']),
-    remarks: z.string().optional(),
-  })),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
-});
+}).passthrough();
 
 // KPI 2.8: Conferences Organised
 export const conferencesOrganisedSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
 }).passthrough();
 
 // KPI 2.9: E-Content
 export const eContentSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
 }).passthrough();
 
 // KPI 2.10: Patents
 export const patentsSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
 }).passthrough();
 
 // KPI 2.11: MoUs
 export const mousSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(50),
 }).passthrough();
 
@@ -203,31 +159,31 @@ export const mousSchema = z.object({
 
 // KPI 3.1: Co-curricular Activities
 export const coCurricularSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
 
 // KPI 3.2: Extension Activities
 export const extensionActivitiesSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
 
 // KPI 3.3: Sports & Cultural
 export const sportsCulturalSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
 
 // KPI 3.4: Industry Interaction
 export const industryInteractionSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
 
 // KPI 3.5: Admin Responsibilities
 export const adminResponsibilitiesSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   highestRole: z.enum(['None', 'Head', 'Member']).optional(),
   calculatedScore: z.number().min(0).max(10),
 }).passthrough();
@@ -236,25 +192,25 @@ export const adminResponsibilitiesSchema = z.object({
 
 // KPI 4.1: University Contribution
 export const universityContributionSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(8),
 }).passthrough();
 
 // KPI 4.2: Institute Contribution
 export const instituteContributionSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(8),
 }).passthrough();
 
 // KPI 4.3: Trust Contribution
 export const trustContributionSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(6),
 }).passthrough();
 
 // KPI 4.4: Society Contribution
 export const societyContributionSchema = z.object({
-  rows: z.array(z.any()),
+  rows: z.array(z.any()).optional(),
   calculatedScore: z.number().min(0).max(8),
 }).passthrough();
 
@@ -262,9 +218,9 @@ export const societyContributionSchema = z.object({
 
 // KPI 5.1-5.9: Qualities
 export const qualitiesRatingSchema = z.object({
-  rating: z.number().min(1).max(5),
+  rating: z.number().min(1).max(5).optional(),
   remarks: z.string().optional(),
-});
+}).passthrough();
 
 // ===== Schema Map for lookup by KPI code =====
 

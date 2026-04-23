@@ -185,6 +185,7 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
     // Validate against schema
     const validation = validateKpiData(kpiCode, dataInput);
     if (validation.success === false) {
+      console.error(`[KPI Validation Failure] ${kpiCode}:`, JSON.stringify(validation.errors, null, 2));
       return res.status(400).json({
         error: 'Validation failed',
         details: validation.errors

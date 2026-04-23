@@ -65,9 +65,9 @@ const PatentsGrid: React.FC<BaseGridProps> = ({
     if (row.isUniversityAssignee !== 'Yes') return 0;
 
     switch (row.iprType) {
-      case 'Patent Granted': return 25;
+      case 'Patent Granted': return 20;
       case 'Patent Published': return 10;
-      case 'Patent Filed': return 10;
+      case 'Patent Filed': return 5;
       case 'Copyright': return 5;
       case 'Design Registration': return 10;
       default: return 0;
@@ -128,7 +128,7 @@ const PatentsGrid: React.FC<BaseGridProps> = ({
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark uppercase tracking-wide">KPI 2.10: Patents / IPR</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Granted=25 | Published/Filed/Design=10 | Copyright=5 | Max 50 Marks</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Granted=20 | Published=10 | Filed=5 | Max 50 Marks</p>
           </div>
         </div>
 
@@ -160,7 +160,7 @@ const PatentsGrid: React.FC<BaseGridProps> = ({
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
           
-          <span>Patent Granted: 25 | Published/Filed: 10 | Design: 10 | Copyright: 5</span>
+          <span>Patent Granted: 20 | Published: 10 | Filed: 5 | Design: 10 | Copyright: 5</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper border-t border-white/10 pt-1 mt-1">
           <span className="text-emerald-400 font-bold">Must be filed through university (MIT-ADT) to earn marks.</span>

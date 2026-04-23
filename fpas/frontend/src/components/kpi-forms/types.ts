@@ -1,6 +1,17 @@
 import { ReactNode } from 'react';
 
 /**
+ * Schema for a single field in a KPI grid for bulk import mapping
+ */
+export interface FieldSchema {
+  key: string;           // internal field name, e.g. "dutyType"
+  label: string;         // display name, e.g. "Duty Type"
+  type: 'text' | 'number' | 'date' | 'dropdown';
+  required: boolean;
+  options?: string[];    // only for type === 'dropdown'
+}
+
+/**
  * Base interface for all KPI grid component props
  */
 export interface BaseGridProps<T = any> {
@@ -22,6 +33,8 @@ export interface BaseGridProps<T = any> {
   onEvidence?: () => void;
   /** Read-only mode for HOD/Dean review */
   isReadOnly?: boolean;
+  /** Schema for bulk import mapping */
+  importSchema?: FieldSchema[];
 }
 
 /**
