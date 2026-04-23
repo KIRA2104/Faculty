@@ -17,7 +17,8 @@ import {
   Building2,
   Mail,
   Phone,
-  GraduationCap
+  GraduationCap,
+  Send
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
@@ -70,6 +71,8 @@ export default function PersonnelRegistry() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingFaculty, setEditingFaculty] = useState<Faculty | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isSendingEmails, setIsSendingEmails] = useState(false);
+  const [emailConfirmation, setEmailConfirmation] = useState(false);
   
   // Status Change State
   const [viewType, setViewType] = useState<'active' | 'inactive'>('active');
@@ -159,6 +162,19 @@ export default function PersonnelRegistry() {
     }
   };
 
+  const handleSendSetupEmails = async () => {
+    setIsSendingEmails(true);
+    try {
+      const res = await axios.post('/api/admin/send-setup-emails');
+      alert(`Success: ${res.data.message}`);
+      setEmailConfirmation(false);
+    } catch (err: any) {
+      alert(`Error: ${err.response?.data?.error || 'Failed to send emails'}`);
+    } finally {
+      setIsSendingEmails(false);
+    }
+  };
+
   const SkeletonRow = () => (
     <tr className="animate-pulse border-b border-academic-border/50">
       <td className="py-5 px-6"><div className="h-4 w-16 bg-academic-paper border border-academic-border rounded-sm"></div></td>
@@ -208,6 +224,14 @@ export default function PersonnelRegistry() {
             className="bg-academic-dark hover:bg-academic-dark/90 text-white font-bold uppercase tracking-widest text-[9px] h-10 px-6 rounded-none shadow-lg transition-all flex items-center gap-2"
           >
             <UserPlus size={14} /> Import Faculty CSV
+          </Button>
+
+          <Button 
+            onClick={() => setEmailConfirmation(true)}
+            variant="outline"
+            className="border-academic-border text-academic-dark font-bold uppercase tracking-widest text-[9px] h-10 px-6 rounded-none hover:bg-academic-paper transition-all flex items-center gap-2"
+          >
+            <Send size={14} /> Send Setup Emails
           </Button>
         </div>
       </div>
@@ -514,6 +538,40 @@ export default function PersonnelRegistry() {
             fetchFaculty(); // Refresh after import
           }} 
         />
+      )}
+      {/* EMAIL CONFIRMATION MODAL */}
+      {emailConfirmation && (
+        <div className="fixed inset-0 bg-academic-dark/90 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+          <div className="bg-white border border-academic-border w-full max-w-md shadow-2xl p-8">
+            <div className="flex justify-center mb-6">
+              <div className="w-16 h-16 bg-academic-paper rounded-full flex items-center justify-center text-academic-gold">
+                <Send size={32} />
+              </div>
+            </div>
+            <h3 className="font-serif text-2xl font-bold text-academic-dark text-center mb-2">Mass Dispatch Setup Emails?</h3>
+            <p className="text-academic-slate text-center text-sm mb-8">
+              This will generate secure setup tokens and send emails to all <strong>{total}</strong> active faculty members in the registry. 
+              Existing tokens will be overwritten and expire in 24 hours.
+            </p>
+            <div className="flex flex-col gap-3">
+              <Button 
+                onClick={handleSendSetupEmails}
+                disabled={isSendingEmails}
+                className="bg-academic-dark text-white rounded-none font-bold uppercase tracking-widest text-[10px] h-12 w-full flex items-center justify-center gap-2"
+              >
+                {isSendingEmails ? <Loader2 className="animate-spin" size={14} /> : <Send size={14} />}
+                {isSendingEmails ? "Dispatching..." : "Confirm & Send Emails"}
+              </Button>
+              <Button 
+                onClick={() => setEmailConfirmation(false)}
+                variant="outline"
+                className="rounded-none border-academic-border font-bold uppercase tracking-widest text-[10px] h-12 w-full"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </DashboardLayout>
   );

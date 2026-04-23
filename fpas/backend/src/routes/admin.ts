@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import nodemailer from 'nodemailer';
 import prisma from '../lib/prisma';
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth';
 import multer from 'multer';
@@ -6,6 +7,8 @@ import fs from 'fs';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
 import { Response } from 'express';
+
+import { randomUUID } from 'crypto';
 
 const router = Router();
 const upload = multer({ dest: 'uploads/csv/' });
@@ -220,6 +223,72 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
     });
   } catch (error: any) {
     res.status(500).json({ error: `Batch failure: ${error.message}` });
+  }
+});
+
+// --- Email Setup Workflow ---
+
+// POST /api/admin/send-setup-emails
+router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.GMAIL_USER,
+      pass: process.env.GMAIL_APP_PASSWORD
+    }
+  });
+
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+  try {
+    const activeFaculty = await prisma.faculty.findMany({
+      where: { isActive: true },
+      select: { id: true, email: true, fullName: true }
+    });
+
+    let sentCount = 0;
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    for (const faculty of activeFaculty) {
+      const token = randomUUID();
+
+      await prisma.faculty.update({
+        where: { id: faculty.id },
+        data: {
+          passwordResetToken: token,
+          passwordResetExpiresAt: expiresAt
+        }
+      });
+
+      const setupLink = `${frontendUrl}/set-password?token=${token}`;
+
+      try {
+        await transporter.sendMail({
+          from: `"FPAS System" <${process.env.GMAIL_USER}>`,
+          to: faculty.email,
+          subject: 'Account Setup: University Personnel Portal',
+          html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 40px; color: #1e293b;">
+              <h2 style="color: #0f172a; font-size: 24px; margin-bottom: 20px;">Welcome to the Academic Ledger, ${faculty.fullName}</h2>
+              <p style="font-size: 16px; line-height: 1.6; margin-bottom: 24px;">Your faculty appraisal account has been created. Click the button below to set your password:</p>
+              <a href="${setupLink}" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Set Up My Password</a>
+              <p style="font-size: 13px; color: #64748b; margin-top: 32px;">This link expires in 24 hours.</p>
+            </div>
+          `
+        });
+        console.log(`✅ Email sent to ${faculty.email}`);
+        sentCount++;
+      } catch (emailErr: any) {
+        console.error(`❌ Failed to send to ${faculty.email}:`, emailErr.message);
+      }
+    }
+
+    res.json({ 
+      message: `Successfully sent setup emails to ${sentCount} faculty members`, 
+      sentCount 
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: `Email dispatch failed: ${error.message}` });
   }
 });
 

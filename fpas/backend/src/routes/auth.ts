@@ -52,7 +52,10 @@ router.post('/login', async (req, res) => {
       return res.status(403).json({ error: 'Your account has been deactivated. Please contact the administrator.' });
     }
 
-    if (password !== employeeId) {
+    if (faculty.passwordHash) {
+      const match = await bcrypt.compare(password, faculty.passwordHash);
+      if (!match) return res.status(401).json({ error: 'Invalid password' });
+    } else if (password !== employeeId) {
       return res.status(401).json({ error: 'Invalid password' });
     }
 

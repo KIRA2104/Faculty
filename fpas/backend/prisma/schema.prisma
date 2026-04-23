@@ -23,6 +23,9 @@ model Faculty {
   experienceYears Float?
   metadata       Json?        @default("{}")
   isActive       Boolean      @default(true)
+  passwordHash   String?
+  passwordResetToken String?   @unique
+  passwordResetExpiresAt DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   appraisals     Appraisal[]

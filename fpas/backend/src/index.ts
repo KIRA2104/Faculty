@@ -11,6 +11,7 @@ app.use(express.json());
 
 // Routes
 import authRoutes from './routes/auth';
+import authPublicRoutes from './routes/auth-public';
 import facultyRoutes from './routes/faculty';
 import hodRoutes from './routes/hod';
 import deanRoutes from './routes/dean';
@@ -18,6 +19,7 @@ import adminRoutes from './routes/admin';
 import notificationRoutes from './routes/notifications';
 
 app.use('/api/auth', authRoutes);
+app.use('/api/auth', authPublicRoutes);
 app.use('/api/faculty', facultyRoutes);
 app.use('/api/hod', hodRoutes);
 app.use('/api/dean', deanRoutes);

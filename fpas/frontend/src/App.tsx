@@ -11,6 +11,7 @@ import DeanDashboard from './pages/dean/Dashboard';
 import AuditTrail from './pages/dean/AuditTrail';
 import AdminDashboard from './pages/admin/Dashboard';
 import PersonnelRegistry from './pages/admin/PersonnelRegistry';
+import SetPassword from './pages/SetPassword';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { isAuthenticated } = useAuth();
@@ -25,6 +26,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/set-password" element={<SetPassword />} />
           
           <Route path="/faculty/dashboard" element={<ProtectedRoute><FacultyDashboard /></ProtectedRoute>} />
           <Route path="/faculty/history" element={<ProtectedRoute><FacultyHistory /></ProtectedRoute>} />
