@@ -152,13 +152,24 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
 
         if (!dept) throw new Error(`Department ${row.departmentName} was removed or modified during import`);
 
+        // Normalize Designation mapping
+        const rawDesig = String(row.designation || '').toLowerCase().trim();
+        const designationMap: Record<string, any> = {
+          'professor': 'Professor',
+          'associate professor': 'AssociateProfessor',
+          'assistant professor': 'AssistantProfessor',
+          'associateprofessor': 'AssociateProfessor',
+          'assistantprofessor': 'AssistantProfessor',
+        };
+        const normalizedDesignation = designationMap[rawDesig] || row.designation;
+
         // Upsert Faculty
         await prisma.faculty.upsert({
           where: { employeeId: String(row.employeeId) },
           update: {
             fullName: row.fullName,
             email: row.email,
-            designation: row.designation,
+            designation: normalizedDesignation,
             qualification: row.qualification || '',
             phoneNumber: row.phoneNumber || null,
             departmentId: dept.id
@@ -167,7 +178,7 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
             employeeId: String(row.employeeId),
             fullName: row.fullName,
             email: row.email,
-            designation: row.designation,
+            designation: normalizedDesignation,
             qualification: row.qualification || '',
             phoneNumber: row.phoneNumber || null,
             departmentId: dept.id,

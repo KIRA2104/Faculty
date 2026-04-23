@@ -10,6 +10,7 @@ import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
 import { KpiModalWrapper } from '@/components/kpi-forms/KpiModalWrapper';
 import { getNextKpiCode, getPreviousKpiCode, KpiCode } from '@/components/kpi-forms/types';
 import { FacultyIntelligenceCard } from '@/components/dashboard/FacultyIntelligenceCard';
+import { EvidenceUploadModal } from '@/components/dashboard/EvidenceUploadModal';
 import {
   BookOpen,
   FlaskConical,
@@ -76,6 +77,10 @@ export default function FacultyDashboard() {
   const [modalState, setModalState] = useState<'confirm' | 'submitting' | 'success' | 'error'>('confirm');
   const [modalError, setModalError] = useState('');
 
+  // Evidence Modal State
+  const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
+  const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
+
   // AI Insights are now handled by the FacultyIntelligenceCard component
 
   useEffect(() => {
@@ -108,6 +113,15 @@ export default function FacultyDashboard() {
     };
     fetchAppraisal();
   }, []);
+
+  const refreshAppraisalFiles = async () => {
+    try {
+      const res = await axios.get('/api/faculty/appraisal');
+      setAppraisal(res.data.appraisal);
+    } catch (err) {
+      console.error('Failed to refresh files', err);
+    }
+  };
 
   const getSectionTotal = useCallback((section: number): number => {
     const sectionKpis = KPI_DATA.filter(k => k.section === section);
@@ -317,17 +331,14 @@ export default function FacultyDashboard() {
               );
             })()}
 
-            {/* AI GROWTH INSIGHTS */}
-            {/* AI GROWTH INSIGHTS - Only shown after submission */}
-            {appraisal?.status !== 'DRAFT' && (
-              <FacultyIntelligenceCard 
-                appraisalId={appraisal?.id || null} 
-                facultyName={user?.fullName || null}
-                status={appraisal?.status}
-                isFaculty={true}
-                className="min-h-[180px]"
-              />
-            )}
+            {/* AI GROWTH INSIGHTS - Always visible to allow on-demand insights */}
+            <FacultyIntelligenceCard 
+              appraisalId={appraisal?.id || null} 
+              facultyName={user?.fullName || null}
+              status={appraisal?.status}
+              isFaculty={true}
+              className="min-h-[180px]"
+            />
           </div>
           <div className="w-full lg:w-[400px]">
             <KPIAppraisalProgress appraisal={appraisal} inputs={inputs} />
@@ -391,6 +402,10 @@ export default function FacultyDashboard() {
             onClose={() => setExpandedKpi(null)}
             onNext={handleNextKpi}
             onPrevious={handlePreviousKpi}
+            onEvidence={() => {
+              setActiveEvidenceKpi(expandedKpi as KpiCode);
+              setEvidenceModalOpen(true);
+            }}
             isReadOnly={!isDraft}
           />
         ) : (
@@ -441,8 +456,16 @@ export default function FacultyDashboard() {
                 },
                 {
                   header: 'Supporting Evidence',
-                  accessor: () => (
-                    <button disabled={!isDraft} className="text-[10px] font-bold uppercase tracking-wider text-academic-gold hover:text-academic-dark flex items-center gap-1">
+                  accessor: (k) => (
+                    <button 
+                      disabled={!isDraft} 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveEvidenceKpi(k.code as KpiCode);
+                        setEvidenceModalOpen(true);
+                      }}
+                      className="text-[10px] font-bold uppercase tracking-wider text-academic-gold hover:text-academic-dark flex items-center gap-1 disabled:opacity-50"
+                    >
                       Upload Proof
                     </button>
                   ),
@@ -461,6 +484,19 @@ export default function FacultyDashboard() {
         onConfirm={handleFinalCommit}
         errorMessage={modalError}
       />
+
+      {activeEvidenceKpi && appraisal && (
+        <EvidenceUploadModal
+          isOpen={evidenceModalOpen}
+          onClose={() => setEvidenceModalOpen(false)}
+          kpiCode={activeEvidenceKpi}
+          kpiTitle={KPI_DATA.find(k => k.code === activeEvidenceKpi)?.title || ''}
+          appraisalId={appraisal.id}
+          existingFiles={appraisal.kpiScores?.find((s: any) => s.kpiCode === activeEvidenceKpi)?.evidenceFiles || []}
+          isReadOnly={!isDraft}
+          onUploadSuccess={refreshAppraisalFiles}
+        />
+      )}
     </DashboardLayout>
   );
 }

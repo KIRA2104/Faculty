@@ -141,15 +141,6 @@ router.get('/appraisal/insights', async (req: any, res) => {
       return res.status(404).json({ error: 'Appraisal not found' });
     }
 
-    if (appraisal.status === 'DRAFT') {
-      return res.json({
-        insights: {
-          professionalSummary: 'Detailed growth insights will be generated once you submit your appraisal for verification.',
-          growthAreas: []
-        }
-      });
-    }
-
     const insights = await getGrowthInsights(
       appraisal.faculty,
       appraisal,
@@ -275,6 +266,41 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
     });
 
     res.json({ evidence });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE /api/faculty/appraisal/kpi/:kpiCode/evidence/:fileId
+router.delete('/appraisal/kpi/:kpiCode/evidence/:fileId', async (req: any, res) => {
+  const { fileId } = req.params;
+
+  try {
+    const evidence = await prisma.evidenceFile.findUnique({
+      where: { id: fileId },
+      include: { kpiScore: { include: { appraisal: true } } }
+    });
+
+    if (!evidence) return res.status(404).json({ error: 'Evidence not found' });
+    
+    // Authorization check
+    if (evidence.kpiScore.appraisal.facultyId !== req.user.id) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+
+    if (evidence.kpiScore.appraisal.status !== 'DRAFT') {
+      return res.status(403).json({ error: 'Cannot delete evidence after submission' });
+    }
+
+    // Delete from filesystem
+    if (fs.existsSync(evidence.filePath)) {
+      fs.unlinkSync(evidence.filePath);
+    }
+
+    // Delete from DB
+    await prisma.evidenceFile.delete({ where: { id: fileId } });
+
+    res.json({ message: 'Evidence deleted' });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

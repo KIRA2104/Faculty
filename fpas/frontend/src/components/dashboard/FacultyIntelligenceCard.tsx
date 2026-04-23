@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Sparkles, TrendingUp, Target, AlertCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
 
 interface GrowthArea {
   focus: string;
@@ -28,43 +29,46 @@ export function FacultyIntelligenceCard({
   isFaculty = false,
   className 
 }: FacultyIntelligenceCardProps) {
+  const { user } = useAuth();
   const [insights, setInsights] = useState<Insights | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasStarted, setHasStarted] = useState(false);
 
   const isDraft = status === 'DRAFT';
 
-  useEffect(() => {
-    if (!appraisalId) {
-      setInsights(null);
-      return;
-    }
-
-    const fetchInsights = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const endpoint = isFaculty 
-          ? '/api/faculty/appraisal/insights' 
-          : `/api/dean/appraisal/${appraisalId}/insights`;
-        
-        const res = await axios.get(endpoint);
-        // Handle both { insights: ... } and direct insights object
-        setInsights(res.data.insights || res.data);
-      } catch (err) {
-        console.error('Failed to fetch AI insights', err);
-        setError('Intelligence engine is warming up. Please try again in a moment.');
-      } finally {
-        setLoading(false);
+  const handleLaunch = async () => {
+    if (!appraisalId) return;
+    try {
+      setLoading(true);
+      setError(null);
+      setHasStarted(true);
+      
+      let endpoint = '';
+      if (isFaculty) {
+        endpoint = '/api/faculty/appraisal/insights';
+      } else if (user?.role === 'HOD') {
+        endpoint = `/api/hod/appraisal/${appraisalId}/insights`;
+      } else {
+        endpoint = `/api/dean/appraisal/${appraisalId}/insights`;
       }
-    };
-
-    if (appraisalId && !isDraft) {
-      fetchInsights();
-    } else {
-      setInsights(null);
+      
+      const res = await axios.get(endpoint);
+      setInsights(res.data.insights || res.data);
+    } catch (err) {
+      console.error('Failed to fetch AI insights', err);
+      setError('Intelligence engine is warming up. Please try again in a moment.');
+    } finally {
+      setLoading(false);
     }
-  }, [appraisalId, isDraft, isFaculty]);
+  };
+
+  useEffect(() => {
+    // Reset state when appraisalId changes
+    setInsights(null);
+    setHasStarted(false);
+    setError(null);
+  }, [appraisalId]);
 
   if (!appraisalId) {
     return (
@@ -72,26 +76,6 @@ export function FacultyIntelligenceCard({
         <Sparkles className="w-8 h-8 text-academic-slate/30 mb-4" />
         <h3 className="font-serif text-lg font-bold text-academic-slate/50">Intelligence Hub</h3>
         <p className="text-[10px] text-academic-slate/40 uppercase tracking-widest mt-2 font-bold">Select a faculty member from the registry to generate actionable insights</p>
-      </div>
-    );
-  }
-
-  if (isDraft) {
-    return (
-      <div className={cn("bg-white border border-academic-border rounded-sm overflow-hidden flex flex-col h-full opacity-60", className)}>
-        <div className="p-6 border-b border-academic-border bg-academic-dark/10 bg-slate-100 flex justify-between items-center grayscale">
-          <div className="flex items-center gap-2">
-            <Loader2 className="w-4 h-4 text-academic-slate" />
-            <h3 className="font-serif text-lg font-bold text-academic-slate">Intelligence Hub Locked</h3>
-          </div>
-        </div>
-        <div className="flex-1 p-8 flex flex-col items-center justify-center text-center bg-academic-paper/20">
-          <Target className="w-10 h-10 text-academic-gold/20 mb-4" />
-          <p className="font-serif italic text-academic-dark">Appraisal Incomplete</p>
-          <p className="text-[10px] text-academic-slate uppercase tracking-widest mt-2 max-w-[200px] leading-relaxed">
-            Strategic growth insights will be unlocked once the appraisal is submitted for audit.
-          </p>
-        </div>
       </div>
     );
   }
@@ -110,15 +94,21 @@ export function FacultyIntelligenceCard({
 
       <div className="flex-1 p-5 space-y-6 overflow-y-auto custom-scrollbar">
         {loading ? (
-          <div className="h-full flex flex-col items-center justify-center py-12 text-center">
+          <div className="h-full flex flex-col items-center justify-center py-12 text-center transition-all animate-in fade-in duration-500">
             <Loader2 className="w-8 h-8 text-academic-gold animate-spin mb-4" />
             <p className="font-serif italic text-academic-dark">Synthesizing appraisal data...</p>
             <p className="text-[9px] text-academic-slate uppercase tracking-widest mt-2">Connecting to Knowledge Engine</p>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
+          <div className="h-full flex flex-col items-center justify-center py-12 text-center">
             <AlertCircle className="w-8 h-8 text-red-400 mb-4" />
-            <p className="text-sm text-academic-dark font-medium">{error}</p>
+            <p className="text-sm text-academic-dark font-medium mb-4">{error}</p>
+            <button 
+              onClick={handleLaunch}
+              className="text-[10px] font-bold text-academic-dark underline underline-offset-4"
+            >
+              Retry Audit
+            </button>
           </div>
         ) : insights ? (
           <>
@@ -148,16 +138,40 @@ export function FacultyIntelligenceCard({
               </div>
             </section>
           </>
-        ) : null}
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center py-12 text-center transition-all animate-in fade-in duration-500">
+            <div className="w-16 h-16 bg-academic-dark/5 rounded-full flex items-center justify-center mb-6 relative">
+              <Sparkles className="w-8 h-8 text-academic-gold" />
+              <div className="absolute inset-0 rounded-full border border-academic-gold/20 animate-ping" />
+            </div>
+            <h4 className="font-serif text-lg font-bold text-academic-dark mb-2">Audit Insights Ready</h4>
+            <p className="text-[10px] text-academic-slate uppercase tracking-widest mb-8 max-w-[220px] leading-relaxed font-bold">
+              Press the engine start to generate a strategic AI performance summary and growth roadmap.
+            </p>
+            <button 
+              onClick={handleLaunch}
+              className="group relative bg-academic-dark text-white text-[10px] font-black uppercase tracking-[0.2em] px-10 py-4 hover:bg-academic-dark/95 transition-all shadow-[0_10px_20px_-5px_rgba(15,23,42,0.3)] overflow-hidden"
+            >
+              <span className="relative z-10 flex items-center gap-3">
+                 Launch Intelligence Engine
+              </span>
+              <div className="absolute inset-0 bg-academic-gold/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="p-4 border-t border-academic-border bg-academic-paper/30 flex justify-between items-center">
         <span className="text-[9px] text-academic-slate font-bold uppercase tracking-widest">Confidence: Optimized</span>
         <button 
-          onClick={() => setInsights(null)}
-          className="text-[9px] font-bold uppercase tracking-widest text-academic-gold hover:text-academic-dark transition-colors"
+          onClick={handleLaunch}
+          disabled={loading}
+          className={cn(
+            "text-[9px] font-bold uppercase tracking-widest transition-colors",
+            loading ? "text-academic-slate cursor-wait" : "text-academic-gold hover:text-academic-dark"
+          )}
         >
-          Refresh Engine
+          {loading ? 'Processing...' : 'Refresh Engine'}
         </button>
       </div>
     </div>

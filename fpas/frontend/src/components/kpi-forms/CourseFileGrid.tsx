@@ -22,13 +22,14 @@ interface CourseFileRow {
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
-const CourseFileGrid: React.FC<BaseGridProps> = ({
+const CourseFileGrid: React.FC<BaseGridProps & { onEvidence?: () => void }> = ({
   initialData,
   onDataChange,
   onAutoSave,
   onClose,
   onNext,
   onPrevious,
+  onEvidence,
   isReadOnly
 }) => {
   const [rows, setRows] = useState<CourseFileRow[]>(() => {
@@ -294,8 +295,12 @@ const CourseFileGrid: React.FC<BaseGridProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
-            <Upload size={12} /> Bulk Evidence
+          <button 
+            onClick={onEvidence}
+            className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all"
+          >
+            <Upload size={12} />
+            Evidence
           </button>
 
           <div className="w-[1px] h-8 bg-academic-border mx-2" />

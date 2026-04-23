@@ -3,7 +3,7 @@ import prisma from '../lib/prisma';
 
 import { authenticate, requireRole } from '../middleware/auth';
 import { recalculateAppraisalTotals } from '../services/scoringEngine';
-import { generateAiReport } from '../services/aiReportService';
+import { generateAiReport, getGrowthInsights } from '../services/aiReportService';
 
 const router = Router();
 
@@ -60,6 +60,33 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
   }
 });
 
+// GET /api/hod/appraisal/:appraisalId/insights
+router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
+  const { appraisalId } = req.params;
+  try {
+    const appraisal = await prisma.appraisal.findUnique({
+      where: { id: appraisalId },
+      include: { 
+        faculty: true, 
+        kpiScores: true 
+      }
+    });
+
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    
+    // Check HOD authority (same department)
+    if (appraisal.faculty.departmentId !== req.user.departmentId) {
+      return res.status(403).json({ error: 'Unauthorized: Not in your department' });
+    }
+    
+    const insights = await getGrowthInsights(appraisal.faculty, appraisal, appraisal.kpiScores);
+    res.json(insights);
+  } catch (error: any) {
+    console.error('Insights generation error:', error);
+    res.status(500).json({ error: 'Failed to generate growth insights' });
+  }
+});
+
 // PUT /api/hod/appraisal/:appraisalId/kpi/:kpiCode
 router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
   const { appraisalId, kpiCode } = req.params;
@@ -100,42 +127,42 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     // 1. Sync totals
     await recalculateAppraisalTotals(appraisalId);
 
-    // 2. Fetch full context for AI (historical trends + benchmarks)
-    const [appraisal, weights] = await Promise.all([
-      prisma.appraisal.findUnique({
-        where: { id: appraisalId },
-        include: {
-          faculty: { 
-            include: { 
-              department: true,
-              appraisals: {
-                where: { status: 'LOCKED', NOT: { id: appraisalId } },
-                orderBy: { createdAt: 'desc' },
-                take: 2
-              }
-            } 
-          },
-          kpiScores: true,
-          cycle: true
-        }
-      }),
-      prisma.designationWeight.findUnique({
-        where: { designation: (await prisma.appraisal.findUnique({ where: { id: appraisalId }, include: { faculty: true } }))?.faculty.designation }
-      })
-    ]);
+    // 2. Fetch full context
+    const appraisal = await prisma.appraisal.findUnique({
+      where: { id: appraisalId },
+      include: {
+        faculty: { 
+          include: { 
+            department: true,
+            appraisals: {
+              where: { status: 'LOCKED', NOT: { id: appraisalId } },
+              orderBy: { createdAt: 'desc' },
+              take: 2
+            }
+          } 
+        },
+        kpiScores: true,
+        cycle: true
+      }
+    });
 
-    if (!appraisal || !weights) return res.status(404).json({ error: 'Appraisal or Designation Weights not found' });
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
 
-    // 3. Generate Metric-Dense AI Audit Report
+    // 3. Robust weight lookup
+    const weights = await prisma.designationWeight.findUnique({
+      where: { designation: appraisal.faculty.designation }
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
+
+    // 4. Generate Metric-Dense AI Audit Report
     const aiText = await generateAiReport(
       appraisal.faculty, 
       appraisal, 
       appraisal.kpiScores,
-      appraisal.faculty.appraisals, // Historical context
-      weights // Benchmarks
+      appraisal.faculty.appraisals, 
+      weights
     );
 
-    // 4. Update status and save AI report
+    // 5. Update status and save AI report
     const updated = await prisma.appraisal.update({
       where: { id: appraisalId },
       data: {
@@ -148,6 +175,83 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     res.json({ appraisal: updated });
   } catch (error: any) {
     console.error("HOD Forward Error:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/hod/audit/reports
+router.get('/audit/reports', async (req: any, res) => {
+  try {
+    const dept = await prisma.department.findFirst({ 
+       where: { hodFacultyId: req.user.id }
+    });
+    if (!dept) return res.status(404).json({ error: 'Not an HOD' });
+
+    const appraisals = await prisma.appraisal.findMany({
+      where: { 
+        faculty: { departmentId: dept.id },
+        status: { not: 'DRAFT' } // Show everything that started the workflow
+      },
+      include: {
+        faculty: { include: { department: true } },
+        cycle: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    res.json({ appraisals });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/hod/appraisal/:appraisalId/generate-report
+router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => {
+  const { appraisalId } = req.params;
+  try {
+    const appraisal = await prisma.appraisal.findUnique({
+      where: { id: appraisalId },
+      include: {
+        faculty: { 
+          include: { 
+            department: true,
+            appraisals: {
+              where: { status: 'LOCKED', NOT: { id: appraisalId } },
+              orderBy: { createdAt: 'desc' },
+              take: 2
+            }
+          } 
+        },
+        kpiScores: true,
+        cycle: true
+      }
+    });
+
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+
+    const weights = await prisma.designationWeight.findUnique({
+      where: { designation: appraisal.faculty.designation }
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
+
+    const aiText = await generateAiReport(
+      appraisal.faculty, 
+      appraisal, 
+      appraisal.kpiScores,
+      appraisal.faculty.appraisals,
+      weights
+    );
+
+    const updated = await prisma.appraisal.update({
+      where: { id: appraisalId },
+      data: {
+        aiReportText: aiText,
+        aiGeneratedAt: new Date()
+      }
+    });
+
+    res.json({ appraisal: updated });
+  } catch (error: any) {
+    console.error("AI Report Generation Error:", error);
     res.status(500).json({ error: error.message });
   }
 });

@@ -13,19 +13,35 @@ import {
   TrendingUp,
   Sparkles,
   Loader2,
-  Download
+  Download,
+  BarChart3,
+  Settings
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 
-const NAV_ITEMS = [
+const DEAN_NAV = [
   { label: 'Faculty Registry', href: '/dean/dashboard', icon: LayoutDashboard },
   { label: 'Audit Trail', href: '/dean/audit', icon: Activity },
   { label: 'Finalized Marks', href: '/dean/marks', icon: FileCheck },
 ];
 
+const HOD_NAV = [
+  { label: 'Faculty Registry', href: '/hod/dashboard', icon: LayoutDashboard },
+  { label: 'Analytics', href: '/hod/analytics', icon: BarChart3 },
+  { label: 'Configuration', href: '/hod/settings', icon: Settings },
+];
+
 export default function AuditTrail() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  
+  const isDean = user?.role === 'DEAN';
+  const apiBase = isDean ? '/api/dean' : '/api/hod';
+  const navItems = isDean ? DEAN_NAV : HOD_NAV;
+
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedReport, setSelectedReport] = useState<any | null>(null);
@@ -35,7 +51,7 @@ export default function AuditTrail() {
     const fetchReports = async () => {
       try {
         setLoading(true);
-        const res = await axios.get('/api/dean/audit/reports');
+        const res = await axios.get(`${apiBase}/audit/reports`);
         setReports(res.data.appraisals || []);
       } catch (err) {
         console.error('Failed to fetch audit reports', err);
@@ -49,8 +65,8 @@ export default function AuditTrail() {
   const generateReport = async (appraisalId: string) => {
     setGeneratingId(appraisalId);
     try {
-      await axios.post(`/api/dean/appraisal/${appraisalId}/generate-report`);
-      const res = await axios.get('/api/dean/audit/reports');
+      await axios.post(`${apiBase}/appraisal/${appraisalId}/generate-report`);
+      const res = await axios.get(`${apiBase}/audit/reports`);
       setReports(res.data.appraisals || []);
     } catch (err) {
       console.error('Report generation failed', err);
@@ -155,7 +171,7 @@ export default function AuditTrail() {
   if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Retrieving AI Audit Logs...</div>;
 
   return (
-    <DashboardLayout navItems={NAV_ITEMS}>
+    <DashboardLayout navItems={navItems}>
       {selectedReport ? (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
           <Button

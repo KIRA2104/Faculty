@@ -34,6 +34,7 @@ function App() {
           <Route path="/faculty/archive/:id" element={<ProtectedRoute><ArchivePortal /></ProtectedRoute>} />
           <Route path="/hod/dashboard" element={<ProtectedRoute><HodDashboard /></ProtectedRoute>} />
           <Route path="/hod/review/:id" element={<ProtectedRoute><HodReviewPortal /></ProtectedRoute>} />
+          <Route path="/hod/analytics" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
           <Route path="/dean/dashboard" element={<ProtectedRoute><DeanDashboard /></ProtectedRoute>} />
           <Route path="/dean/audit" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
           <Route path="/dean/review/:id" element={<ProtectedRoute><HodReviewPortal /></ProtectedRoute>} />

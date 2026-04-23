@@ -16,6 +16,8 @@ export interface BaseGridProps<T = any> {
   onNext?: () => void;
   /** Navigate to previous KPI */
   onPrevious?: () => void;
+  /** Trigger evidence upload modal */
+  onEvidence?: () => void;
   /** Read-only mode for HOD/Dean review */
   isReadOnly?: boolean;
 }

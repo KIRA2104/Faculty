@@ -25,13 +25,18 @@ const MAX_SESSIONS = 5;
 const MARKS_PER_SESSION = 2;
 const MAX_MARKS = 10;
 
-const RemedialTeachingGrid: React.FC<BaseGridProps> = ({
+interface ExtendedBaseGridProps extends BaseGridProps {
+  onEvidence?: () => void;
+}
+
+const RemedialTeachingGrid: React.FC<ExtendedBaseGridProps> = ({
   initialData,
   onDataChange,
   onAutoSave,
   onClose,
   onNext,
   onPrevious,
+  onEvidence,
   isReadOnly
 }) => {
   const [rows, setRows] = useState<RemedialSessionRow[]>(() => {
@@ -403,7 +408,10 @@ const RemedialTeachingGrid: React.FC<BaseGridProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
+          <button 
+            onClick={onEvidence}
+            className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all"
+          >
             <Upload size={12} />
             Evidence
           </button>

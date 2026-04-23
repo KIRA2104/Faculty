@@ -23,6 +23,7 @@ import { ConfirmationModal } from '@/components/dashboard/ConfirmationModal';
 import { AuditAdjustmentModal } from '@/components/dashboard/AuditAdjustmentModal';
 import { KpiModalWrapper } from '@/components/kpi-forms/KpiModalWrapper';
 import { getNextKpiCode, getPreviousKpiCode, KpiCode } from '@/components/kpi-forms/types';
+import { EvidenceUploadModal } from '@/components/dashboard/EvidenceUploadModal';
 
 export default function AuditorReviewPortal() {
   const { id } = useParams();
@@ -54,6 +55,10 @@ export default function AuditorReviewPortal() {
 
   // Full Ledger View State
   const [selectedKpiForLedger, setSelectedKpiForLedger] = useState<any>(null);
+
+  // Evidence Modal State
+  const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
+  const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
 
   const handleNextKpi = () => {
     if (selectedKpiForLedger) {
@@ -672,6 +677,10 @@ export default function AuditorReviewPortal() {
                 onClose={() => setSelectedKpiForLedger(null)}
                 onNext={handleNextKpi}
                 onPrevious={handlePreviousKpi}
+                onEvidence={() => {
+                  setActiveEvidenceKpi(selectedKpiForLedger.code as KpiCode);
+                  setEvidenceModalOpen(true);
+                }}
                 onDataChange={() => {}} // No-op as it's read only
               />
             </div>
@@ -691,6 +700,18 @@ export default function AuditorReviewPortal() {
             </div>
           </div>
         </div>
+      )}
+
+      {activeEvidenceKpi && appraisal && (
+        <EvidenceUploadModal
+          isOpen={evidenceModalOpen}
+          onClose={() => setEvidenceModalOpen(false)}
+          kpiCode={activeEvidenceKpi}
+          kpiTitle={KPI_DATA.find(k => k.code === activeEvidenceKpi)?.title || ''}
+          appraisalId={appraisal.id}
+          existingFiles={appraisal.kpiScores?.find((s: any) => s.kpiCode === activeEvidenceKpi)?.evidenceFiles || []}
+          isReadOnly={true}
+        />
       )}
     </DashboardLayout>
   );

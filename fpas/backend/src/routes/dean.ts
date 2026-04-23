@@ -102,7 +102,7 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
     const appraisal = await prisma.appraisal.findUnique({
       where: { id: appraisalId },
       include: { 
-        kpiScores: true,
+        kpiScores: { include: { evidenceFiles: true } },
         faculty: { include: { department: true } },
         cycle: true
       }
@@ -156,15 +156,15 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
     const appraisal = await prisma.appraisal.findUnique({
       where: { id: appraisalId },
       include: {
-        faculty: {
-          include: {
+        faculty: { 
+          include: { 
             department: true,
             appraisals: {
               where: { status: 'LOCKED', NOT: { id: appraisalId } },
               orderBy: { createdAt: 'desc' },
               take: 2
             }
-          }
+          } 
         },
         kpiScores: true,
         cycle: true
@@ -175,13 +175,13 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
-    });
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     const aiText = await generateAiReport(
-      appraisal.faculty,
-      appraisal,
+      appraisal.faculty, 
+      appraisal, 
       appraisal.kpiScores,
-      appraisal.faculty.appraisals,
+      appraisal.faculty.appraisals, 
       weights
     );
 
@@ -211,12 +211,7 @@ router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
 
-    if (appraisal.status === 'DRAFT') {
-      return res.json({
-        professionalSummary: 'Insights are pending faculty submission.',
-        growthAreas: []
-      });
-    }
+    // Insights allowed for all statuses to enable proactive review
 
     const insights = await getGrowthInsights(
       appraisal.faculty,
@@ -260,7 +255,7 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
-    });
+    }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     // 2. Trigger Final Metric-Dense AI Report
     const aiText = await generateAiReport(
@@ -320,5 +315,6 @@ router.post('/appraisal/:appraisalId/reset', async (req: any, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
 
 export default router;
