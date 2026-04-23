@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { X, Upload, FileText, Trash2, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { X, Upload, FileText, Trash2, Loader2, AlertCircle, CheckCircle2, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 
 interface EvidenceFile {
   id: string;
   fileName: string;
   fileType: string;
   fileSizeKb: number;
-  createdAt: string;
+  uploadedAt?: string;
+  createdAt?: string; // fallback
 }
 
 interface EvidenceUploadModalProps {
@@ -32,6 +35,12 @@ export function EvidenceUploadModal({
   isReadOnly = false,
   onUploadSuccess
 }: EvidenceUploadModalProps) {
+  const { token } = useAuth();
+  const location = useLocation();
+  const isDean = location.pathname.startsWith('/dean');
+  const isHod = location.pathname.startsWith('/hod');
+  const apiPrefix = isDean ? 'dean' : isHod ? 'hod' : 'faculty';
+
   const [files, setFiles] = useState<EvidenceFile[]>(existingFiles);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +49,8 @@ export function EvidenceUploadModal({
   useEffect(() => {
     setFiles(existingFiles);
   }, [existingFiles]);
+
+    // handleViewFile removed in favor of direct links with token for better native PDF rendering
 
   if (!isOpen) return null;
 
@@ -100,7 +111,7 @@ export function EvidenceUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-academic-dark/60 backdrop-blur-sm animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-academic-dark/60 backdrop-blur-sm animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-lg border border-academic-border shadow-2xl rounded-sm overflow-hidden animate-in zoom-in-95 duration-300">
         {/* Header */}
         <div className="p-4 border-b border-academic-border bg-academic-paper/30 flex justify-between items-center">
@@ -181,33 +192,52 @@ export function EvidenceUploadModal({
               </div>
             ) : (
               <div className="max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                {files.map(file => (
-                  <div key={file.id} className="flex items-center justify-between p-3 bg-white border border-academic-border group hover:border-academic-gold transition-all mb-2">
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="p-2 bg-academic-paper rounded-sm text-academic-dark">
-                        <FileText size={16} />
+                {files.map(file => {
+                  const viewUrl = `/api/${apiPrefix}/appraisal/evidence/${file.id}?token=${token}`;
+                  return (
+                    <div key={file.id} className="flex items-center justify-between p-3 bg-white border border-academic-border group hover:border-academic-gold transition-all mb-2">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="p-2 bg-academic-paper rounded-sm text-academic-dark">
+                          <FileText size={16} />
+                        </div>
+                        <div className="overflow-hidden">
+                          <a
+                            href={viewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-bold text-academic-dark truncate leading-tight mb-0.5 hover:text-academic-gold hover:underline block text-left"
+                          >
+                            {file.fileName}
+                          </a>
+                          <p className="text-[10px] text-academic-slate font-medium">
+                            {(file.fileSizeKb / 1024).toFixed(2)} MB • {new Date(file.uploadedAt || file.createdAt || Date.now()).toLocaleDateString()}
+                          </p>
+                        </div>
                       </div>
-                      <div className="overflow-hidden">
-                        <p className="text-xs font-bold text-academic-dark truncate leading-tight mb-0.5">{file.fileName}</p>
-                        <p className="text-[10px] text-academic-slate font-medium">
-                          {(file.fileSizeKb / 1024).toFixed(2)} MB • {new Date(file.createdAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                      {!isReadOnly && (
-                        <button 
-                          onClick={() => handleDelete(file.id)}
-                          className="p-1.5 text-academic-slate hover:text-red-500 transition-colors"
-                          title="Delete Evidence"
+                      
+                      <div className="flex items-center gap-2">
+                        <a 
+                          href={viewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 text-academic-slate hover:text-academic-gold transition-colors"
+                          title="View Evidence"
                         >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
+                          <Eye size={14} />
+                        </a>
+                        {!isReadOnly && (
+                          <button 
+                            onClick={() => handleDelete(file.id)}
+                            className="p-1.5 text-academic-slate hover:text-red-500 transition-colors"
+                            title="Delete Evidence"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

@@ -1,7 +1,7 @@
 import { type ReactNode, useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import axios from 'axios';
-import { LucideIcon, LogOut, HelpCircle, Bell, Settings, X, User, Mail, Briefcase, Hash, ShieldCheck, Clock } from 'lucide-react';
+import { LucideIcon, LogOut, HelpCircle, Bell, Settings, X, User, Mail, Briefcase, Hash, ShieldCheck, Clock, Menu, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -21,6 +21,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
   const { user, logout } = useAuth();
   const location = useLocation();
 
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -95,16 +96,21 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
     <div className="min-h-screen bg-academic-paper flex text-academic-dark font-sans selection:bg-academic-gold selection:text-white">
 
       {/* SIDEBAR */}
-      <aside className="w-[280px] bg-white border-r border-academic-border flex flex-col fixed h-full z-20">
+      <aside className={cn(
+        "bg-white border-r border-academic-border flex flex-col fixed h-full z-40 transition-all duration-300 ease-in-out overflow-hidden shadow-2xl",
+        isSidebarCollapsed ? "w-0 border-none" : "w-[280px]"
+      )}>
         {/* Logo / Brand */}
-        <div className="h-20 flex items-center px-8 border-b border-academic-border bg-academic-dark text-white font-serif italic text-xl tracking-tight">
-          Academic <span className="font-sans font-bold text-xs uppercase tracking-[0.3em] ml-2 mt-1 text-academic-gold">Form</span>
+        <div className="h-20 flex items-center px-8 border-b border-academic-border bg-academic-dark text-white font-serif shrink-0">
+          <span className="italic text-xl tracking-tight whitespace-nowrap">
+            Academic <span className="font-sans font-bold text-xs uppercase tracking-[0.3em] ml-2 mt-1 text-academic-gold">Form</span>
+          </span>
         </div>
 
         {/* User Card */}
-        <div className="p-8 border-b border-academic-border">
+        <div className="p-8 border-b border-academic-border shrink-0">
           <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 rounded-sm bg-academic-dark flex items-center justify-center text-white font-serif text-lg border-2 border-academic-gold/30">
+            <div className="w-12 h-12 rounded-sm bg-academic-dark flex items-center justify-center text-white font-serif text-lg border-2 border-academic-gold/30 shrink-0">
               {user?.fullName?.charAt(0) || 'U'}
             </div>
             <div className="overflow-hidden">
@@ -115,7 +121,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-6 py-8 space-y-2 overflow-y-auto">
+        <nav className="flex-1 py-8 space-y-2 overflow-y-auto px-6">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.href;
@@ -124,7 +130,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
                 key={item.href}
                 to={item.href}
                 className={cn(
-                  "flex items-center gap-4 px-4 py-3 rounded-sm text-[11px] font-bold uppercase tracking-widest transition-all duration-200",
+                  "flex items-center gap-4 px-4 py-3 rounded-sm text-[11px] font-bold uppercase tracking-widest transition-all duration-200 whitespace-nowrap",
                   isActive
                     ? "bg-academic-paper text-academic-dark border-l-4 border-academic-gold"
                     : "text-academic-slate hover:bg-academic-paper hover:text-academic-dark"
@@ -138,13 +144,13 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="p-6 border-t border-academic-border space-y-4">
-          <button className="flex items-center gap-4 px-4 text-[10px] font-bold uppercase tracking-widest text-academic-slate hover:text-academic-dark transition-colors">
+        <div className="p-6 border-t border-academic-border space-y-4 shrink-0">
+          <button className="flex items-center gap-4 px-4 text-[10px] font-bold uppercase tracking-widest text-academic-slate hover:text-academic-dark transition-colors whitespace-nowrap w-full">
             <HelpCircle size={14} /> Help Center
           </button>
           <button
             onClick={logout}
-            className="flex items-center gap-4 px-4 text-[10px] font-bold uppercase tracking-widest text-rose-700 hover:text-rose-900 transition-colors"
+            className="flex items-center gap-4 px-4 text-[10px] font-bold uppercase tracking-widest text-rose-700 hover:text-rose-900 transition-colors whitespace-nowrap w-full"
           >
             <LogOut size={14} /> System Exit
           </button>
@@ -152,15 +158,26 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 ml-[280px] flex flex-col min-h-screen">
+      <main className={cn(
+        "flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out",
+        isSidebarCollapsed ? "ml-0" : "ml-[280px]"
+      )}>
 
         {/* TOP NAVBAR */}
         <header className="h-20 bg-white/80 backdrop-blur-md border-b border-academic-border flex items-center justify-between px-10 sticky top-0 z-10">
-          <div className="flex items-center gap-2">
-            <div className="h-1 w-8 bg-academic-gold" />
-            <span className="font-serif font-bold text-lg italic capitalize">
-              {location.pathname.split('/').pop()?.replace('-', ' ')}
-            </span>
+          <div className="flex items-center gap-6">
+            <button 
+              onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+              className="p-2 hover:bg-academic-paper rounded-sm text-academic-slate hover:text-academic-dark transition-all active:scale-90"
+            >
+              <Menu size={20} />
+            </button>
+            <div className="flex items-center gap-2">
+              <div className="h-1 w-8 bg-academic-gold" />
+              <span className="font-serif font-bold text-lg italic capitalize">
+                {location.pathname.split('/').pop()?.replace('-', ' ')}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-6">

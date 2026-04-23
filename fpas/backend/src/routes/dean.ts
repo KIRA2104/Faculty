@@ -317,4 +317,31 @@ router.post('/appraisal/:appraisalId/reset', async (req: any, res) => {
 });
 
 
+// GET /api/dean/appraisal/evidence/:fileId
+router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
+  const { fileId } = req.params;
+  try {
+    const evidence = await prisma.evidenceFile.findUnique({
+      where: { id: fileId },
+      include: { kpiScore: { include: { appraisal: { include: { faculty: { include: { department: true } } } } } } }
+    });
+
+    if (!evidence) return res.status(404).json({ error: 'Evidence not found' });
+
+    // Check Dean authority (same school)
+    const school = await prisma.school.findFirst({ where: { deanFacultyId: req.user.id } });
+    if (!school || evidence.kpiScore.appraisal.faculty.department.schoolId !== school.id) {
+      return res.status(403).json({ error: 'Unauthorized: Not in your school' });
+    }
+
+    res.set({
+      'Content-Type': evidence.fileType,
+      'Content-Disposition': 'inline'
+    });
+    res.sendFile(evidence.filePath);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;

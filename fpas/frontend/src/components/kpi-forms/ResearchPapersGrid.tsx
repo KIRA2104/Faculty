@@ -36,6 +36,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
   onClose,
   onNext,
   onPrevious,
+  onEvidence,
   isReadOnly
 }) => {
   const [rows, setRows] = useState<ResearchPaperRow[]>(() => {
@@ -416,7 +417,8 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all">
+          <button className="flex items-center gap-2 px-4 py-2 bg-academic-dark/5 text-academic-dark border border-academic-border rounded-sm text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all"
+            onClick={onEvidence}>
             <Upload size={12} /> Bulk Evidence
           </button>
 

@@ -256,4 +256,37 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
   }
 });
 
+// GET /api/hod/appraisal/evidence/:fileId
+router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
+  const { fileId } = req.params;
+  try {
+    const evidence = await prisma.evidenceFile.findUnique({
+      where: { id: fileId },
+      include: { kpiScore: { include: { appraisal: { include: { faculty: true } } } } }
+    });
+
+    if (!evidence) return res.status(404).json({ error: 'Evidence not found' });
+
+    // Check HOD authority (where they are recorded as HoD for this department)
+    const dept = await prisma.department.findFirst({
+      where: { 
+        id: evidence.kpiScore.appraisal.faculty.departmentId,
+        hodFacultyId: req.user.id
+      }
+    });
+
+    if (!dept) {
+      return res.status(403).json({ error: 'Unauthorized: Not in your department and strictly not the HoD for this faculty member.' });
+    }
+
+    res.set({
+      'Content-Type': evidence.fileType,
+      'Content-Disposition': 'inline'
+    });
+    res.sendFile(evidence.filePath);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;

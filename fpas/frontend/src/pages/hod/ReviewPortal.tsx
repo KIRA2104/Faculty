@@ -24,6 +24,8 @@ import { AuditAdjustmentModal } from '@/components/dashboard/AuditAdjustmentModa
 import { KpiModalWrapper } from '@/components/kpi-forms/KpiModalWrapper';
 import { getNextKpiCode, getPreviousKpiCode, KpiCode } from '@/components/kpi-forms/types';
 import { EvidenceUploadModal } from '@/components/dashboard/EvidenceUploadModal';
+import { BulkEvidenceModal } from '@/components/dashboard/BulkEvidenceModal';
+import { ClipboardCheck } from 'lucide-react';
 
 export default function AuditorReviewPortal() {
   const { id } = useParams();
@@ -58,6 +60,7 @@ export default function AuditorReviewPortal() {
 
   // Evidence Modal State
   const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
+  const [bulkEvidenceOpen, setBulkEvidenceOpen] = useState(false);
   const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
 
   const handleNextKpi = () => {
@@ -247,6 +250,12 @@ export default function AuditorReviewPortal() {
               </span>
             </div>
             <div className="flex items-center gap-4">
+              <button
+                onClick={() => setBulkEvidenceOpen(true)}
+                className="flex items-center gap-2 px-6 py-2.5 bg-white border border-white/20 text-academic-dark hover:bg-academic-paper transition-all font-serif italic text-sm rounded-sm"
+              >
+                <ClipboardCheck size={16} /> Evidence Ledger
+              </button>
               {isDeanMode && appraisal?.aiReportText && (
                 <Button
                   variant="outline"
@@ -335,26 +344,37 @@ export default function AuditorReviewPortal() {
       {/* SECTION SELECTOR */}
       <div className="flex flex-wrap gap-4 border-b border-academic-border pb-6 mb-8 overflow-x-auto">
         {[
-          { id: 1, label: 'Section I', icon: FileText },
-          { id: 2, label: 'Section II', icon: FlaskConical },
-          { id: 3, label: 'Section III', icon: Users },
-          { id: 4, label: 'Section IV', icon: Award },
-          { id: 5, label: 'Section V', icon: CheckCircle2 }
-        ].map(section => (
-          <button
-            key={section.id}
-            onClick={() => setActiveSection(section.id)}
-            className={cn(
-              "flex items-center gap-3 px-6 py-4 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border",
-              activeSection === section.id
-                ? "bg-academic-dark text-white border-academic-dark shadow-xl"
-                : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper shadow-sm"
-            )}
-          >
-            <section.icon size={14} />
-            {section.label}
-          </button>
-        ))}
+          { id: 1, label: 'Section I: Teaching', icon: FileText },
+          { id: 2, label: 'Section II: Research', icon: FlaskConical },
+          { id: 3, label: 'Section III: Outreach', icon: Users },
+          { id: 4, label: 'Section IV: Service', icon: Award },
+          { id: 5, label: 'Section V: Professional', icon: Award }
+        ].map(section => {
+          const score = appraisal?.[`s${section.id}Weighted`] || 0;
+          return (
+            <button
+              key={section.id}
+              onClick={() => setActiveSection(section.id)}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border",
+                activeSection === section.id
+                  ? "bg-academic-dark text-white border-academic-dark shadow-xl"
+                  : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper shadow-sm"
+              )}
+            >
+              <section.icon size={14} />
+              <div className="flex flex-col items-center">
+                <span>{section.label}</span>
+                <span className={cn(
+                  "text-[9px] mt-0.5 tracking-tight font-serif italic",
+                  activeSection === section.id ? "text-academic-gold" : "text-academic-slate/60"
+                )}>
+                  Score: {score}
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* DYNAMIC AUDIT TABLE */}
@@ -711,6 +731,18 @@ export default function AuditorReviewPortal() {
           appraisalId={appraisal.id}
           existingFiles={appraisal.kpiScores?.find((s: any) => s.kpiCode === activeEvidenceKpi)?.evidenceFiles || []}
           isReadOnly={true}
+        />
+      )}
+
+      {appraisal && (
+        <BulkEvidenceModal
+          isOpen={bulkEvidenceOpen}
+          onClose={() => setBulkEvidenceOpen(false)}
+          appraisal={appraisal}
+          onOpenKpiEvidence={(code) => {
+            setActiveEvidenceKpi(code);
+            setEvidenceModalOpen(true);
+          }}
         />
       )}
     </DashboardLayout>

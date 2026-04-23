@@ -11,6 +11,7 @@ import { KpiModalWrapper } from '@/components/kpi-forms/KpiModalWrapper';
 import { getNextKpiCode, getPreviousKpiCode, KpiCode } from '@/components/kpi-forms/types';
 import { FacultyIntelligenceCard } from '@/components/dashboard/FacultyIntelligenceCard';
 import { EvidenceUploadModal } from '@/components/dashboard/EvidenceUploadModal';
+import { BulkEvidenceModal } from '@/components/dashboard/BulkEvidenceModal';
 import {
   BookOpen,
   FlaskConical,
@@ -21,7 +22,8 @@ import {
   FileText,
   Send,
   CheckCircle2,
-  AlertTriangle} from 'lucide-react';
+  AlertTriangle,
+  Upload} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Chart as ChartJS,
@@ -79,6 +81,7 @@ export default function FacultyDashboard() {
 
   // Evidence Modal State
   const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
+  const [bulkEvidenceOpen, setBulkEvidenceOpen] = useState(false);
   const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
 
   // AI Insights are now handled by the FacultyIntelligenceCard component
@@ -349,38 +352,76 @@ export default function FacultyDashboard() {
       {/* SECTION NAV & TABLE */}
       <div className="space-y-8">
         {!expandedKpi && (
-          <div className="flex flex-wrap gap-4 border-b border-academic-border pb-6 animate-in fade-in slide-in-from-left-4 duration-500">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3 border-b border-academic-border pb-8 items-end animate-in fade-in slide-in-from-left-4 duration-500">
             {[
               { id: 1, label: 'Section I: Teaching', icon: BookOpen },
               { id: 2, label: 'Section II: Research', icon: FlaskConical },
               { id: 3, label: 'Section III: Outreach', icon: Users },
               { id: 4, label: 'Section IV: Service', icon: Award }
-            ].map(section => (
-              <button
-                key={section.id}
-                onClick={() => setActiveSection(section.id)}
-                className={cn(
-                  "flex items-center gap-3 px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border",
-                  activeSection === section.id
-                    ? "bg-academic-dark text-white border-academic-dark shadow-md"
-                    : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
-                )}
-              >
-                <section.icon size={14} />
-                {section.label}
-              </button>
-            ))}
+            ].map(section => {
+              const currentScore = getSectionTotal(section.id);
+              const maxScore = sectionMax ? 
+                (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : 
+                [0, 125, 550, 50, 30][section.id];
 
-            <div className="ml-auto flex items-center gap-4">
-              {saveStatus === 'saving' && <span className="text-[10px] font-bold text-academic-gold uppercase animate-pulse">Syncing...</span>}
-              {saveStatus === 'saved' && <span className="text-[10px] font-bold text-emerald-600 uppercase">Registry Updated</span>}
-              {isDraft && (
+              return (
                 <button
-                  onClick={handleRequestSubmit}
-                  className="bg-academic-gold hover:bg-academic-dark text-white px-6 py-3 rounded-sm text-xs font-bold uppercase tracking-widest shadow-lg flex items-center gap-2 transition-all active:scale-95"
+                  key={section.id}
+                  onClick={() => setActiveSection(section.id)}
+                  className={cn(
+                    "flex flex-col gap-2 p-4 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border h-full justify-center",
+                    activeSection === section.id
+                      ? "bg-academic-dark text-white border-academic-dark shadow-lg ring-2 ring-academic-gold/20"
+                      : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
+                  )}
                 >
-                  <Send size={14} /> Final Submission
+                  <div className="flex items-center gap-3">
+                    <section.icon size={16} className={activeSection === section.id ? "text-academic-gold" : ""} />
+                    <span>{section.label.split(': ')[1]}</span>
+                  </div>
+                  <span className={cn(
+                    "text-[10px] mt-1 tracking-tight font-serif italic text-left pl-7",
+                    activeSection === section.id ? "text-academic-gold/80" : "text-academic-slate/60"
+                  )}>
+                    Score: {currentScore} / {maxScore}
+                  </span>
                 </button>
+              );
+            })}
+
+            {/* ACTION CENTER */}
+            <div className="xl:col-span-2 flex flex-col gap-3">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-academic-slate/40">Control Center</span>
+                <div className="flex items-center gap-2">
+                  {saveStatus === 'saving' && <span className="text-[10px] font-bold text-academic-gold uppercase animate-pulse">Syncing...</span>}
+                  {saveStatus === 'saved' && <span className="text-[10px] font-bold text-emerald-600 uppercase">Registry Updated</span>}
+                </div>
+              </div>
+              
+              {isDraft ? (
+                <div className="grid grid-cols-2 gap-3 h-full">
+                  <button
+                    onClick={() => setBulkEvidenceOpen(true)}
+                    className="h-12 bg-white border border-academic-border text-academic-dark rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 hover:bg-academic-paper transition-all group"
+                  >
+                    <Upload size={14} className="text-academic-gold group-hover:scale-110 transition-transform" />
+                    <span className="hidden sm:inline">Bulk Evidence</span>
+                    <span className="sm:hidden">Evidence</span>
+                  </button>
+                  <button
+                    onClick={handleRequestSubmit}
+                    className="h-12 bg-academic-gold hover:bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 group"
+                  >
+                    <Send size={14} className="group-hover:translate-x-1 transition-transform" />
+                    <span className="hidden sm:inline">Final Submission</span>
+                    <span className="sm:hidden">Submit</span>
+                  </button>
+                </div>
+              ) : (
+                 <div className="h-12 bg-academic-paper border border-dashed border-academic-border rounded-sm flex items-center justify-center">
+                    <span className="text-[10px] font-bold text-academic-slate/40 uppercase tracking-widest">Appraisal Locked</span>
+                 </div>
               )}
             </div>
           </div>
@@ -495,6 +536,18 @@ export default function FacultyDashboard() {
           existingFiles={appraisal.kpiScores?.find((s: any) => s.kpiCode === activeEvidenceKpi)?.evidenceFiles || []}
           isReadOnly={!isDraft}
           onUploadSuccess={refreshAppraisalFiles}
+        />
+      )}
+
+      {appraisal && (
+        <BulkEvidenceModal
+          isOpen={bulkEvidenceOpen}
+          onClose={() => setBulkEvidenceOpen(false)}
+          appraisal={appraisal}
+          onOpenKpiEvidence={(code) => {
+            setActiveEvidenceKpi(code);
+            setEvidenceModalOpen(true);
+          }}
         />
       )}
     </DashboardLayout>

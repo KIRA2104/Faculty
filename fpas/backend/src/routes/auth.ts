@@ -73,6 +73,7 @@ router.post('/login', async (req, res) => {
       fullName: faculty.fullName,
       designation: faculty.designation,
       email: faculty.email,
+      departmentId: faculty.departmentId,
       role
     };
 

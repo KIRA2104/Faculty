@@ -29,7 +29,7 @@ export const ConfirmationModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 drop-shadow-2xl">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 sm:p-6 drop-shadow-2xl">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-academic-dark/40 backdrop-blur-sm transition-opacity"

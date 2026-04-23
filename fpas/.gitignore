@@ -6,3 +6,6 @@ build/
 .DS_Store
 .agent/
 .gemini/
+uploads/
+backend/uploads/
+*.pdf

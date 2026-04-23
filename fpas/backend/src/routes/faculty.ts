@@ -249,11 +249,17 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
 
-    const kpiScore = await prisma.kpiScore.findUnique({
-      where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } }
+    // Ensure KPI score record exists (create lazily if not yet saved)
+    const kpiScore = await prisma.kpiScore.upsert({
+      where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } },
+      update: {},
+      create: {
+        appraisalId: appraisal.id,
+        kpiCode,
+        dataInput: {},
+        computedScore: 0
+      }
     });
-
-    if (!kpiScore) return res.status(404).json({ error: 'KPI score record not found' });
 
     const evidence = await prisma.evidenceFile.create({
       data: {
@@ -301,6 +307,37 @@ router.delete('/appraisal/kpi/:kpiCode/evidence/:fileId', async (req: any, res) 
     await prisma.evidenceFile.delete({ where: { id: fileId } });
 
     res.json({ message: 'Evidence deleted' });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/faculty/appraisal/evidence/:fileId
+router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
+  const { fileId } = req.params;
+
+  try {
+    const evidence = await prisma.evidenceFile.findUnique({
+      where: { id: fileId },
+      include: { kpiScore: { include: { appraisal: true } } }
+    });
+
+    if (!evidence) return res.status(404).json({ error: 'Evidence not found' });
+
+    // Faculty can view their own
+    if (evidence.kpiScore.appraisal.facultyId !== req.user.id) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+
+    if (!fs.existsSync(evidence.filePath)) {
+      return res.status(404).json({ error: 'File not found on server' });
+    }
+
+    res.set({
+      'Content-Type': evidence.fileType,
+      'Content-Disposition': 'inline'
+    });
+    res.sendFile(evidence.filePath);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
