@@ -96,7 +96,7 @@ router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
 // PUT /api/hod/appraisal/:appraisalId/kpi/:kpiCode
 router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
   const { appraisalId, kpiCode } = req.params;
-  const { hodScore, remarks } = req.body;
+  const { hodScore, deanScore, remarks, dataInput } = req.body;
   
   try {
     const parsedScore = (hodScore !== undefined && hodScore !== null && hodScore !== "") ? parseFloat(hodScore) : undefined;
@@ -115,14 +115,17 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
       },
       update: { 
         hodScore: parsedScore,
-        remarks
+        deanScore: deanScore !== undefined ? parseFloat(deanScore) : undefined,
+        remarks,
+        dataInput: dataInput || undefined
       },
       create: {
         appraisalId,
         kpiCode,
         hodScore: parsedScore,
+        deanScore: deanScore !== undefined ? parseFloat(deanScore) : undefined,
         remarks,
-        dataInput: {} // Initialize empty JSON for auditor-created records
+        dataInput: dataInput || {}
       }
     });
 

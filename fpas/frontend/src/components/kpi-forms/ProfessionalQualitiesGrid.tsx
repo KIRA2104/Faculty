@@ -32,11 +32,21 @@ const ProfessionalQualitiesGrid: React.FC<BaseGridProps<RatingData>> = ({
   isReadOnly 
 }) => {
   const [ratings, setRatings] = useState<RatingData>(() => {
-    const parsed = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
-    return {
-      hodRatings: parsed?.hodRatings || Array(9).fill(0),
-      deanRatings: parsed?.deanRatings || Array(9).fill(0)
-    };
+    try {
+      const parsed = typeof initialData === 'string' 
+        ? JSON.parse(initialData || '{}') 
+        : (initialData || {});
+      return {
+        hodRatings:  parsed?.hodRatings  || Array(9).fill(0),
+        deanRatings: parsed?.deanRatings || Array(9).fill(0)
+      };
+    } catch (e) {
+      console.error("Failed to parse rating data", e);
+      return { 
+        hodRatings: Array(9).fill(0), 
+        deanRatings: Array(9).fill(0) 
+      };
+    }
   });
 
   const [saving, setSaving] = useState(false);

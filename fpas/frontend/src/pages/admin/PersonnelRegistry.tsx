@@ -219,8 +219,8 @@ export default function PersonnelRegistry() {
           </p>
         </div>
         
-        <div className="flex flex-wrap gap-3">
-          <div className="bg-academic-paper border border-academic-border p-1 flex gap-1 mr-4">
+        <div className="flex items-center gap-3">
+          <div className="bg-academic-paper border border-academic-border p-1 flex gap-1">
             <button 
               onClick={() => { setViewType('active'); setPage(1); }}
               className={cn(

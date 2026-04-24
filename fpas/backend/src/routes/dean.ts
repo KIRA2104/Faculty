@@ -123,7 +123,7 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
 // PUT /api/dean/appraisal/:appraisalId/kpi/:kpiCode
 router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
   const { appraisalId, kpiCode } = req.params;
-  const { deanScore, remarks } = req.body;
+  const { hodScore, deanScore, remarks, dataInput } = req.body;
   
   try {
     const parsedScore = (deanScore !== undefined && deanScore !== null && deanScore !== "") ? parseFloat(deanScore) : undefined;
@@ -134,14 +134,17 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
       },
       update: { 
         deanScore: parsedScore,
-        remarks
+        hodScore: hodScore !== undefined ? parseFloat(hodScore) : undefined,
+        remarks,
+        dataInput: dataInput || undefined
       },
       create: {
         appraisalId,
         kpiCode,
         deanScore: parsedScore,
+        hodScore: hodScore !== undefined ? parseFloat(hodScore) : undefined,
         remarks,
-        dataInput: {}
+        dataInput: dataInput || {}
       }
     });
 
