@@ -1,0 +1,6 @@
+version: "2"
+authtoken: 3CnpI57j1q810Bdg6rwGjosNTZz_rXJBPKndAyNRxHhFa2U9
+tunnels:
+  frontend:
+    addr: 5173
+    proto: http

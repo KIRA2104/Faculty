@@ -38,6 +38,7 @@ export default function AuditorReviewPortal() {
 
   const [appraisal, setAppraisal] = useState<any>(null);
   const [faculty, setFaculty] = useState<any>(null);
+  const [kpis, setKpis] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [activeSection, setActiveSection] = useState(1);
@@ -67,7 +68,7 @@ export default function AuditorReviewPortal() {
     if (selectedKpiForLedger) {
       const nextCode = getNextKpiCode(selectedKpiForLedger.code as KpiCode);
       if (nextCode) {
-        const nextKpi = KPI_DATA.find(k => k.code === nextCode);
+        const nextKpi = kpis.find(k => k.code === nextCode);
         if (nextKpi) setSelectedKpiForLedger(nextKpi);
       }
     }
@@ -77,7 +78,7 @@ export default function AuditorReviewPortal() {
     if (selectedKpiForLedger) {
       const prevCode = getPreviousKpiCode(selectedKpiForLedger.code as KpiCode);
       if (prevCode) {
-        const prevKpi = KPI_DATA.find(k => k.code === prevCode);
+        const prevKpi = kpis.find(k => k.code === prevCode);
         if (prevKpi) setSelectedKpiForLedger(prevKpi);
       }
     }
@@ -87,7 +88,6 @@ export default function AuditorReviewPortal() {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // GET /api/hod/appraisal/:id or /api/dean/appraisal/:id
         const res = await axios.get(`${apiBase}/appraisal/${id}`);
         const app = res.data.appraisal;
         if (!app) {
@@ -96,6 +96,23 @@ export default function AuditorReviewPortal() {
           return;
         }
 
+        // Fetch valid KPIs for this specific faculty's designation
+        const kpisRes = await axios.get(`/api/config/kpis`, { 
+          params: { facultyId: app.faculty.id } 
+        });
+        
+        const mergedKpis = kpisRes.data.map((bk: any) => {
+          const localDef = KPI_DATA.find(lk => lk.code === bk.kpiCode);
+          return {
+            ...localDef,
+            ...bk,
+            code: bk.kpiCode,
+            title: bk.name,
+            max: bk.maxMarks,
+            section: bk.sectionNumber
+          };
+        });
+        setKpis(mergedKpis);
         setAppraisal(app);
         setFaculty(app.faculty);
 
@@ -223,7 +240,7 @@ export default function AuditorReviewPortal() {
     );
   }
 
-  const sectionKpis = KPI_DATA.filter(k => k.section === activeSection);
+  const sectionKpis = kpis.filter(k => k.section === activeSection);
   const sectionTitle = [
     '',
     'I: Teaching Audit',
@@ -396,7 +413,7 @@ export default function AuditorReviewPortal() {
         <AppraisalForm
           title={sectionTitle}
           data={sectionKpis}
-          keyExtractor={(k) => k.code}
+          keyExtractor={(k: any) => k.code}
           columns={[
             {
               header: 'KPI Identity',
@@ -682,7 +699,7 @@ export default function AuditorReviewPortal() {
           isOpen={evidenceModalOpen}
           onClose={() => setEvidenceModalOpen(false)}
           kpiCode={activeEvidenceKpi}
-          kpiTitle={KPI_DATA.find(k => k.code === activeEvidenceKpi)?.title || ''}
+          kpiTitle={kpis.find(k => k.code === activeEvidenceKpi)?.title || ''}
           appraisalId={appraisal.id}
           existingFiles={appraisal.kpiScores?.find((s: any) => s.kpiCode === activeEvidenceKpi)?.evidenceFiles || []}
           isReadOnly={true}

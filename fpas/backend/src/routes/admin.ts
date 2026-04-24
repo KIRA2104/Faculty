@@ -535,11 +535,18 @@ router.get('/kpi-master', async (req: any, res: Response) => {
 
 router.put('/kpi-master/:kpiCode', async (req: any, res: Response) => {
   const { kpiCode } = req.params;
-  const { maxMarks, formulaConfig } = req.body;
+  const { maxMarks, formulaConfig, name, description, isActive, targetDesignations } = req.body;
   try {
     const kpi = await prisma.kpiMaster.update({
       where: { kpiCode },
-      data: { maxMarks, formulaConfig }
+      data: { 
+        maxMarks, 
+        formulaConfig,
+        name,
+        description,
+        isActive,
+        targetDesignations
+      }
     });
     res.json({ kpi });
   } catch (error: any) {

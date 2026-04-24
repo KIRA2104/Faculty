@@ -128,11 +128,13 @@ model KpiMaster {
   kpiCode           String   @id
   sectionNumber     Int
   name              String
+  description       String?  @default("")
   maxMarks          Float
   formulaType       String
   formulaConfig     Json
   proofRequirements String[]
   isActive          Boolean  @default(true)
+  targetDesignations Designation[] @default([Professor, AssociateProfessor, AssistantProfessor])
 }
 
 model DesignationWeight {

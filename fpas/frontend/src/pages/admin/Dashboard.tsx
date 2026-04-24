@@ -104,8 +104,8 @@ export default function AdminDashboard() {
       <div className="mb-10 animate-in fade-in slide-in-from-top-4 duration-700">
         <div className="flex justify-between items-end mb-6">
           <div>
-            <h1 className="font-serif text-4xl font-black text-academic-dark italic">University Command Hub</h1>
-            <p className="text-academic-slate text-xs font-bold uppercase tracking-[0.2em] mt-2 flex items-center gap-2">
+            <h1 className="text-3xl font-bold text-academic-dark">University Command Hub</h1>
+            <p className="text-academic-slate text-[10px] font-bold uppercase tracking-wider mt-1 flex items-center gap-2">
               <ShieldCheck size={14} className="text-academic-gold" /> Centralized Appraisal Analytics Console
             </p>
           </div>
@@ -153,7 +153,7 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
         <div className="lg:col-span-2 bg-white border border-academic-border p-8 rounded-sm shadow-sm h-[400px] flex flex-col">
           <div className="flex justify-between items-center mb-8">
-            <h3 className="font-serif text-xl font-bold text-academic-dark">Departmental Performance Index</h3>
+            <h3 className="text-xl font-bold text-academic-dark">Departmental Performance Index</h3>
             <span className="text-[10px] font-bold text-academic-slate uppercase tracking-widest bg-academic-paper px-3 py-1 border border-academic-border rounded-full">Comparative Analytics</span>
           </div>
           <div className="flex-1 min-h-0">
@@ -162,7 +162,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="lg:col-span-1 bg-white border border-academic-border p-8 rounded-sm shadow-sm h-[400px] flex flex-col">
-          <h3 className="font-serif text-xl font-bold text-academic-dark mb-8">Cycle Status Mix</h3>
+          <h3 className="text-xl font-bold text-academic-dark mb-8">Cycle Status Mix</h3>
           <div className="flex-1 min-h-0">
             <StatusPieChart data={data?.statusStats || []} />
           </div>
@@ -172,9 +172,9 @@ export default function AdminDashboard() {
       {/* TREND SECTION */}
       <div className="bg-white border border-academic-border p-8 rounded-sm shadow-sm mb-10 h-[350px] flex flex-col">
         <div className="flex justify-between items-center mb-8">
-           <h3 className="font-serif text-xl font-bold text-academic-dark">Longitudinal Score Repository</h3>
+           <h3 className="text-xl font-bold text-academic-dark">Longitudinal Score Repository</h3>
            <div className="flex gap-4">
-              <div className="flex items-center gap-1.5 px-3 py-1 border border-academic-border rounded-full text-[9px] font-black text-academic-gold uppercase">
+              <div className="flex items-center gap-1.5 px-3 py-1 border border-academic-border rounded-full text-[9px] font-bold text-academic-gold uppercase">
                 <div className="w-1.5 h-1.5 rounded-full bg-academic-gold"></div>
                 Target Threshold: 220
               </div>
@@ -197,7 +197,7 @@ export default function AdminDashboard() {
                 header: 'Faculty Identity',
                 accessor: (f: AppraisalRecord) => (
                   <div>
-                    <div className="font-serif font-bold text-base">{f.faculty.fullName}</div>
+                    <div className="font-bold text-base">{f.faculty.fullName}</div>
                     <div className="text-[9px] font-bold text-academic-gold uppercase">{f.faculty.department.name} Department</div>
                   </div>
                 ),
@@ -243,8 +243,8 @@ export default function AdminDashboard() {
         <div className="lg:col-span-1 space-y-8">
            <div className="bg-academic-dark text-white p-8 rounded-sm shadow-xl relative overflow-hidden">
               <div className="relative z-10">
-                <h3 className="font-serif text-2xl font-bold italic mb-6">Cycle Operations</h3>
-                <p className="text-academic-paper/60 text-xs mb-8 leading-relaxed italic">System command for initializing academic cycles and bulk registry updates.</p>
+                <h3 className="text-2xl font-bold mb-6">Cycle Operations</h3>
+                <p className="text-academic-paper/60 text-xs mb-8 leading-relaxed">System command for initializing academic cycles and bulk registry updates.</p>
                 <div className="space-y-3">
                   <Button 
                     className="w-full bg-academic-gold hover:bg-white text-white hover:text-academic-dark font-bold uppercase tracking-widest text-[10px] py-6 shadow-lg transition-all"

@@ -11,6 +11,8 @@ export default defineConfig({
     },
   },
   server: {
+    host: true,
+    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".trycloudflare.com"],
     proxy: {
       '/api': {
         target: 'http://localhost:3000',

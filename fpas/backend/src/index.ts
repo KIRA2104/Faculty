@@ -17,6 +17,7 @@ import hodRoutes from './routes/hod';
 import deanRoutes from './routes/dean';
 import adminRoutes from './routes/admin';
 import notificationRoutes from './routes/notifications';
+import configRoutes from './routes/config';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/auth', authPublicRoutes);
@@ -25,6 +26,7 @@ app.use('/api/hod', hodRoutes);
 app.use('/api/dean', deanRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/config', configRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', time: new Date() });

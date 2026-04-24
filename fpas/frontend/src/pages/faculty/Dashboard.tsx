@@ -62,6 +62,7 @@ export default function FacultyDashboard() {
   const [appraisal, setAppraisal] = useState<any>(null);
   const [sectionMax, setSectionMax] = useState<SectionMax | null>(null);
   const [loading, setLoading] = useState(true);
+  const [kpis, setKpis] = useState<any[]>([]);
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
   const { user } = useAuth();
 
@@ -86,18 +87,35 @@ export default function FacultyDashboard() {
   // AI Insights are now handled by the FacultyIntelligenceCard component
 
   useEffect(() => {
-    const fetchAppraisal = async () => {
+    const fetchData = async () => {
       try {
-        const res = await axios.get('/api/faculty/appraisal');
-        setAppraisal(res.data.appraisal);
-        if (res.data.sectionMax) {
-          setSectionMax(res.data.sectionMax);
+        const [appraisalRes, kpisRes] = await Promise.all([
+          axios.get('/api/faculty/appraisal'),
+          axios.get('/api/config/kpis')
+        ]);
+
+        const mergedKpis = kpisRes.data.map((bk: any) => {
+          const localDef = KPI_DATA.find(lk => lk.code === bk.kpiCode);
+          return {
+            ...localDef,
+            ...bk,
+            code: bk.kpiCode,
+            title: bk.name,
+            max: bk.maxMarks,
+            section: bk.sectionNumber
+          };
+        });
+        setKpis(mergedKpis);
+
+        setAppraisal(appraisalRes.data.appraisal);
+        if (appraisalRes.data.sectionMax) {
+          setSectionMax(appraisalRes.data.sectionMax);
         }
-        if (res.data.appraisal?.kpiScores) {
+        if (appraisalRes.data.appraisal?.kpiScores) {
           const lScores: Record<string, number> = {};
           const lInputs: Record<string, string> = {};
           const lRemarks: Record<string, string> = {};
-          res.data.appraisal.kpiScores.forEach((k: any) => {
+          appraisalRes.data.appraisal.kpiScores.forEach((k: any) => {
             lScores[k.kpiCode] = k.selfScore || 0;
             const di = typeof k.dataInput === 'string' ? JSON.parse(k.dataInput || '{}') : k.dataInput;
             lInputs[k.kpiCode] = di?.value || (di?.rows ? `${di.rows.length} entry(s)` : '');
@@ -108,12 +126,12 @@ export default function FacultyDashboard() {
           setRemarks(lRemarks);
         }
       } catch (err) {
-        console.error('Failed to fetch appraisal data', err);
+        console.error('Failed to fetch dashboard data', err);
       } finally {
         setLoading(false);
       }
     };
-    fetchAppraisal();
+    fetchData();
   }, []);
 
   const refreshAppraisalFiles = async () => {
@@ -126,20 +144,20 @@ export default function FacultyDashboard() {
   };
 
   const getSectionTotal = useCallback((section: number): number => {
-    const sectionKpis = KPI_DATA.filter(k => k.section === section);
+    const sectionKpis = kpis.filter(k => k.section === section);
     const rawSum = sectionKpis.reduce((acc, k) => acc + (scores[k.code] || 0), 0);
     
-    // Official Institutional Raw Maxes
-    const RAW_MAXES = [0, 125, 550, 50, 30, 45];
-    const rawMax = RAW_MAXES[section];
+    // DYNAMIC RAW MAX: Sum only the active KPIs for this section
+    const rawMax = sectionKpis.reduce((acc, k) => acc + (k.max || 0), 0);
+    if (rawMax === 0) return 0;
     
     const designationMax = sectionMax ?
       (section === 1 ? sectionMax.s1 : section === 2 ? sectionMax.s2 : section === 3 ? sectionMax.s3 : section === 4 ? sectionMax.s4 : sectionMax.s5) :
       rawMax;
 
-    // SCALING FORMULA: (Raw Score / Raw Max) * Designation Weightage
+    // SCALING FORMULA: (Raw Score / Dynamic Raw Max) * Designation Weightage
     return Math.round((Math.min(rawSum, rawMax) / rawMax) * designationMax);
-  }, [scores, sectionMax]);
+  }, [kpis, scores, sectionMax]);
 
   const getGrandTotal = useCallback(() => {
     return getSectionTotal(1) + getSectionTotal(2) + getSectionTotal(3) + getSectionTotal(4) + getSectionTotal(5);
@@ -263,7 +281,7 @@ export default function FacultyDashboard() {
   if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing Registry...</div>;
 
   const isDraft = appraisal?.status === 'DRAFT';
-  const sectionKpis = KPI_DATA.filter(k => k.section === activeSection);
+  const sectionKpis = kpis.filter(k => k.section === activeSection);
   const sectionTitle = [
     '',
     'I: Teaching Performance',
@@ -332,7 +350,7 @@ export default function FacultyDashboard() {
                     <div>
                       <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Current Appraisal Total</p>
                       <div className="flex items-baseline gap-1">
-                        <span className="font-serif text-3xl font-bold text-academic-dark leading-none">{getGrandTotal()}</span>
+                        <span className="text-3xl font-bold text-academic-dark leading-none">{getGrandTotal()}</span>
                         <span className="text-xs font-bold text-academic-slate">/ 300</span>
                       </div>
                     </div>
@@ -360,77 +378,82 @@ export default function FacultyDashboard() {
       {/* SECTION NAV & TABLE */}
       <div className="space-y-8">
         {!expandedKpi && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3 border-b border-academic-border pb-8 items-end animate-in fade-in slide-in-from-left-4 duration-500">
-            {[
-              { id: 1, label: 'Section I: Teaching', icon: BookOpen },
-              { id: 2, label: 'Section II: Research', icon: FlaskConical },
-              { id: 3, label: 'Section III: Outreach', icon: Users },
-              { id: 4, label: 'Section IV: Service', icon: Award },
-            ].map(section => {
-              const currentScore = getSectionTotal(section.id);
-              const maxScore = sectionMax ? 
-                (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : 
-                [0, 125, 550, 50, 30, 45][section.id];
+          <div className="flex flex-col gap-6 border-b border-academic-border pb-8 animate-in fade-in slide-in-from-left-4 duration-500">
+            {/* SECTION NAVBAR */}
+            <div className="flex flex-wrap lg:flex-nowrap gap-3 items-stretch">
+              {[
+                { id: 1, label: 'Teaching', icon: BookOpen },
+                { id: 2, label: 'Research', icon: FlaskConical },
+                { id: 3, label: 'Outreach', icon: Users },
+                { id: 4, label: 'Service', icon: Award },
+                { id: 5, label: 'Qualities', icon: CheckCircle2 }
+              ].map(section => {
+                const currentScore = getSectionTotal(section.id);
+                const maxScore = sectionMax ? 
+                  (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : 
+                  [0, 125, 550, 50, 30, 45][section.id];
 
-              return (
-                <button
-                  key={section.id}
-                  onClick={() => setActiveSection(section.id)}
-                  className={cn(
-                    "flex flex-col gap-2 p-4 rounded-sm text-xs font-bold uppercase tracking-wider transition-all border h-full justify-center",
-                    activeSection === section.id
-                      ? "bg-academic-dark text-white border-academic-dark shadow-lg ring-2 ring-academic-gold/20"
-                      : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <section.icon size={16} className={activeSection === section.id ? "text-academic-gold" : ""} />
-                    <span>{section.label.split(': ')[1]}</span>
-                  </div>
-                  <span className={cn(
-                    "text-[10px] mt-1 tracking-tight font-serif italic text-left pl-7",
-                    activeSection === section.id ? "text-academic-gold/80" : "text-academic-slate/60"
-                  )}>
-                    Score: {currentScore} / {maxScore}
-                  </span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={section.id}
+                    onClick={() => setActiveSection(section.id)}
+                    className={cn(
+                      "flex-1 flex flex-col gap-2 p-4 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all border min-w-[140px] justify-center",
+                      activeSection === section.id
+                        ? "bg-academic-dark text-white border-academic-dark shadow-lg ring-2 ring-academic-gold/20"
+                        : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <section.icon size={14} className={activeSection === section.id ? "text-academic-gold" : ""} />
+                      <span>{section.label}</span>
+                    </div>
+                    <span className={cn(
+                      "text-[9px] mt-1 tracking-tight font-medium text-left pl-6",
+                      activeSection === section.id ? "text-academic-gold/80" : "text-academic-slate/60"
+                    )}>
+                      Score: {currentScore} / {sectionMax ? (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : '...'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
             {/* ACTION CENTER */}
-            <div className="xl:col-span-2 flex flex-col gap-3">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-academic-slate/40">Control Center</span>
-                <div className="flex items-center gap-2">
-                  {saveStatus === 'saving' && <span className="text-[10px] font-bold text-academic-gold uppercase animate-pulse">Syncing...</span>}
-                  {saveStatus === 'saved' && <span className="text-[10px] font-bold text-emerald-600 uppercase">Registry Updated</span>}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-academic-paper/30 p-4 rounded-sm border border-academic-border">
+              <div className="flex flex-col gap-1">
+                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-academic-slate/40">Appraisal Action Center</span>
+                <div className="flex items-center gap-4">
+                  {saveStatus === 'saving' && <span className="text-[10px] font-bold text-academic-gold uppercase animate-pulse">Syncing with Registry...</span>}
+                  {saveStatus === 'saved' && <span className="text-[10px] font-bold text-emerald-600 uppercase">Registry Entry Verified</span>}
                 </div>
               </div>
               
-              {isDraft ? (
-                <div className="grid grid-cols-2 gap-3 h-full">
-                  <button
-                    onClick={() => setBulkEvidenceOpen(true)}
-                    className="h-12 bg-white border border-academic-border text-academic-dark rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 hover:bg-academic-paper transition-all group"
-                  >
-                    <Upload size={14} className="text-academic-gold group-hover:scale-110 transition-transform" />
-                    <span className="hidden sm:inline">Bulk Evidence</span>
-                    <span className="sm:hidden">Evidence</span>
-                  </button>
-                  <button
-                    onClick={handleRequestSubmit}
-                    className="h-12 bg-academic-gold hover:bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 group"
-                  >
-                    <Send size={14} className="group-hover:translate-x-1 transition-transform" />
-                    <span className="hidden sm:inline">Final Submission</span>
-                    <span className="sm:hidden">Submit</span>
-                  </button>
-                </div>
-              ) : (
-                 <div className="h-12 bg-academic-paper border border-dashed border-academic-border rounded-sm flex items-center justify-center">
-                    <span className="text-[10px] font-bold text-academic-slate/40 uppercase tracking-widest">Appraisal Locked</span>
-                 </div>
-              )}
+              <div className="flex items-center gap-3">
+                {isDraft ? (
+                  <>
+                    <button
+                      onClick={() => setBulkEvidenceOpen(true)}
+                      className="h-10 px-6 bg-white border border-academic-border text-academic-dark rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 hover:bg-academic-paper transition-all group"
+                    >
+                      <Upload size={14} className="text-academic-gold group-hover:scale-110 transition-transform" />
+                      Bulk Evidence Ledger
+                    </button>
+                    <button
+                      onClick={handleRequestSubmit}
+                      className="h-10 px-8 bg-academic-gold hover:bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 group"
+                    >
+                      <Send size={14} className="group-hover:translate-x-1 transition-transform" />
+                      Commit Final Submission
+                    </button>
+                  </>
+                ) : (
+                  <div className="h-10 px-6 bg-academic-dark/5 border border-dashed border-academic-border rounded-sm flex items-center justify-center gap-2">
+                    <CheckCircle2 size={14} className="text-academic-slate/40" />
+                    <span className="text-[10px] font-bold text-academic-slate/40 uppercase tracking-widest">Appraisal Dossier Locked</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -442,7 +465,7 @@ export default function FacultyDashboard() {
             initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === expandedKpi)?.dataInput}
             onDataChange={(data: any) => {
               // Update local state for real-time preview (formulas are frontend source of truth)
-              const kpi = KPI_DATA.find(k => k.code === expandedKpi);
+              const kpi = kpis.find(k => k.code === expandedKpi);
               if (kpi) {
                 setScores(prev => ({ ...prev, [expandedKpi]: data.calculatedScore }));
               }
@@ -462,7 +485,7 @@ export default function FacultyDashboard() {
             <AppraisalForm
               title={sectionTitle}
               data={sectionKpis}
-              keyExtractor={(k) => k.code}
+              keyExtractor={(k: any) => k.code}
               onRowClick={handleRowClick}
               columns={[
                 {
@@ -525,24 +548,32 @@ export default function FacultyDashboard() {
             
             {/* OFFICIAL SCALING FORMULA DISPLAY */}
             <div className="mt-6 p-6 border-t font-serif border-academic-border bg-white shadow-xl rounded-sm">
-                <div className="flex justify-between items-end mb-4">
-                    <div>
-                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-academic-slate/40 mb-2">Metric Derivation</h4>
-                        <div className="text-xl font-bold italic text-academic-dark">
-                            {activeSection === 1 && `=(SUM(SecI_scores) / 125) * ${sectionMax?.s1 || 'Weightage'}`}
-                            {activeSection === 2 && `=(SUM(SecII_scores) / 550) * ${sectionMax?.s2 || 'Weightage'}`}
-                            {activeSection === 3 && `=(SUM(SecIII_scores) / 50) * ${sectionMax?.s3 || 'Weightage'}`}
-                            {activeSection === 4 && `=(SUM(SecIV_scores) / 30) * ${sectionMax?.s4 || 'Weightage'}`}
-                            {activeSection === 5 && `=(HOD_Rating + Dean_Rating) / 2`}
+                {(() => {
+                    const sectionKpis = kpis.filter(k => k.section === activeSection);
+                    const dynamicRawMax = sectionKpis.reduce((acc, k) => acc + (k.max || 0), 0);
+                    const weightage = sectionMax ? 
+                        (activeSection === 1 ? sectionMax.s1 : activeSection === 2 ? sectionMax.s2 : activeSection === 3 ? sectionMax.s3 : activeSection === 4 ? sectionMax.s4 : sectionMax.s5) : 
+                        dynamicRawMax;
+
+                    return (
+                        <div className="flex justify-between items-end mb-4">
+                            <div>
+                                <h4 className="text-[10px] font-bold uppercase tracking-widest text-academic-slate/40 mb-2">Metric Derivation</h4>
+                                <div className="text-xl font-bold text-academic-dark">
+                                    {activeSection < 5 ? 
+                                        `=(SUM(Sec${activeSection}_scores) / ${dynamicRawMax}) * ${weightage}` : 
+                                        `=(HOD_Rating + Dean_Rating) / 2`}
+                                </div>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-[9px] font-bold uppercase text-academic-slate/60 mb-1">Section {activeSection} Weighted Points</p>
+                                <p className="text-4xl font-bold text-[#0d47a1]">
+                                   {getSectionTotal(activeSection)} <span className="text-base font-normal text-academic-slate italic">/ {weightage}</span>
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    <div className="text-right">
-                        <p className="text-[9px] font-bold uppercase text-academic-slate/60 mb-1">Section {activeSection} Weighted Points</p>
-                        <p className="text-4xl font-black text-[#0d47a1]">
-                           {getSectionTotal(activeSection)} <span className="text-base font-normal text-academic-slate italic">/ {sectionMax ? [0, sectionMax.s1, sectionMax.s2, sectionMax.s3, sectionMax.s4, sectionMax.s5][activeSection] : [0, 125, 550, 50, 30, 45][activeSection]}</span>
-                        </p>
-                    </div>
-                </div>
+                    );
+                })()}
                 <div className="p-3 bg-academic-paper/50 rounded-sm border border-dashed border-academic-border text-[10px] text-academic-slate italic">
                     Note: Your Raw Score is scaled based on your Designation ({appraisal?.faculty?.designation || user?.designation || 'Staff'}) weightage as per institutional appraisal standards.
                 </div>
@@ -564,7 +595,7 @@ export default function FacultyDashboard() {
           isOpen={evidenceModalOpen}
           onClose={() => setEvidenceModalOpen(false)}
           kpiCode={activeEvidenceKpi}
-          kpiTitle={KPI_DATA.find(k => k.code === activeEvidenceKpi)?.title || ''}
+          kpiTitle={kpis.find(k => k.code === activeEvidenceKpi)?.title || ''}
           appraisalId={appraisal.id}
           existingFiles={appraisal.kpiScores?.find((s: any) => s.kpiCode === activeEvidenceKpi)?.evidenceFiles || []}
           isReadOnly={!isDraft}
