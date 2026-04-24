@@ -101,7 +101,7 @@ router.get('/appraisal', async (req: any, res) => {
         s2: weights.s2Max,
         s3: weights.s3Max,
         s4: weights.s4Max,
-        s5: (weights as any).s5Max,
+        s5: weights.s5Max,
       } : undefined
     });
   } catch (error: any) {
@@ -185,7 +185,6 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
     // Validate against schema
     const validation = validateKpiData(kpiCode, dataInput);
     if (validation.success === false) {
-      console.error(`[KPI Validation Failure] ${kpiCode}:`, JSON.stringify(validation.errors, null, 2));
       return res.status(400).json({
         error: 'Validation failed',
         details: validation.errors
