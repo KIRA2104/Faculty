@@ -101,7 +101,7 @@ router.get('/appraisal', async (req: any, res) => {
         s2: weights.s2Max,
         s3: weights.s3Max,
         s4: weights.s4Max,
-        s5: weights.s5Max,
+        s5: (weights as any).s5Max,
       } : undefined
     });
   } catch (error: any) {

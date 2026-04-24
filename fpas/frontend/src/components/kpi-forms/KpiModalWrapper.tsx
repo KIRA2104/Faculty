@@ -118,6 +118,7 @@ export const KpiModalWrapper: React.FC<KpiModalWrapperProps> = ({
   }
 
   return (
+    
     <div className="animate-in slide-in-from-bottom-8 duration-500">
       <GridComponent
         kpiCode={kpiCode}

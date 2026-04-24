@@ -122,6 +122,22 @@ export default function AuditorReviewPortal() {
       }
     };
     if (id) fetchData();
+
+    // BACKGROUND POLLING: Update appraisal totals every 5s for "simultaneous" feel
+    const pollInterval = setInterval(async () => {
+      try {
+        const res = await axios.get(`${apiBase}/appraisal/${id}`);
+        if (res.data.appraisal) {
+          setAppraisal(res.data.appraisal);
+          // We don't overwrite localScores/localRemarks here to avoid wiping 
+          // out the HOD's unsaved audit edits.
+        }
+      } catch (err) {
+        console.warn('Poll failed', err);
+      }
+    }, 5000);
+
+    return () => clearInterval(pollInterval);
   }, [id, apiBase, isDeanMode]);
 
   const saveKPI = async (code: string) => {
@@ -490,7 +506,11 @@ export default function AuditorReviewPortal() {
                               "bg-white text-academic-dark border-academic-border focus:border-academic-dark"
                         )}
                         value={scoreVal}
-                        onChange={(e) => setLocalScores(p => ({ ...p, [k.code]: parseFloat(e.target.value) || 0 }))}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value) || 0;
+                          const clamped = Math.min(Math.max(val, 0), k.max);
+                          setLocalScores(p => ({ ...p, [k.code]: clamped }));
+                        }}
                         onBlur={() => isEditable && saveKPI(k.code)}
                       />
                       {savingKpi === k.code && (

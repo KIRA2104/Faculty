@@ -122,23 +122,40 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
 
   if (!appraisal) return;
 
-  const weights = await prisma.designationWeight.findUnique({
+  // Robust designation lookup
+  let weights = await prisma.designationWeight.findUnique({
     where: { designation: appraisal.faculty.designation }
   });
 
-  if (!weights) return;
+  // Fallback 1: Try exact match if previous was maybe transformed
+  if (!weights) {
+    const allWeights = await prisma.designationWeight.findMany();
+    weights = allWeights.find(w => 
+      w.designation.toLowerCase().replace(/\s/g, '') === 
+      appraisal.faculty.designation.toLowerCase().replace(/\s/g, '')
+    ) || null;
+  }
+
+  if (!weights) {
+    console.error(`[ScoringEngine] CRITICAL: No weights found for designation "${appraisal.faculty.designation}" on appraisal ${appraisalId}`);
+    return;
+  }
 
   const kpis = await prisma.kpiMaster.findMany();
   
   let s1Raw = 0; let s2Raw = 0; let s3Raw = 0; let s4Raw = 0; let s5Raw = 0;
 
   // 1. Recompute and Sum Raw Totals
-  appraisal.kpiScores.forEach(score => {
+  
+  for (const score of appraisal.kpiScores) {
     const kpiMeta = kpis.find(k => k.kpiCode === score.kpiCode);
-    if (!kpiMeta) return;
+    if (!kpiMeta) {
+      console.warn(`[ScoringEngine] KPI ${score.kpiCode} not found in master`);
+      continue;
+    }
 
     // RECOMPUTE: If dataInput exists, redo the marks calculation to ensure logic parity
-    if (score.dataInput && typeof score.dataInput === 'object') {
+    if (score.dataInput && typeof score.dataInput === 'object' && Object.keys(score.dataInput).length > 0) {
       score.selfScore = computeKpiScore(kpiMeta, score.dataInput);
     }
 
@@ -147,24 +164,33 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
     if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;
     if (score.deanScore !== null && score.deanScore !== undefined) finalVal = score.deanScore;
 
-    if (kpiMeta.sectionNumber === 5) return;
+    // Skip section 5 here, handled separately
+    if (kpiMeta.sectionNumber === 5) continue;
 
-    if (kpiMeta.sectionNumber === 1) s1Raw += finalVal;
-    else if (kpiMeta.sectionNumber === 2) s2Raw += finalVal;
-    else if (kpiMeta.sectionNumber === 3) s3Raw += finalVal;
-    else if (kpiMeta.sectionNumber === 4) s4Raw += finalVal;
-  });
+    if (kpiMeta.sectionNumber === 1) {
+      s1Raw += finalVal;
+    } else if (kpiMeta.sectionNumber === 2) {
+      s2Raw += finalVal;
+    } else if (kpiMeta.sectionNumber === 3) {
+      s3Raw += finalVal;
+    } else if (kpiMeta.sectionNumber === 4) {
+      s4Raw += finalVal;
+    }
+  }
 
   // Calculate Section 5 Raw Score: 
   // If both HOD and Dean have scored, average it. If only one, use that one.
   const s5Kpi = appraisal.kpiScores.find(s => s.kpiCode === '5.1');
-  const h = s5Kpi?.hodScore;
-  const d = s5Kpi?.deanScore;
-  
-  if (h !== null && h !== undefined && d !== null && d !== undefined) {
-    s5Raw = Math.round((h + d) / 2);
-  } else {
-    s5Raw = (h !== null && h !== undefined) ? h : (d !== null && d !== undefined ? d : 0);
+  if (s5Kpi) {
+    const h = s5Kpi.hodScore;
+    const d = s5Kpi.deanScore;
+    
+    if (h !== null && h !== undefined && d !== null && d !== undefined) {
+      s5Raw = Math.round((h + d) / 2);
+    } else {
+      s5Raw = (h !== null && h !== undefined) ? h : (d !== null && d !== undefined ? d : 0);
+    }
+    console.log(`[ScoringEngine] S5 calculated: ${s5Raw} (HoD: ${h}, Dean: ${d})`);
   }
 
   // 2. Fire Async Updates for Computed Scores

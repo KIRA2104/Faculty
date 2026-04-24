@@ -25,29 +25,12 @@ interface RatingData {
 }
 
 const ProfessionalQualitiesGrid: React.FC<BaseGridProps<RatingData>> = ({ 
-  kpiCode,
   initialData, 
   onDataChange, 
   onAutoSave, 
   onClose, 
   isReadOnly 
 }) => {
-  // Determine role based on URL or context if possible, but let's use a simpler check for now
-  // In a real app, this would come from an AuthContext
-  const [userRole, setUserRole] = useState<'FACULTY' | 'HOD' | 'DEAN'>('FACULTY');
-  
-  useEffect(() => {
-    const checkRole = async () => {
-      try {
-        const res = await axios.get('/api/auth/me');
-        setUserRole(res.data.user.role);
-      } catch (e) {
-        console.error("Role check failed");
-      }
-    };
-    checkRole();
-  }, []);
-
   const [ratings, setRatings] = useState<RatingData>(() => {
     const parsed = typeof initialData === 'string' ? JSON.parse(initialData || '{}') : initialData;
     return {
@@ -62,8 +45,9 @@ const ProfessionalQualitiesGrid: React.FC<BaseGridProps<RatingData>> = ({
   const deanTotal = ratings.deanRatings.reduce((a, b) => a + b, 0);
   const averageTotal = Math.round((hodTotal + deanTotal) / 2);
 
-  const canEditHod = userRole === 'HOD' && !isReadOnly;
-  const canEditDean = userRole === 'DEAN' && !isReadOnly;
+  const isDeanMode = window.location.pathname.startsWith('/dean');
+  const canEditHod  = !isDeanMode && !isReadOnly;
+  const canEditDean = isDeanMode  && !isReadOnly;
 
   const handleRatingChange = (type: 'hod' | 'dean', index: number, value: number) => {
     const newRatings = { ...ratings };

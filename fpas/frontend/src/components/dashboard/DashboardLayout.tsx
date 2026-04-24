@@ -157,7 +157,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
 
       {/* MAIN CONTENT AREA */}
       <main className={cn(
-        "flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out",
+        "flex-1 flex flex-col h-screen overflow-hidden transition-all duration-300 ease-in-out",
         isSidebarCollapsed ? "ml-0" : "ml-[280px]"
       )}>
 
@@ -333,16 +333,18 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
         </header>
 
         {/* SCROLLABLE VIEWPORT */}
-        <div className="p-10 max-w-[1400px] w-full mx-auto">
-          {children}
-        </div>
+        <div className="flex-1 overflow-y-auto">
+          <div className="p-10 max-w-[1400px] w-full mx-auto">
+            {children}
+          </div>
 
-        {/* GLOBAL FOOTER */}
-        <footer className="mt-auto p-10 border-t border-academic-border bg-white text-center">
-          <p className="text-[10px] font-bold text-academic-slate uppercase tracking-[0.3em]">
-            FPAS Appraisal Form © 2026 — Integrity in Performance
-          </p>
-        </footer>
+          {/* GLOBAL FOOTER */}
+          <footer className="mt-auto p-10 border-t border-academic-border bg-white text-center">
+            <p className="text-[10px] font-bold text-academic-slate uppercase tracking-[0.3em]">
+              FPAS Appraisal Form © 2026 — Integrity in Performance
+            </p>
+          </footer>
+        </div>
       </main>
     </div>
   );

@@ -121,20 +121,20 @@ export async function getGrowthInsights(
     })
     .join('\n');
 
-  const prompt = `Analyze the following Academic Performance Appraisal data for ${facultyData.fullName} (${facultyData.designation}).
-Identify professional areas for growth (weaknesses/gaps) and provide highly actionable academic recommendations.
-Keep it strictly under 50 words per recommendation. Maintain an encouraging and highly professional tone.
+  const prompt = `Analyze the performance data for ${facultyData.fullName} (${facultyData.designation}).
+Be completely straightforward and objective. Use a simple, direct tone. 
+Focus strictly on the actual scores achieved vs the maximums. Do not use filler or overly diplomatic language.
 
-KPI Data Summary:
+KPI Data Summary (Code, Score, Input Data):
 ${kpiDataStr}
 
-Overall Score: ${appraisalData.grandTotal} / 300
+Overall Score Achievement: ${appraisalData.grandTotal} / 300
 
 OUTPUT FORMAT: Return ONLY a valid JSON object with this exact structure:
 {
-  "professionalSummary": "A 2-sentence encouraging summary of their overall profile and trajectory.",
+  "professionalSummary": "A direct 2-sentence summary of their performance based strictly on the scores.",
   "growthAreas": [
-    { "focus": "Name of area", "recommendation": "Specific actionable advice" }
+    { "focus": "Area Name", "recommendation": "Straightforward advice to improve this metric" }
   ]
 }`;
 

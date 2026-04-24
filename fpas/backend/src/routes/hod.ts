@@ -32,7 +32,12 @@ router.get('/department/faculty', async (req: any, res) => {
         id: { notIn: excludedIds },
         isActive: true
       },
-      include: { appraisals: true }
+      include: { 
+        appraisals: {
+          where: { cycle: { status: 'OPEN' } },
+          orderBy: { createdAt: 'desc' }
+        }
+      }
     });
 
     res.json({ faculty });
@@ -95,6 +100,14 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
   
   try {
     const parsedScore = (hodScore !== undefined && hodScore !== null && hodScore !== "") ? parseFloat(hodScore) : undefined;
+
+    // VALIDATION: Check against maxMarks
+    if (parsedScore !== undefined) {
+      const kpi = await prisma.kpiMaster.findUnique({ where: { kpiCode } });
+      if (kpi && (parsedScore < 0 || parsedScore > kpi.maxMarks)) {
+        return res.status(400).json({ error: `Score must be between 0 and ${kpi.maxMarks}` });
+      }
+    }
 
     await prisma.kpiScore.upsert({
       where: { 

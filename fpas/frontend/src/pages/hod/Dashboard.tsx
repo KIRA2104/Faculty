@@ -39,7 +39,10 @@ export default function HodDashboard() {
         setLoading(false);
       }
     };
+    
     fetchFaculty();
+    const interval = setInterval(fetchFaculty, 30000); // Poll every 30s
+    return () => clearInterval(interval);
   }, []);
 
   const filteredFaculty = useMemo(() => {

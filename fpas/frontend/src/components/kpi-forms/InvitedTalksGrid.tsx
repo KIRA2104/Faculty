@@ -1,3 +1,8 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Trash2, CheckCircle2, ChevronLeft, ChevronRight, Award, Upload } from 'lucide-react';
+import { BaseGridProps } from './types';
+import { cn } from '@/lib/utils';
+
 const ACTIVITY_TYPES = [
   'Keynote/Plenary Talk',
   'Invited Expert Lecture',

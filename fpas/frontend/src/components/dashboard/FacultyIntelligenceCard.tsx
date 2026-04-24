@@ -25,7 +25,6 @@ interface FacultyIntelligenceCardProps {
 export function FacultyIntelligenceCard({ 
   appraisalId, 
   facultyName, 
-  status,
   isFaculty = false,
   className 
 }: FacultyIntelligenceCardProps) {
@@ -33,9 +32,8 @@ export function FacultyIntelligenceCard({
   const [insights, setInsights] = useState<Insights | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasStarted, setHasStarted] = useState(false);
+  const [, setHasStarted] = useState(false);
 
-  const isDraft = status === 'DRAFT';
 
   const handleLaunch = async () => {
     if (!appraisalId) return;
