@@ -366,6 +366,28 @@ async function main() {
     }
   });
 
+  const newDepartments = [
+    { id: 'dept-aia-001', name: 'Artificial Intelligence & Analysis' },
+    { id: 'dept-aiec-001', name: 'Artificial Intelligence & Edge Computing' },
+    { id: 'dept-core-001', name: 'Core Engineering' },
+    { id: 'dept-cc-001', name: 'Cloud Computing' },
+    { id: 'dept-bdc-001', name: 'Big Data Computing' },
+    { id: 'dept-csf-001', name: 'Cyber Security & Forensics' },
+    { id: 'dept-bc-001', name: 'BlockChain' }
+  ];
+
+  for (const dept of newDepartments) {
+    await prisma.department.upsert({
+      where: { id: dept.id },
+      update: { name: dept.name },
+      create: {
+        id: dept.id,
+        name: dept.name,
+        schoolId: school.id
+      }
+    });
+  }
+
   // 3. Create Dean User
   const dean = await prisma.faculty.upsert({
     where: { employeeId: 'DEAN001' },

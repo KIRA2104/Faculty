@@ -136,6 +136,9 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
   const errors: any[] = [];
 
   try {
+    const hodMappings = new Map<string, string>(); // departmentId -> hodEmployeeId
+    const deanMappings = new Map<string, string>(); // schoolId -> deanEmployeeId
+
     for (const record of rows) {
       try {
         const { row } = record;
@@ -187,31 +190,48 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
           }
         });
 
-        // Handle Hierarchy Links
+        // Collect Hierarchy Links for Second Pass
         if (row.hod_employee_id) {
-          const hod = await prisma.faculty.findUnique({ where: { employeeId: String(row.hod_employee_id) } });
-          if (hod) {
-            await prisma.department.update({
-              where: { id: dept.id },
-              data: { hodFacultyId: hod.id }
-            });
-          }
+          hodMappings.set(dept.id, String(row.hod_employee_id));
         }
 
         if (row.dean_employee_id && dept.schoolId) {
-          const dean = await prisma.faculty.findUnique({ where: { employeeId: String(row.dean_employee_id) } });
-          if (dean) {
-            await prisma.school.update({
-              where: { id: dept.schoolId },
-              data: { deanFacultyId: dean.id }
-            });
-          }
+          deanMappings.set(dept.schoolId, String(row.dean_employee_id));
         }
 
         successCount++;
       } catch (err: any) {
         failureCount++;
         errors.push({ employeeId: record.row?.employeeId, error: err.message });
+      }
+    }
+
+    // --- Second Pass: Apply Hierarchy Links ---
+    for (const [deptId, hodEmpId] of hodMappings.entries()) {
+      try {
+        const hod = await prisma.faculty.findUnique({ where: { employeeId: hodEmpId } });
+        if (hod) {
+          await prisma.department.update({
+            where: { id: deptId },
+            data: { hodFacultyId: hod.id }
+          });
+        }
+      } catch (err) {
+        console.error(`Failed to link HOD ${hodEmpId} to department ${deptId}:`, err);
+      }
+    }
+
+    for (const [schoolId, deanEmpId] of deanMappings.entries()) {
+      try {
+        const dean = await prisma.faculty.findUnique({ where: { employeeId: deanEmpId } });
+        if (dean) {
+          await prisma.school.update({
+            where: { id: schoolId },
+            data: { deanFacultyId: dean.id }
+          });
+        }
+      } catch (err) {
+        console.error(`Failed to link Dean ${deanEmpId} to school ${schoolId}:`, err);
       }
     }
 
