@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, FileText, Upload, CheckCircle2, ChevronRight, Search } from 'lucide-react';
+import { X, FileText, CheckCircle2, ChevronRight, Search } from 'lucide-react';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 import { KpiCode } from '../kpi-forms/types';
 import { cn } from '@/lib/utils';

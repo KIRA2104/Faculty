@@ -10,6 +10,35 @@ const router = Router();
 
 router.use(authenticate, requireRole(['DEAN']));
 
+const getScopedDeanAppraisal = async (appraisalId: string, deanId: string) => {
+  return prisma.appraisal.findFirst({
+    where: {
+      id: appraisalId,
+      faculty: {
+        department: {
+          school: {
+            deanFacultyId: deanId
+          }
+        }
+      }
+    },
+    include: {
+      kpiScores: { include: { evidenceFiles: true } },
+      faculty: {
+        include: {
+          department: { include: { school: true } },
+          appraisals: {
+            where: { status: 'LOCKED', NOT: { id: appraisalId } },
+            orderBy: { createdAt: 'desc' },
+            take: 2
+          }
+        }
+      },
+      cycle: true
+    }
+  });
+};
+
 // GET /api/dean/school/appraisals
 router.get('/school/appraisals', async (req: any, res) => {
   try {
@@ -103,16 +132,9 @@ router.get('/audit/reports', async (req: any, res) => {
 router.get('/appraisal/:appraisalId', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { id: appraisalId },
-      include: { 
-        kpiScores: { include: { evidenceFiles: true } },
-        faculty: { include: { department: true } },
-        cycle: true
-      }
-    });
+    const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
     if (!appraisal) {
-      return res.status(404).json({ error: 'Appraisal record not found' });
+      return res.status(404).json({ error: 'Appraisal record not found in your school' });
     }
     res.json({ appraisal });
   } catch (error: any) {
@@ -123,9 +145,14 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
 // PUT /api/dean/appraisal/:appraisalId/kpi/:kpiCode
 router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
   const { appraisalId, kpiCode } = req.params;
-  const { hodScore, deanScore, remarks, dataInput } = req.body;
+  const { deanScore, remarks, dataInput } = req.body;
   
   try {
+    const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
+    if (!appraisal) {
+      return res.status(404).json({ error: 'Appraisal not found in your school' });
+    }
+
     const parsedScore = (deanScore !== undefined && deanScore !== null && deanScore !== "") ? parseFloat(deanScore) : undefined;
 
     await prisma.kpiScore.upsert({
@@ -134,7 +161,6 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
       },
       update: { 
         deanScore: parsedScore,
-        hodScore: hodScore !== undefined ? parseFloat(hodScore) : undefined,
         remarks,
         dataInput: dataInput || undefined
       },
@@ -142,7 +168,6 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
         appraisalId,
         kpiCode,
         deanScore: parsedScore,
-        hodScore: hodScore !== undefined ? parseFloat(hodScore) : undefined,
         remarks,
         dataInput: dataInput || {}
       }
@@ -160,25 +185,9 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
 router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { id: appraisalId },
-      include: {
-        faculty: { 
-          include: { 
-            department: true,
-            appraisals: {
-              where: { status: 'LOCKED', NOT: { id: appraisalId } },
-              orderBy: { createdAt: 'desc' },
-              take: 2
-            }
-          } 
-        },
-        kpiScores: true,
-        cycle: true
-      }
-    });
+    const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
 
-    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your school' });
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
@@ -208,13 +217,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
 router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { id: appraisalId },
-      include: {
-        faculty: true,
-        kpiScores: true
-      }
-    });
+    const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
 
@@ -237,6 +240,14 @@ router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
 router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
+    const appraisalContext = await getScopedDeanAppraisal(appraisalId, req.user.id);
+    if (!appraisalContext) {
+      return res.status(404).json({ error: 'Appraisal not found in your school' });
+    }
+    if (appraisalContext.status !== 'DEAN_REVIEW') {
+      return res.status(400).json({ error: 'Only appraisals in DEAN_REVIEW can be approved' });
+    }
+
     // 0. Final sync
     await recalculateAppraisalTotals(appraisalId);
     
@@ -292,20 +303,7 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
 router.post('/appraisal/:appraisalId/reset', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    // Verify Dean authority over this appraisal
-    const school = await prisma.school.findFirst({ where: { deanFacultyId: req.user.id } });
-    if (!school) return res.status(404).json({ error: 'Not a DEAN of any school' });
-
-    const departments = await prisma.department.findMany({ where: { schoolId: school.id } });
-    const deptIds = departments.map((d: any) => d.id);
-
-    const appraisal = await prisma.appraisal.findFirst({
-      where: { 
-        id: appraisalId,
-        faculty: { departmentId: { in: deptIds } }
-      }
-    });
-
+    const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
     if (!appraisal) return res.status(403).json({ error: 'Unauthorized: Appraisal not in your school domain' });
 
     const updated = await prisma.appraisal.update({

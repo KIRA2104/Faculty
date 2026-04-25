@@ -1,5 +1,3 @@
-import { ReactNode } from 'react';
-
 /**
  * Schema for a single field in a KPI grid for bulk import mapping
  */

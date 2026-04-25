@@ -12,7 +12,10 @@ import AuditTrail from './pages/dean/AuditTrail';
 import AdminDashboard from './pages/admin/Dashboard';
 import PersonnelRegistry from './pages/admin/PersonnelRegistry';
 import KpiConfiguration from './pages/admin/KpiConfiguration';
+import CycleRegistry from './pages/admin/CycleRegistry';
 import SetPassword from './pages/SetPassword';
+import HodSettings from './pages/hod/Settings';
+import DeanMarks from './pages/dean/Marks';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { isAuthenticated } = useAuth();
@@ -36,11 +39,14 @@ function App() {
           <Route path="/hod/dashboard" element={<ProtectedRoute><HodDashboard /></ProtectedRoute>} />
           <Route path="/hod/review/:id" element={<ProtectedRoute><HodReviewPortal /></ProtectedRoute>} />
           <Route path="/hod/analytics" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
+          <Route path="/hod/settings" element={<ProtectedRoute><HodSettings /></ProtectedRoute>} />
           <Route path="/dean/dashboard" element={<ProtectedRoute><DeanDashboard /></ProtectedRoute>} />
           <Route path="/dean/audit" element={<ProtectedRoute><AuditTrail /></ProtectedRoute>} />
+          <Route path="/dean/marks" element={<ProtectedRoute><DeanMarks /></ProtectedRoute>} />
           <Route path="/dean/review/:id" element={<ProtectedRoute><HodReviewPortal /></ProtectedRoute>} />
           <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
           <Route path="/admin/faculty" element={<ProtectedRoute><PersonnelRegistry /></ProtectedRoute>} />
+          <Route path="/admin/cycles" element={<ProtectedRoute><CycleRegistry /></ProtectedRoute>} />
           <Route path="/admin/kpi-master" element={<ProtectedRoute><KpiConfiguration /></ProtectedRoute>} />
         </Routes>
       </BrowserRouter>

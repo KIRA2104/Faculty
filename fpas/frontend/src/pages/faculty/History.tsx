@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
@@ -8,7 +8,6 @@ import {
   FileText,
   Calendar,
   Award,
-  ExternalLink,
   ChevronRight,
   ShieldCheck
 } from 'lucide-react';

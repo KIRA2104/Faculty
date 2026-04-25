@@ -528,13 +528,44 @@ router.get('/analytics', async (req: any, res: Response) => {
 router.post('/cycles', async (req: any, res: Response) => {
   try {
     const { academicYear, startDate, selfDeadline, hodDeadline, deanDeadline } = req.body;
+
+    const parsedStartDate = new Date(startDate);
+    const parsedSelfDeadline = new Date(selfDeadline);
+    const parsedHodDeadline = new Date(hodDeadline);
+    const parsedDeanDeadline = new Date(deanDeadline);
+
+    if (
+      [parsedStartDate, parsedSelfDeadline, parsedHodDeadline, parsedDeanDeadline].some(
+        (date) => Number.isNaN(date.getTime())
+      )
+    ) {
+      return res.status(400).json({ error: 'All cycle dates must be valid dates' });
+    }
+
+    if (!(parsedStartDate <= parsedSelfDeadline && parsedSelfDeadline <= parsedHodDeadline && parsedHodDeadline <= parsedDeanDeadline)) {
+      return res.status(400).json({ error: 'Cycle dates must be in chronological order' });
+    }
+
+    const [existingOpenCycle, duplicateYearCycle] = await Promise.all([
+      prisma.appraisalCycle.findFirst({ where: { status: 'OPEN' } }),
+      prisma.appraisalCycle.findFirst({ where: { academicYear } })
+    ]);
+
+    if (existingOpenCycle) {
+      return res.status(400).json({ error: `Cycle ${existingOpenCycle.academicYear} is already OPEN. Close it before creating a new one.` });
+    }
+
+    if (duplicateYearCycle) {
+      return res.status(400).json({ error: `Academic year ${academicYear} already exists.` });
+    }
+
     const cycle = await prisma.appraisalCycle.create({
       data: {
         academicYear,
-        startDate: new Date(startDate),
-        selfDeadline: new Date(selfDeadline),
-        hodDeadline: new Date(hodDeadline),
-        deanDeadline: new Date(deanDeadline),
+        startDate: parsedStartDate,
+        selfDeadline: parsedSelfDeadline,
+        hodDeadline: parsedHodDeadline,
+        deanDeadline: parsedDeanDeadline,
         status: 'OPEN'
       }
     });

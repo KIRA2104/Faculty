@@ -1,8 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { getJwtSecret } from './middleware/auth';
 
 dotenv.config();
+getJwtSecret();
 
 const app = express();
 

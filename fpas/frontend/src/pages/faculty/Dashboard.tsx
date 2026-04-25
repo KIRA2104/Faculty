@@ -389,9 +389,6 @@ export default function FacultyDashboard() {
                 { id: 5, label: 'Qualities', icon: CheckCircle2 }
               ].map(section => {
                 const currentScore = getSectionTotal(section.id);
-                const maxScore = sectionMax ? 
-                  (section.id === 1 ? sectionMax.s1 : section.id === 2 ? sectionMax.s2 : section.id === 3 ? sectionMax.s3 : section.id === 4 ? sectionMax.s4 : sectionMax.s5) : 
-                  [0, 125, 550, 50, 30, 45][section.id];
 
                 return (
                   <button

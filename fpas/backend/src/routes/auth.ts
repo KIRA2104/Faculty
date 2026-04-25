@@ -2,7 +2,7 @@ import { Router } from 'express';
 import prisma from '../lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { authenticate } from '../middleware/auth';
+import { authenticate, getJwtSecret } from '../middleware/auth';
 
 const router = Router();
 // POST /api/auth/login — Employee ID + password -> JWT
@@ -19,7 +19,12 @@ router.post('/login', async (req, res) => {
     });
 
     if (admin) {
-      if (password !== employeeId) {
+      const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
+      if (!adminPasswordHash) {
+        return res.status(503).json({ error: 'Admin login is not configured. Set ADMIN_PASSWORD_HASH.' });
+      }
+      const match = await bcrypt.compare(password, adminPasswordHash);
+      if (!match) {
         return res.status(401).json({ error: 'Invalid password' });
       }
       const payload = {
@@ -29,7 +34,7 @@ router.post('/login', async (req, res) => {
         email: admin.email,
         role: 'ADMIN'
       };
-      const token = jwt.sign(payload, process.env.JWT_SECRET || 'your-secret-key', {
+      const token = jwt.sign(payload, getJwtSecret(), {
         expiresIn: 86400
       });
       return res.json({ token, user: payload });
@@ -52,12 +57,20 @@ router.post('/login', async (req, res) => {
       return res.status(403).json({ error: 'Your account has been deactivated. Please contact the administrator.' });
     }
 
-    if (faculty.passwordHash) {
-      const match = await bcrypt.compare(password, faculty.passwordHash);
-      if (!match) return res.status(401).json({ error: 'Invalid password' });
-    } else if (password !== employeeId) {
-      return res.status(401).json({ error: 'Invalid password' });
+    if (!faculty.passwordHash) {
+      const setupIssued =
+        !!faculty.passwordResetToken &&
+        !!faculty.passwordResetExpiresAt &&
+        faculty.passwordResetExpiresAt > new Date();
+
+      return res.status(403).json({
+        error: setupIssued
+          ? 'Account setup pending. Please use the password setup link sent by the administrator.'
+          : 'Your account is not active yet. Please ask the administrator to send your setup email.'
+      });
     }
+    const match = await bcrypt.compare(password, faculty.passwordHash);
+    if (!match) return res.status(401).json({ error: 'Invalid password' });
 
     // Determine highest role
     let role: 'FACULTY' | 'HOD' | 'DEAN' | 'ADMIN' = 'FACULTY';
@@ -77,7 +90,7 @@ router.post('/login', async (req, res) => {
       role
     };
 
-    const token = jwt.sign(payload, process.env.JWT_SECRET || 'your-secret-key', {
+    const token = jwt.sign(payload, getJwtSecret(), {
       expiresIn: 86400
     });
 

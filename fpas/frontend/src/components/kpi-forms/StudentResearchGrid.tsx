@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight, GraduationCap, Award, Lightbulb, FileText, IndianRupee } from 'lucide-react';
+import { Plus, Trash2, Upload, ChevronLeft, CheckCircle2, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BaseGridProps } from './types';
 
@@ -40,14 +40,6 @@ const OUTCOME_OPTIONS: OutcomeType[] = [
   'Copyright Registered',
   'Seed Funding Received'
 ];
-
-const OUTCOME_ICONS: Record<Exclude<OutcomeType, ''>, React.ReactNode> = {
-  'Student Patent Filed': <Lightbulb size={12} />,
-  'Student Paper Published': <FileText size={12} />,
-  'Hackathon Win (State/National)': <Award size={12} />,
-  'Copyright Registered': <GraduationCap size={12} />,
-  'Seed Funding Received': <IndianRupee size={12} />,
-};
 
 // ── Component ─────────────────────────────────────────────────────────────────
 const StudentResearchGrid: React.FC<BaseGridProps> = ({ 

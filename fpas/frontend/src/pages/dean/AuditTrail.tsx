@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
@@ -18,7 +18,6 @@ import {
   Settings
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
 const DEAN_NAV = [
@@ -34,8 +33,6 @@ const HOD_NAV = [
 ];
 
 export default function AuditTrail() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuth();
   
   const isDean = user?.role === 'DEAN';

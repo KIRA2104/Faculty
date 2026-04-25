@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ChevronLeft, CheckCircle2, ShieldCheck, UserCheck, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BaseGridProps } from './types';
-import axios from 'axios';
 
 const TRAITS = [
   "Flexibility",

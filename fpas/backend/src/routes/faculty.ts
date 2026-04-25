@@ -11,6 +11,20 @@ import { getGrowthInsights } from '../services/aiReportService';
 
 const router = Router();
 
+const getOpenCycle = async () => {
+  const cycles = await prisma.appraisalCycle.findMany({
+    where: { status: 'OPEN' },
+    orderBy: { startDate: 'desc' },
+    take: 2
+  });
+
+  if (cycles.length === 0) return null;
+  if (cycles.length > 1) {
+    throw new Error('Multiple appraisal cycles are OPEN. Please ask an administrator to resolve cycle state.');
+  }
+  return cycles[0];
+};
+
 // Secure file upload configuration
 const storage = multer.diskStorage({
   destination: (req: any, file, cb) => {
@@ -55,9 +69,7 @@ router.use(authenticate);
 // GET /api/faculty/appraisal
 router.get('/appraisal', async (req: any, res) => {
   try {
-    const currentCycle = await prisma.appraisalCycle.findFirst({
-      where: { status: 'OPEN' }
-    });
+    const currentCycle = await getOpenCycle();
 
     let appraisal = await prisma.appraisal.findFirst({
       where: { 
@@ -113,7 +125,7 @@ router.get('/appraisal', async (req: any, res) => {
 router.get('/history', async (req: any, res) => {
   try {
     const historicalAppraisals = await prisma.appraisal.findMany({
-      where: { facultyId: req.user.id, cycle: { status: "OPEN" } },
+      where: { facultyId: req.user.id },
       include: { cycle: true },
       orderBy: { cycle: { academicYear: 'desc' } }
     });
@@ -179,7 +191,7 @@ router.get('/appraisal/:id', async (req: any, res) => {
 // PUT /api/faculty/appraisal/kpi/:kpiCode
 router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
   const { kpiCode } = req.params;
-  const { dataInput, selfScore } = req.body;
+  const { dataInput } = req.body;
 
   try {
     // Validate against schema
@@ -189,6 +201,14 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
         error: 'Validation failed',
         details: validation.errors
       });
+    }
+
+    const kpi = await prisma.kpiMaster.findUnique({
+      where: { kpiCode }
+    });
+
+    if (!kpi) {
+      return res.status(404).json({ error: 'KPI not found' });
     }
 
     const appraisal = await prisma.appraisal.findFirst({
@@ -203,7 +223,11 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
       return res.status(403).json({ error: 'Appraisal is not in DRAFT state' });
     }
 
-    const computedScore = selfScore || 0;
+    const validatedData = validation.data as Record<string, unknown>;
+    const computedScore =
+      typeof validatedData.calculatedScore === 'number'
+        ? validatedData.calculatedScore
+        : computeKpiScore(kpi, validatedData);
 
     const kpiScore = await prisma.kpiScore.upsert({
       where: {
@@ -214,14 +238,14 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
       },
       update: {
         dataInput: validation.data,
-        selfScore,
+        selfScore: computedScore,
         computedScore
       },
       create: {
         appraisalId: appraisal.id,
         kpiCode,
         dataInput: validation.data,
-        selfScore,
+        selfScore: computedScore,
         computedScore
       }
     });
@@ -248,6 +272,9 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
     });
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    if (appraisal.status !== 'DRAFT') {
+      return res.status(403).json({ error: 'Evidence can only be uploaded while the appraisal is in DRAFT' });
+    }
 
     // Ensure KPI score record exists (create lazily if not yet saved)
     const kpiScore = await prisma.kpiScore.upsert({
@@ -346,10 +373,15 @@ router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
 // POST /api/faculty/appraisal/submit
 router.post('/appraisal/submit', async (req: any, res) => {
   try {
+    const cycle = await getOpenCycle();
+    if (!cycle) {
+      return res.status(404).json({ error: 'No active appraisal cycle found. Please contact your administrator.' });
+    }
+
     const appraisal = await prisma.appraisal.findFirst({
       where: { 
         facultyId: req.user.id,
-        cycle: { status: 'OPEN' }
+        cycleId: cycle.id
       },
       include: { kpiScores: { include: { evidenceFiles: true } } }
     });

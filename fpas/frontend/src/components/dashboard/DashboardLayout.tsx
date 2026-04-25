@@ -1,7 +1,7 @@
 import { type ReactNode, useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import axios from 'axios';
-import { LucideIcon, LogOut, HelpCircle, Bell, Settings, X, User, Mail, Briefcase, Hash, ShieldCheck, Clock, Menu, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LucideIcon, LogOut, Bell, Settings, X, User, Mail, Briefcase, Hash, ShieldCheck, Clock, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link, useLocation } from 'react-router-dom';
 

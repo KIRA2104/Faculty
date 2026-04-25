@@ -13,6 +13,7 @@ const router = Router();
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
+    const role = req.user?.role;
     if (!userId) return res.status(401).json({ error: 'Auth required' });
 
     // 1. Fetch persistent messages specifically for the user
@@ -35,10 +36,30 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
     });
 
     // 2. Fetch derived activity feed (after they were last cleared)
+    const activityWhere: any = {
+      updatedAt: { gt: clearedAt }
+    };
+
+    if (role === 'FACULTY') {
+      activityWhere.facultyId = userId;
+    } else if (role === 'HOD') {
+      const managedDepartments = await prisma.department.findMany({
+        where: { hodFacultyId: userId },
+        select: { id: true }
+      });
+      activityWhere.faculty = { departmentId: { in: managedDepartments.map((department) => department.id) } };
+    } else if (role === 'DEAN') {
+      const school = await prisma.school.findFirst({
+        where: { deanFacultyId: userId },
+        select: { id: true }
+      });
+      activityWhere.faculty = school
+        ? { department: { schoolId: school.id } }
+        : { id: '__none__' };
+    }
+
     const recent = await prisma.appraisal.findMany({
-      where: {
-        updatedAt: { gt: clearedAt }
-      },
+      where: activityWhere,
       take: 15,
       orderBy: { updatedAt: 'desc' },
       select: {
@@ -176,4 +197,3 @@ router.put('/:id/read', authenticate, async (req: AuthRequest, res: Response) =>
 });
 
 export default router;
-

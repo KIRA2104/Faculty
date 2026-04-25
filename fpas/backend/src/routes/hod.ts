@@ -10,6 +10,33 @@ const router = Router();
 
 router.use(authenticate, requireRole(['HOD']));
 
+const getScopedHodAppraisal = async (appraisalId: string, hodId: string) => {
+  return prisma.appraisal.findFirst({
+    where: {
+      id: appraisalId,
+      faculty: {
+        department: {
+          hodFacultyId: hodId
+        }
+      }
+    },
+    include: {
+      kpiScores: { include: { evidenceFiles: true } },
+      faculty: {
+        include: {
+          department: true,
+          appraisals: {
+            where: { status: 'LOCKED', NOT: { id: appraisalId } },
+            orderBy: { createdAt: 'desc' },
+            take: 2
+          }
+        }
+      },
+      cycle: true
+    }
+  });
+};
+
 // GET /api/hod/department/faculty
 router.get('/department/faculty', async (req: any, res) => {
   try {
@@ -50,15 +77,9 @@ router.get('/department/faculty', async (req: any, res) => {
 router.get('/appraisal/:appraisalId', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { id: appraisalId },
-      include: { 
-        kpiScores: { include: { evidenceFiles: true } },
-        faculty: true 
-      }
-    });
+    const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
     if (!appraisal) {
-      return res.status(404).json({ error: 'Appraisal record not found' });
+      return res.status(404).json({ error: 'Appraisal record not found in your department' });
     }
     res.json({ appraisal });
   } catch (error: any) {
@@ -70,21 +91,10 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
 router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { id: appraisalId },
-      include: { 
-        faculty: true, 
-        kpiScores: true 
-      }
-    });
+    const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
-    
-    // Check HOD authority (same department)
-    if (appraisal.faculty.departmentId !== req.user.departmentId) {
-      return res.status(403).json({ error: 'Unauthorized: Not in your department' });
-    }
-    
+
     const insights = await getGrowthInsights(appraisal.faculty, appraisal, appraisal.kpiScores);
     res.json(insights);
   } catch (error: any) {
@@ -96,9 +106,14 @@ router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
 // PUT /api/hod/appraisal/:appraisalId/kpi/:kpiCode
 router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
   const { appraisalId, kpiCode } = req.params;
-  const { hodScore, deanScore, remarks, dataInput } = req.body;
+  const { hodScore, remarks, dataInput } = req.body;
   
   try {
+    const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
+    if (!appraisal) {
+      return res.status(404).json({ error: 'Appraisal not found in your department' });
+    }
+
     const parsedScore = (hodScore !== undefined && hodScore !== null && hodScore !== "") ? parseFloat(hodScore) : undefined;
 
     // VALIDATION: Check against maxMarks
@@ -115,7 +130,6 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
       },
       update: { 
         hodScore: parsedScore,
-        deanScore: deanScore !== undefined ? parseFloat(deanScore) : undefined,
         remarks,
         dataInput: dataInput || undefined
       },
@@ -123,7 +137,6 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
         appraisalId,
         kpiCode,
         hodScore: parsedScore,
-        deanScore: deanScore !== undefined ? parseFloat(deanScore) : undefined,
         remarks,
         dataInput: dataInput || {}
       }
@@ -141,29 +154,14 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
 router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
+    const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your department' });
+    if (!['SUBMITTED', 'HOD_REVIEW'].includes(appraisal.status)) {
+      return res.status(400).json({ error: 'Only submitted appraisals can be forwarded to the Dean' });
+    }
+
     // 1. Sync totals
     await recalculateAppraisalTotals(appraisalId);
-
-    // 2. Fetch full context
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { id: appraisalId },
-      include: {
-        faculty: { 
-          include: { 
-            department: true,
-            appraisals: {
-              where: { status: 'LOCKED', NOT: { id: appraisalId } },
-              orderBy: { createdAt: 'desc' },
-              take: 2
-            }
-          } 
-        },
-        kpiScores: true,
-        cycle: true
-      }
-    });
-
-    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
 
     // 3. Robust weight lookup
     const weights = await prisma.designationWeight.findUnique({
@@ -229,25 +227,9 @@ router.get('/audit/reports', async (req: any, res) => {
 router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await prisma.appraisal.findUnique({
-      where: { id: appraisalId },
-      include: {
-        faculty: { 
-          include: { 
-            department: true,
-            appraisals: {
-              where: { status: 'LOCKED', NOT: { id: appraisalId } },
-              orderBy: { createdAt: 'desc' },
-              take: 2
-            }
-          } 
-        },
-        kpiScores: true,
-        cycle: true
-      }
-    });
+    const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
 
-    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your department' });
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }

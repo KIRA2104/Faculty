@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
-import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, History, FileText,
-  BookOpen, FlaskConical, Users, ShieldCheck, Star,
+  BookOpen, FlaskConical, Users, ShieldCheck,
   AlertTriangle, CheckCircle2, Info, ChevronDown, ChevronRight, ClipboardList, Upload, Scale
 } from 'lucide-react';
 

@@ -1,6 +1,5 @@
-import { KpiMaster, PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { KpiMaster } from '@prisma/client';
+import prisma from '../lib/prisma';
 
 export function computeKpiScore(kpi: KpiMaster, input: any): number {
   const config = kpi.formulaConfig as any;

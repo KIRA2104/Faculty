@@ -6,9 +6,21 @@ export interface AuthRequest extends Request {
   user?: {
     id: string;
     employeeId: string;
+    departmentId?: string;
+    designation?: string;
+    fullName?: string;
+    email?: string;
     role: 'FACULTY' | 'HOD' | 'DEAN' | 'ADMIN';
   };
 }
+
+export const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET is required');
+  }
+  return secret;
+};
 
 export const authenticate = (req: AuthRequest, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
@@ -25,7 +37,7 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as any;
+    const decoded = jwt.verify(token, getJwtSecret()) as any;
     req.user = decoded;
     next();
   } catch (err) {
