@@ -101,24 +101,31 @@ export default function AdminDashboard() {
   return (
     <DashboardLayout navItems={NAV_ITEMS}>
       {/* EXECUTIVE HEADER & FILTERS */}
-      <div className="mb-10 animate-in fade-in slide-in-from-top-4 duration-700">
-        <div className="flex justify-between items-end mb-6">
+      <div className="mb-12 animate-in fade-in slide-in-from-top-4 duration-1000">
+        <div className="flex justify-between items-end mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-academic-dark">University Command Hub</h1>
-            <p className="text-academic-slate text-[10px] font-bold uppercase tracking-wider mt-1 flex items-center gap-2">
-              <ShieldCheck size={14} className="text-academic-gold" /> Centralized Appraisal Analytics Console
-            </p>
+            <h1 className="text-4xl font-serif font-black text-academic-dark italic tracking-tight">University Command Hub</h1>
+            <div className="flex items-center gap-3 mt-2">
+              <span className="flex items-center gap-1.5 px-3 py-1 bg-academic-dark text-white text-[9px] font-bold uppercase tracking-[0.2em] rounded-full">
+                <ShieldCheck size={12} className="text-academic-gold" /> System Administrator
+              </span>
+              <span className="text-academic-slate text-[9px] font-bold uppercase tracking-widest border-l border-academic-border pl-3">
+                Centralized Appraisal Analytics Console
+              </span>
+            </div>
           </div>
         </div>
         
-        <ExecutiveFilters 
-          years={["2023-24", "2024-25", "2025-26"]}
-          departments={depts}
-          selectedYear={selectedYear}
-          selectedDept={selectedDept}
-          onYearChange={setSelectedYear}
-          onDeptChange={setSelectedDept}
-        />
+        <div className="bg-glass p-6 rounded-xl shadow-sm border-gradient">
+          <ExecutiveFilters 
+            years={["2023-24", "2024-25", "2025-26"]}
+            departments={depts}
+            selectedYear={selectedYear}
+            selectedDept={selectedDept}
+            onYearChange={setSelectedYear}
+            onDeptChange={setSelectedDept}
+          />
+        </div>
       </div>
 
       {/* METRIC HUD */}
@@ -241,25 +248,27 @@ export default function AdminDashboard() {
         </div>
 
         <div className="lg:col-span-1 space-y-8">
-           <div className="bg-academic-dark text-white p-8 rounded-sm shadow-xl relative overflow-hidden">
+           <div className="bg-glass-dark text-white p-10 rounded-2xl shadow-2xl relative overflow-hidden group">
               <div className="relative z-10">
-                <h3 className="text-2xl font-bold mb-6">Cycle Operations</h3>
-                <p className="text-academic-paper/60 text-xs mb-8 leading-relaxed">System command for initializing academic cycles and bulk registry updates.</p>
-                <div className="space-y-3">
+                <h3 className="text-2xl font-serif font-black italic mb-6">Cycle Operations</h3>
+                <p className="text-academic-paper/50 text-xs mb-10 leading-relaxed font-medium">System command for initializing academic cycles and bulk registry updates with full audit capability.</p>
+                <div className="space-y-4">
                   <Button 
-                    className="w-full bg-academic-gold hover:bg-white text-white hover:text-academic-dark font-bold uppercase tracking-widest text-[10px] py-6 shadow-lg transition-all"
+                    className="w-full bg-academic-gold hover:bg-white text-white hover:text-academic-dark font-bold uppercase tracking-[0.2em] text-[10px] py-7 shadow-xl transition-all duration-500 rounded-lg border-none"
                   >
-                    <Plus size={16} className="mr-2" /> New Cycle Registry
+                    <Plus size={18} className="mr-2" /> New Cycle Registry
                   </Button>
                   <Button 
-                    className="w-full bg-transparent border border-academic-paper/30 hover:bg-academic-paper/10 text-white font-bold uppercase tracking-widest text-[10px] py-6 transition-all"
+                    className="w-full bg-transparent border border-white/20 hover:bg-white/10 text-white font-bold uppercase tracking-[0.2em] text-[10px] py-7 transition-all duration-500 rounded-lg"
                     onClick={() => window.location.href = '/admin/faculty'}
                   >
-                    <FileUp size={16} className="mr-2" /> Import Faculty CSV
+                    <FileUp size={18} className="mr-2" /> Import Faculty CSV
                   </Button>
                 </div>
               </div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-academic-gold/10 rounded-full -mr-16 -mt-16 blur-2xl"></div>
+              {/* Background Glows */}
+              <div className="absolute top-0 right-0 w-48 h-48 bg-academic-gold/20 rounded-full -mr-24 -mt-24 blur-[80px] group-hover:bg-academic-gold/30 transition-all duration-700"></div>
+              <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-500/10 rounded-full -ml-16 -mb-16 blur-[60px]"></div>
            </div>
         </div>
       </div>

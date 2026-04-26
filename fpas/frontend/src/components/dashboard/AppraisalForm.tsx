@@ -16,6 +16,11 @@ interface AppraisalFormProps<T> {
   className?: string;
   onRowClick?: (item: T) => void;
   actionItem?: ReactNode;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    onPageChange: (page: number) => void;
+  };
 }
 
 export function AppraisalForm<T>({ 
@@ -26,10 +31,11 @@ export function AppraisalForm<T>({
   keyExtractor,
   className,
   onRowClick,
-  actionItem
+  actionItem,
+  pagination
 }: AppraisalFormProps<T>) {
   return (
-    <div className={cn("bg-white border border-academic-border rounded-sm overflow-hidden", className)}>
+    <div className={cn("bg-white border border-academic-border rounded-sm overflow-hidden shadow-sm", className)}>
       <div className="p-6 border-b border-academic-border flex justify-between items-center bg-academic-paper/30">
         <div>
           <h3 className="font-serif text-lg font-bold text-academic-dark">{title}</h3>
@@ -37,7 +43,7 @@ export function AppraisalForm<T>({
         </div>
         <div className="flex items-center gap-6">
           {actionItem}
-          <span className="text-[10px] font-bold text-academic-gold uppercase tracking-[0.2em]">Personnel Record</span>
+          <span className="text-[10px] font-bold text-academic-gold uppercase tracking-[0.2em] hidden sm:inline">Personnel Record</span>
         </div>
       </div>
       
@@ -87,7 +93,7 @@ export function AppraisalForm<T>({
                   colSpan={columns.length} 
                   className="px-6 py-12 text-center text-sm italic text-academic-slate"
                 >
-                  No records found in this partition.
+                  No records found matching your current filter.
                 </td>
               </tr>
             )}
@@ -95,10 +101,29 @@ export function AppraisalForm<T>({
         </table>
       </div>
       
-      <div className="p-4 border-t border-academic-border bg-academic-paper/30 flex justify-center">
-        <p className="text-[10px] text-academic-slate font-medium">
-          End of Register — Page 1
+      <div className="p-4 border-t border-academic-border bg-academic-paper/30 flex justify-between items-center">
+        <p className="text-[10px] text-academic-slate font-bold uppercase tracking-tighter">
+          {pagination ? `Showing Page ${pagination.currentPage} of ${pagination.totalPages}` : 'End of Register'}
         </p>
+        
+        {pagination && pagination.totalPages > 1 && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
+              disabled={pagination.currentPage === 1}
+              className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-academic-border rounded-sm disabled:opacity-30 hover:bg-academic-paper transition-colors text-academic-dark"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => pagination.onPageChange(pagination.currentPage + 1)}
+              disabled={pagination.currentPage === pagination.totalPages}
+              className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest bg-academic-dark text-white rounded-sm disabled:opacity-30 hover:bg-academic-gold transition-colors"
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

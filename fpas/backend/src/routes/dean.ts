@@ -54,7 +54,13 @@ router.get('/school/appraisals', async (req: any, res) => {
         id: { not: req.user.id }, // Exclude the Dean from their own audit list
         isActive: true
       },
-      include: { appraisals: true }
+      include: { 
+        department: true,
+        hodDepartments: true,
+        appraisals: {
+          include: { kpiScores: true }
+        }
+      }
     });
 
     res.json({ faculty });

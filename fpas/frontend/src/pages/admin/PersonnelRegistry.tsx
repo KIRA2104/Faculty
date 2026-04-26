@@ -85,6 +85,10 @@ export default function PersonnelRegistry() {
     faculty: null
   });
   const [isDeleting, setIsDeleting] = useState(false);
+  
+  // Targeted Email States
+  const [emailTarget, setEmailTarget] = useState<'all' | 'single'>('all');
+  const [specificEmpId, setSpecificEmpId] = useState('');
 
   // Debounce search
   useEffect(() => {
@@ -185,11 +189,20 @@ export default function PersonnelRegistry() {
   };
 
   const handleSendSetupEmails = async () => {
+    if (emailTarget === 'single' && !specificEmpId) {
+      alert("Please provide an Employee ID");
+      return;
+    }
+
     setIsSendingEmails(true);
     try {
-      const res = await axios.post('/api/admin/send-setup-emails');
+      const res = await axios.post('/api/admin/send-setup-emails', {
+        target: emailTarget,
+        employeeId: emailTarget === 'single' ? specificEmpId : undefined
+      });
       alert(`Success: ${res.data.message}`);
       setEmailConfirmation(false);
+      setSpecificEmpId(''); // Reset
     } catch (err: any) {
       alert(`Error: ${err.response?.data?.error || 'Failed to send emails'}`);
     } finally {
@@ -572,28 +585,78 @@ export default function PersonnelRegistry() {
       {/* EMAIL CONFIRMATION MODAL */}
       {emailConfirmation && (
         <div className="fixed inset-0 bg-academic-dark/90 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-          <div className="bg-white border border-academic-border w-full max-w-md shadow-2xl p-8">
+          <div className="bg-white border border-academic-border w-full max-w-md shadow-2xl p-8 animate-in zoom-in-95 duration-200">
             <div className="flex justify-center mb-6">
               <div className="w-16 h-16 bg-academic-paper rounded-full flex items-center justify-center text-academic-gold">
                 <Send size={32} />
               </div>
             </div>
-            <h3 className="font-serif text-2xl font-bold text-academic-dark text-center mb-2">Mass Dispatch Setup Emails?</h3>
-            <p className="text-academic-slate text-center text-sm mb-8">
-              This will generate secure setup tokens and send emails to all <strong>{total}</strong> active faculty members in the registry. 
-              Existing tokens will be overwritten and expire in 24 hours.
+            <h3 className="font-serif text-2xl font-bold text-academic-dark text-center mb-2">Dispatch Setup Emails</h3>
+            <p className="text-academic-slate text-center text-xs mb-8 uppercase tracking-widest font-bold">
+              Account Onboarding & Password Setup
             </p>
+
+            <div className="space-y-6 mb-8">
+              <div className="flex bg-academic-paper p-1 border border-academic-border">
+                <button
+                  onClick={() => setEmailTarget('all')}
+                  className={cn(
+                    "flex-1 py-2 text-[9px] font-black uppercase tracking-widest transition-all",
+                    emailTarget === 'all' ? "bg-academic-dark text-white shadow-md" : "text-academic-slate hover:bg-white"
+                  )}
+                >
+                  Broadcast to All
+                </button>
+                <button
+                  onClick={() => setEmailTarget('single')}
+                  className={cn(
+                    "flex-1 py-2 text-[9px] font-black uppercase tracking-widest transition-all",
+                    emailTarget === 'single' ? "bg-academic-dark text-white shadow-md" : "text-academic-slate hover:bg-white"
+                  )}
+                >
+                  Target Individual
+                </button>
+              </div>
+
+              {emailTarget === 'all' ? (
+                <div className="bg-blue-50 border border-blue-100 p-4 rounded-sm">
+                  <p className="text-blue-800 text-[11px] leading-relaxed">
+                    This will generate secure setup tokens and send emails to all <strong>{total}</strong> active faculty members in the registry. 
+                    Existing tokens will be overwritten.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                  <label className="text-[10px] font-black text-academic-slate uppercase tracking-widest">
+                    Enter Employee ID (EMPid)
+                  </label>
+                  <input
+                    type="text"
+                    value={specificEmpId}
+                    onChange={(e) => setSpecificEmpId(e.target.value.toUpperCase())}
+                    placeholder="e.g. EMP001"
+                    className="w-full bg-academic-paper border border-academic-border p-3 text-sm font-bold focus:outline-none focus:border-academic-gold transition-all"
+                    autoFocus
+                  />
+                </div>
+              )}
+            </div>
+
             <div className="flex flex-col gap-3">
               <Button 
                 onClick={handleSendSetupEmails}
-                disabled={isSendingEmails}
-                className="bg-academic-dark text-white rounded-none font-bold uppercase tracking-widest text-[10px] h-12 w-full flex items-center justify-center gap-2"
+                disabled={isSendingEmails || (emailTarget === 'single' && !specificEmpId)}
+                className="bg-academic-dark text-white rounded-none font-bold uppercase tracking-widest text-[10px] h-12 w-full flex items-center justify-center gap-2 shadow-lg"
               >
                 {isSendingEmails ? <Loader2 className="animate-spin" size={14} /> : <Send size={14} />}
-                {isSendingEmails ? "Dispatching..." : "Confirm & Send Emails"}
+                {isSendingEmails ? "Dispatching..." : "Initiate Dispatch"}
               </Button>
               <Button 
-                onClick={() => setEmailConfirmation(false)}
+                onClick={() => {
+                  setEmailConfirmation(false);
+                  setSpecificEmpId('');
+                  setEmailTarget('all');
+                }}
                 variant="outline"
                 className="rounded-none border-academic-border font-bold uppercase tracking-widest text-[10px] h-12 w-full"
               >

@@ -261,6 +261,8 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
 
 // POST /api/admin/send-setup-emails
 router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
+  const { target, employeeId } = req.body;
+
   const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -272,15 +274,26 @@ router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
   const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 
   try {
-    const activeFaculty = await prisma.faculty.findMany({
-      where: { isActive: true },
-      select: { id: true, email: true, fullName: true }
+    const where: any = { isActive: true };
+    
+    if (target === 'single') {
+      if (!employeeId) return res.status(400).json({ error: 'Employee ID is required for single dispatch' });
+      where.employeeId = employeeId;
+    }
+
+    const targetFaculty = await prisma.faculty.findMany({
+      where,
+      select: { id: true, email: true, fullName: true, employeeId: true }
     });
+
+    if (targetFaculty.length === 0) {
+      return res.status(404).json({ error: target === 'single' ? `Faculty with ID ${employeeId} not found or inactive` : 'No active faculty found' });
+    }
 
     let sentCount = 0;
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    for (const faculty of activeFaculty) {
+    for (const faculty of targetFaculty) {
       const token = randomUUID();
 
       await prisma.faculty.update({
@@ -304,6 +317,8 @@ router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
               <p style="font-size: 16px; line-height: 1.6; margin-bottom: 24px;">Your faculty appraisal account has been created. Click the button below to set your password:</p>
               <a href="${setupLink}" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Set Up My Password</a>
               <p style="font-size: 13px; color: #64748b; margin-top: 32px;">This link expires in 24 hours.</p>
+              <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 32px 0;" />
+              <p style="font-size: 12px; color: #94a3b8;">Employee ID: ${faculty.employeeId}</p>
             </div>
           `
         });
@@ -315,7 +330,9 @@ router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
     }
 
     res.json({ 
-      message: `Successfully sent setup emails to ${sentCount} faculty members`, 
+      message: target === 'single' 
+        ? `Successfully sent setup email to ${targetFaculty[0].fullName}` 
+        : `Successfully sent setup emails to ${sentCount} faculty members`, 
       sentCount 
     });
   } catch (error: any) {
@@ -417,7 +434,7 @@ router.get('/faculty', async (req: any, res: Response) => {
       conditions.push({
         OR: [
           { fullName: { contains: search, mode: 'insensitive' } },
-          { employeeId: { contains: search } }
+          { employeeId: { contains: search, mode: 'insensitive' } }
         ]
       });
     }

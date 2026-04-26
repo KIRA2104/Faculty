@@ -85,7 +85,23 @@
     text-shadow: 0 1px 2px rgba(0,0,0,0.05);
   }
   .bg-glass {
-    @apply bg-white/80 backdrop-blur-md border border-white/20;
+    @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-[0_8px_32px_0_rgba(31,38,135,0.07)];
+  }
+  .bg-glass-dark {
+    @apply bg-academic-dark/80 backdrop-blur-xl border border-white/10 shadow-2xl;
+  }
+  .border-gradient {
+    border: 1px solid transparent;
+    background-origin: border-box;
+    background-clip: content-box, border-box;
+    background-image: linear-gradient(to right, white, white), linear-gradient(to right, #D4AF37, #F97316);
+  }
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
   }
   .academic-grid {
     background-image: radial-gradient(circle, #E2E8F0 1px, transparent 1px);
