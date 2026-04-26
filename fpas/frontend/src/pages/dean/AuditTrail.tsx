@@ -15,7 +15,8 @@ import {
   Loader2,
   Download,
   BarChart3,
-  Settings
+  Settings,
+  Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
@@ -32,12 +33,19 @@ const HOD_NAV = [
   { label: 'Configuration', href: '/hod/settings', icon: Settings },
 ];
 
+const ADMIN_NAV = [
+  { label: 'Command Hub', href: '/admin/dashboard', icon: LayoutDashboard },
+  { label: 'System Audit', href: '/admin/audit', icon: Activity },
+  { label: 'Personnel', href: '/admin/faculty', icon: Users },
+];
+
 export default function AuditTrail() {
   const { user } = useAuth();
   
   const isDean = user?.role === 'DEAN';
-  const apiBase = isDean ? '/api/dean' : '/api/hod';
-  const navItems = isDean ? DEAN_NAV : HOD_NAV;
+  const isAdmin = user?.role === 'ADMIN';
+  const apiBase = (isDean || isAdmin) ? '/api/dean' : '/api/hod';
+  const navItems = isAdmin ? ADMIN_NAV : isDean ? DEAN_NAV : HOD_NAV;
 
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -164,36 +172,39 @@ export default function AuditTrail() {
     setTimeout(() => win.print(), 500);
   };
 
-  if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Retrieving AI Audit Logs...</div>;
+  if (loading) return <div className="h-screen flex items-center justify-center font-sans font-bold uppercase tracking-widest text-academic-dark">Retrieving Intelligence Audit Logs...</div>;
 
   return (
     <DashboardLayout navItems={navItems}>
       {selectedReport ? (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Button
-            variant="ghost"
-            onClick={() => setSelectedReport(null)}
-            className="mb-6 group text-academic-slate hover:text-academic-dark p-0"
-          >
-            <ArrowLeft size={16} className="mr-2 group-hover:-translate-x-1 transition-transform" />
-            Return to Audit Log
-          </Button>
+          <div className="relative overflow-hidden mb-8 border-b border-academic-border/30 pb-10">
+            {/* Watermark removed */}
+            <Button
+              variant="ghost"
+              onClick={() => setSelectedReport(null)}
+              className="mb-6 group text-academic-slate hover:text-academic-dark p-0 relative z-10"
+            >
+              <ArrowLeft size={16} className="mr-2 group-hover:-translate-x-1 transition-transform" />
+              Return to Audit Log
+            </Button>
+          </div>
 
           <div className="bg-white border border-academic-gold/20 rounded-sm shadow-xl overflow-hidden mb-10">
-            <div className="bg-academic-dark p-8 border-b border-academic-gold/30">
+            <div className="bg-mit-gradient p-8 border-b border-white/10">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                  <h1 className="text-3xl font-serif text-white italic">AI Performance Audit</h1>
-                  <p className="text-academic-gold/80 text-xs uppercase tracking-widest mt-2">
+                  <h1 className="text-3xl font-sans font-black text-white uppercase tracking-tighter leading-none">Institutional Performance Audit</h1>
+                  <p className="text-white/60 text-xs font-bold uppercase tracking-[0.2em] mt-3">
                     {selectedReport.faculty.fullName} — {selectedReport.faculty.employeeId}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Button
                     onClick={() => printReport(selectedReport)}
-                    className="bg-academic-gold text-academic-dark hover:bg-academic-gold/90 font-bold text-[10px] uppercase tracking-widest"
+                    className="bg-orange-gradient text-white hover:opacity-90 font-black text-[10px] uppercase tracking-widest border-none h-10 px-6 shadow-lg"
                   >
-                    <Download size={14} className="mr-2" /> Download PDF
+                    <Download size={14} className="mr-2" /> Download Dossier
                   </Button>
                   <div className="flex items-center gap-3 bg-white/5 p-3 rounded-sm border border-white/10">
                     <Calendar size={18} className="text-academic-gold" />
@@ -256,12 +267,12 @@ export default function AuditTrail() {
                           return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="#d4b896" strokeOpacity={0.3} strokeWidth="1" />;
                         })}
                         {/* Data area */}
-                        <polygon points={dataPoints.join(' ')} fill="#b8933f" fillOpacity={0.2} stroke="#b8933f" strokeWidth="2" />
+                        <polygon points={dataPoints.join(' ')} fill="#F37021" fillOpacity={0.2} stroke="#F37021" strokeWidth="2" />
                         {/* Data dots */}
                         {sections.map((s, i) => {
                           const pct = Math.min(s.value / s.max, 1);
                           const p = toXY(i * angleStep, radius * pct);
-                          return <circle key={i} cx={p.x} cy={p.y} r="4" fill="#b8933f" stroke="white" strokeWidth="1.5" />;
+                          return <circle key={i} cx={p.x} cy={p.y} r="4" fill="#F37021" stroke="white" strokeWidth="1.5" />;
                         })}
                         {/* Labels */}
                         {sections.map((s, i) => {
@@ -275,8 +286,8 @@ export default function AuditTrail() {
                           );
                         })}
                         {/* Centre score */}
-                        <text x={cx} y={cy - 8} textAnchor="middle" fontSize="18" fontWeight="800" fill="#1a2744" fontFamily="serif">{selectedReport.grandTotal}</text>
-                        <text x={cx} y={cy + 10} textAnchor="middle" fontSize="9" fill="#6b7280" letterSpacing="0.1em">/300</text>
+                        <text x={cx} y={cy - 8} textAnchor="middle" fontSize="24" fontWeight="900" fill="#631976" fontFamily="sans-serif">{selectedReport.grandTotal}</text>
+                        <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" fontWeight="800" fill="#6b7280" letterSpacing="0.2em" style={{ textTransform: 'uppercase' }}>Aggregate</text>
                       </svg>
                     );
                   })()}
@@ -286,10 +297,10 @@ export default function AuditTrail() {
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-academic-gold mb-5">Section Utilization</p>
                   {[
-                    { label: 'I · Teaching & Learning', value: selectedReport.s1Weighted, max: 150, color: '#1a2744' },
-                    { label: 'II · Research & Publications', value: selectedReport.s2Weighted, max: 80, color: '#b8933f' },
-                    { label: 'III · Outreach & Extension', value: selectedReport.s3Weighted, max: 40, color: '#4a6fa5' },
-                    { label: 'IV · Institutional Service', value: selectedReport.s4Weighted, max: 30, color: '#6b8cba' },
+                    { label: 'I · Teaching & Learning', value: selectedReport.s1Weighted, max: 150, color: '#631976' },
+                    { label: 'II · Research & Publications', value: selectedReport.s2Weighted, max: 80, color: '#F37021' },
+                    { label: 'III · Outreach & Extension', value: selectedReport.s3Weighted, max: 40, color: '#9333ea' },
+                    { label: 'IV · Institutional Service', value: selectedReport.s4Weighted, max: 30, color: '#f97316' },
                   ].map((s, i) => {
                     const pct = Math.round(Math.min((s.value / s.max) * 100, 100));
                     return (
@@ -319,7 +330,7 @@ export default function AuditTrail() {
                         className="h-full rounded-full"
                         style={{
                           width: `${Math.round((selectedReport.grandTotal / 300) * 100)}%`,
-                          background: 'linear-gradient(90deg, #1a2744, #b8933f)'
+                          background: 'linear-gradient(90deg, #631976, #F37021)'
                         }}
                       />
                     </div>
@@ -334,7 +345,7 @@ export default function AuditTrail() {
               <div className="prose prose-slate max-w-none">
                 {selectedReport.aiReportText?.split('\n').map((line: string, i: number) => {
                   if (line.trim().startsWith('#')) {
-                    return <h3 key={i} className="text-academic-dark font-serif italic text-xl mt-8 mb-4 border-b border-academic-border pb-2 capitalize">{line.replace(/#/g, '').trim()}</h3>;
+                    return <h3 key={i} className="text-academic-dark font-sans font-black uppercase tracking-tight text-xl mt-8 mb-4 border-b border-academic-border pb-2">{line.replace(/#/g, '').trim()}</h3>;
                   }
                   if (line.trim().startsWith('-') || line.trim().startsWith('*')) {
                     return <div key={i} className="flex gap-3 mb-2 ml-4">
@@ -357,89 +368,93 @@ export default function AuditTrail() {
           </div>
         </div>
       ) : (
-        <AppraisalForm
-          title="Consolidated Audit Trail"
-          subtitle="Real-time performance intelligence and AI-generated faculty analysis."
-          data={reports}
-          keyExtractor={(r) => r.id}
-          columns={[
-            {
-              header: 'Faculty Profile',
-              accessor: (r) => (
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-sm bg-academic-paper border border-academic-border flex items-center justify-center text-academic-dark font-serif italic font-bold">
-                    {r.faculty.fullName?.charAt(0)}
-                  </div>
-                  <div>
-                    <div className="font-serif font-bold text-academic-dark">{r.faculty.fullName}</div>
-                    <div className="text-[10px] text-academic-gold uppercase tracking-widest font-bold">
-                      {r.faculty.department?.name || 'School Faculty'} — {r.faculty.designation}
+        <div className="relative overflow-hidden">
+          {/* Watermark removed */}
+          <AppraisalForm
+            title="Consolidated Audit Trail"
+            subtitle="Real-time performance intelligence and AI-generated faculty analysis."
+            data={reports}
+            keyExtractor={(r) => r.id}
+            columns={[
+              {
+                header: 'Faculty Profile',
+                accessor: (r) => (
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 relative rounded-sm bg-academic-paper border border-academic-border flex items-center justify-center text-academic-dark font-serif italic font-bold">
+                      {r.faculty.fullName?.charAt(0)}
+                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-academic-gold/20 rounded-full" />
+                    </div>
+                    <div className="flex flex-col">
+                      <div className="font-sans font-black text-academic-dark uppercase tracking-tight">{r.faculty.fullName}</div>
+                      <div className="text-[9px] text-academic-slate/60 uppercase tracking-widest font-bold mt-1 whitespace-nowrap">
+                        {r.faculty.department?.name || 'School Faculty'} — {r.faculty.designation}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ),
-              className: "w-1/3"
-            },
-            {
-              header: 'Audit Year',
-              accessor: (r) => (
-                <div className="flex items-center gap-2 text-academic-slate text-xs italic">
-                  <Calendar size={14} /> {r.cycle?.academicYear}
-                </div>
-              )
-            },
-            {
-              header: 'Performance Band',
-              accessor: (r) => (
-                <div className="flex items-center gap-2">
-                  <TrendingUp size={14} className="text-academic-gold" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-academic-dark">
-                    {r.performanceBand || 'Pending Audit'}
-                  </span>
-                </div>
-              )
-            },
-            {
-              header: 'Report Status',
-              accessor: (r) => (
-                r.aiReportText
-                  ? <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold uppercase tracking-widest">
-                    <ShieldCheck size={10} /> Report Ready
-                  </span>
-                  : <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold uppercase tracking-widest">
-                    Pending Generation
-                  </span>
-              )
-            },
-            {
-              header: 'Actions',
-              accessor: (r) => (
-                <div className="flex justify-end gap-2">
-                  {r.aiReportText && (
+                ),
+                className: "w-1/3"
+              },
+              {
+                header: 'Audit Year',
+                accessor: (r) => (
+                  <div className="flex items-center gap-2 text-academic-slate text-xs italic">
+                    <Calendar size={14} /> {r.cycle?.academicYear}
+                  </div>
+                )
+              },
+              {
+                header: 'Performance Band',
+                accessor: (r) => (
+                  <div className="flex items-center gap-2">
+                    <TrendingUp size={14} className="text-academic-gold" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-academic-dark">
+                      {r.performanceBand || 'Pending Audit'}
+                    </span>
+                  </div>
+                )
+              },
+              {
+                header: 'Report Status',
+                accessor: (r) => (
+                  r.aiReportText
+                    ? <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold uppercase tracking-widest">
+                      <ShieldCheck size={10} /> Report Ready
+                    </span>
+                    : <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold uppercase tracking-widest">
+                      Pending Generation
+                    </span>
+                )
+              },
+              {
+                header: 'Actions',
+                accessor: (r) => (
+                  <div className="flex justify-end gap-2">
+                    {r.aiReportText && (
+                      <Button
+                        size="sm"
+                        onClick={() => setSelectedReport(r)}
+                        className="bg-academic-paper hover:bg-academic-dark hover:text-white text-academic-dark border border-academic-dark/10 shadow-none text-[9px] font-bold uppercase tracking-widest h-7"
+                      >
+                        <Eye size={12} className="mr-2" /> View Analysis
+                      </Button>
+                    )}
                     <Button
                       size="sm"
-                      onClick={() => setSelectedReport(r)}
-                      className="bg-academic-paper hover:bg-academic-dark hover:text-white text-academic-dark border border-academic-dark/10 shadow-none text-[9px] font-bold uppercase tracking-widest h-7"
+                      disabled={generatingId === r.id}
+                      onClick={() => generateReport(r.id)}
+                      className="bg-mit-gradient hover:opacity-90 text-white text-[9px] font-black uppercase tracking-widest h-7 border-none shadow-md"
                     >
-                      <Eye size={12} className="mr-2" /> View Analysis
+                      {generatingId === r.id
+                        ? <><Loader2 size={12} className="mr-2 animate-spin" /> Analyzing...</>
+                        : <><Sparkles size={12} className="mr-2" /> {r.aiReportText ? 'Regenerate' : 'Generate Analysis'}</>}
                     </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    disabled={generatingId === r.id}
-                    onClick={() => generateReport(r.id)}
-                    className="bg-academic-dark hover:bg-academic-gold text-white text-[9px] font-bold uppercase tracking-widest h-7"
-                  >
-                    {generatingId === r.id
-                      ? <><Loader2 size={12} className="mr-2 animate-spin" /> Generating...</>
-                      : <><Sparkles size={12} className="mr-2" /> {r.aiReportText ? 'Regenerate' : 'Generate Report'}</>}
-                  </Button>
-                </div>
-              ),
-              className: "text-right"
-            }
-          ]}
-        />
+                  </div>
+                ),
+                className: "text-right"
+              }
+            ]}
+          />
+        </div>
       )}
     </DashboardLayout>
   );

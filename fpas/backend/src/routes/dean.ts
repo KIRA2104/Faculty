@@ -51,7 +51,7 @@ router.get('/school/appraisals', async (req: any, res) => {
     const faculty = await prisma.faculty.findMany({
       where: { 
         departmentId: { in: deptIds },
-        id: { not: req.user.id }, // Exclude the Dean from their own audit list
+        id: { not: req.user.id }, // Exclude the logged-in Dean
         isActive: true
       },
       include: { 
@@ -107,29 +107,50 @@ router.post('/remind-hods', async (req: any, res) => {
 // GET /api/dean/audit/reports — Detailed AI reports for all faculty in school
 router.get('/audit/reports', async (req: any, res) => {
   try {
-    const school = await prisma.school.findFirst({ where: { deanFacultyId: req.user.id } });
-    if (!school) return res.status(404).json({ error: 'Not a DEAN of any school' });
+    const isAdmin = req.user.role === 'ADMIN';
+    const baseStatus: any = isAdmin 
+      ? { not: 'DRAFT' } 
+      : { in: ['SUBMITTED', 'HOD_REVIEW', 'DEAN_REVIEW', 'LOCKED'] };
 
-    const departments = await prisma.department.findMany({ where: { schoolId: school.id } });
-    const deptIds = departments.map((d: any) => d.id);
+    let facultyFilter: any = {};
+
+    if (!isAdmin) {
+      const dean = await prisma.faculty.findUnique({
+        where: { id: req.user.id },
+        include: { deanSchools: true }
+      });
+
+      if (!dean || dean.deanSchools.length === 0) {
+        return res.status(403).json({ error: 'Not a Dean of any school' });
+      }
+
+      const schoolIds = dean.deanSchools.map(s => s.id);
+      const departments = await prisma.department.findMany({
+        where: { schoolId: { in: schoolIds } }
+      });
+      const deptIds = departments.map(d => d.id);
+
+      facultyFilter = {
+        departmentId: { in: deptIds }
+      };
+    }
 
     const appraisals = await prisma.appraisal.findMany({
-      where: { 
-        faculty: { 
-          departmentId: { in: deptIds },
-          isActive: true
-        },
-        status: { in: ['DEAN_REVIEW', 'LOCKED'] }
+      where: {
+        status: baseStatus,
+        faculty: facultyFilter
       },
       include: {
         faculty: { include: { department: true } },
-        cycle: true
+        cycle: true,
+        kpiScores: true
       },
       orderBy: { updatedAt: 'desc' }
     });
 
     res.json({ appraisals });
   } catch (error: any) {
+    console.error('Audit Reports Error:', error);
     res.status(500).json({ error: error.message });
   }
 });

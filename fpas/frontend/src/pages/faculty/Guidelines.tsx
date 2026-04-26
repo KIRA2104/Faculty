@@ -5,6 +5,7 @@ import {
   BookOpen, FlaskConical, Users, ShieldCheck,
   AlertTriangle, CheckCircle2, Info, ChevronDown, ChevronRight, ClipboardList, Upload, Scale
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
   { label: 'Overview', href: '/faculty/dashboard', icon: LayoutDashboard },
@@ -91,28 +92,29 @@ export default function FacultyGuidelines() {
     <DashboardLayout navItems={NAV_ITEMS}>
 
       {/* PAGE HEADER */}
-      <div className="mb-10">
-        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-academic-gold mb-2">Faculty Appraisal System · MIT-ADT University</p>
-        <h1 className="font-serif text-4xl italic text-academic-dark mb-3">Appraisal Guidelines</h1>
-        <p className="text-academic-slate text-sm max-w-2xl leading-relaxed">
-          Read these guidelines carefully before filling your self-appraisal form. Each section explains what data to enter, what evidence is required, and what to avoid to ensure an accurate, audit-ready submission.
+      <div className="mb-12 animate-in fade-in slide-in-from-left-4 duration-700">
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-academic-slate/60 mb-3">Institutional Policy — Appraisal Framework</p>
+        <h1 className="font-sans text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none text-academic-dark mb-6">Appraisal Guidelines</h1>
+        <p className="text-academic-slate text-sm max-w-2xl font-medium leading-relaxed">
+          Comprehensive procedural standards for the MIT-ADT Faculty Appraisal ecosystem. Each section defines data entry rules, evidence requirements, and audit-ready submission protocols.
         </p>
       </div>
 
       {/* GENERAL RULES GRID */}
-      <div className="mb-10">
-        <h2 className="font-serif text-lg italic text-academic-dark mb-5 flex items-center gap-3">
-          <span className="h-[2px] w-6 bg-academic-gold inline-block" /> General Rules
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="mb-14">
+        <div className="flex items-center gap-4 mb-8">
+          <h2 className="font-sans text-xl font-black uppercase tracking-tighter text-academic-dark">General Protocols</h2>
+          <div className="h-0.5 grow bg-academic-border" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {GENERAL_RULES.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="bg-white border border-academic-border rounded-sm p-5 flex gap-4">
-              <div className="mt-0.5 w-8 h-8 bg-academic-paper rounded-sm flex items-center justify-center shrink-0">
-                <Icon size={16} className="text-academic-gold" />
+            <div key={title} className="bg-white border border-academic-border rounded-sm p-6 flex gap-5 hover:border-academic-dark transition-all shadow-sm">
+              <div className="w-10 h-10 bg-mit-gradient rounded-sm flex items-center justify-center shrink-0 shadow-md shadow-purple-600/10">
+                <Icon size={18} className="text-white" />
               </div>
               <div>
-                <p className="text-xs font-bold text-academic-dark mb-1">{title}</p>
-                <p className="text-[11px] text-academic-slate leading-relaxed">{body}</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-academic-dark mb-2">{title}</p>
+                <p className="text-[12px] text-academic-slate leading-relaxed font-medium">{body}</p>
               </div>
             </div>
           ))}
@@ -120,28 +122,38 @@ export default function FacultyGuidelines() {
       </div>
 
       {/* SECTION-WISE GUIDELINES — ACCORDION */}
-      <div className="mb-10">
-        <h2 className="font-serif text-lg italic text-academic-dark mb-5 flex items-center gap-3">
-          <span className="h-[2px] w-6 bg-academic-gold inline-block" /> Section-Wise Instructions
-        </h2>
-        <div className="space-y-3">
+      <div className="mb-14">
+        <div className="flex items-center gap-4 mb-8">
+          <h2 className="font-sans text-xl font-black uppercase tracking-tighter text-academic-dark">Sectional Directives</h2>
+          <div className="h-0.5 grow bg-academic-border" />
+        </div>
+        <div className="space-y-4">
           {SECTIONS.map((sec) => {
             const Icon = sec.icon;
             const isOpen = expanded === sec.id;
             return (
-              <div key={sec.id} className="bg-white border border-academic-border rounded-sm overflow-hidden">
+              <div key={sec.id} className={cn(
+                "bg-white border transition-all duration-300 rounded-sm overflow-hidden",
+                isOpen ? "border-academic-dark shadow-xl" : "border-academic-border hover:border-academic-dark/40 shadow-sm"
+              )}>
                 {/* ACCORDION HEADER */}
                 <button
                   onClick={() => setExpanded(isOpen ? null : sec.id)}
-                  className="w-full flex items-center justify-between px-6 py-4 hover:bg-academic-paper/50 transition-colors"
+                  className={cn(
+                    "w-full flex items-center justify-between px-8 py-6 transition-colors",
+                    isOpen ? "bg-academic-dark text-white" : "hover:bg-academic-paper/50"
+                  )}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-8 h-8 rounded-sm flex items-center justify-center shrink-0" style={{ backgroundColor: sec.color + '18' }}>
-                      <Icon size={16} style={{ color: sec.color }} />
+                  <div className="flex items-center gap-6">
+                    <div className={cn(
+                      "w-12 h-12 rounded-sm flex items-center justify-center shrink-0 shadow-sm transition-all",
+                      isOpen ? "bg-white/10" : "bg-academic-paper"
+                    )}>
+                      <Icon size={20} className={cn(isOpen ? "text-white" : "text-academic-dark")} />
                     </div>
                     <div className="text-left">
-                      <p className="text-sm font-bold text-academic-dark">{sec.title}</p>
-                      <p className="text-[10px] text-academic-slate mt-0.5">Max Marks: {sec.maxMarks} · {sec.guidelines.length} KPI rules</p>
+                      <p className={cn("text-base font-black uppercase tracking-tight", isOpen ? "text-white" : "text-academic-dark")}>{sec.title}</p>
+                      <p className={cn("text-[10px] font-bold uppercase tracking-[0.2em] mt-1.5", isOpen ? "text-white/60" : "text-academic-slate/60")}>Audit Cap: {sec.maxMarks} Marks — {sec.guidelines.length} Protocols</p>
                     </div>
                   </div>
                   {isOpen ? <ChevronDown size={16} className="text-academic-slate" /> : <ChevronRight size={16} className="text-academic-slate" />}
@@ -204,44 +216,49 @@ export default function FacultyGuidelines() {
       </div>
 
       {/* SCORING BAND TABLE */}
-      <div className="bg-white border border-academic-border rounded-sm overflow-hidden mb-10">
-        <div className="bg-academic-dark px-6 py-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-academic-gold">Performance Band Reference</p>
+      <div className="bg-white border border-academic-border rounded-sm overflow-hidden mb-14 shadow-xl">
+        <div className="bg-mit-gradient px-8 py-6">
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">Institutional Audit Metadata</p>
+          <h3 className="text-xl font-black uppercase tracking-tighter text-white">Performance Band Matrix</h3>
         </div>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-academic-paper border-b border-academic-border">
-              {['Band', 'Score Range', 'Percentage', 'Interpretation'].map(h => (
-                <th key={h} className="text-left px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-academic-slate">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-academic-border">
-            {[
-              { band: 'Outstanding', range: '270 – 300', pct: '90% – 100%', interp: 'Exceptional contribution across all sections', color: '#16a34a' },
-              { band: 'Excellent', range: '240 – 269', pct: '80% – 89%', interp: 'Consistently high performance with minor gaps', color: '#2563eb' },
-              { band: 'Very Good', range: '210 – 239', pct: '70% – 79%', interp: 'Strong performer; targeted improvements expected', color: '#1a2744' },
-              { band: 'Good', range: '180 – 209', pct: '60% – 69%', interp: 'Meets expectations; specific KPI uplift recommended', color: '#b8933f' },
-              { band: 'Satisfactory', range: '150 – 179', pct: '50% – 59%', interp: 'Adequate performance with notable gaps', color: '#d97706' },
-              { band: 'Needs Improvement', range: 'Below 150', pct: '< 50%', interp: 'Significant underperformance; PIP may be initiated', color: '#dc2626' },
-            ].map(row => (
-              <tr key={row.band} className="hover:bg-academic-paper/30 transition-colors">
-                <td className="px-6 py-3">
-                  <span className="text-[11px] font-bold" style={{ color: row.color }}>{row.band}</span>
-                </td>
-                <td className="px-6 py-3 text-[11px] text-academic-dark font-mono">{row.range}</td>
-                <td className="px-6 py-3 text-[11px] text-academic-slate">{row.pct}</td>
-                <td className="px-6 py-3 text-[11px] text-academic-slate">{row.interp}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-academic-paper border-b border-academic-border">
+                {['Performance Band', 'Score Range', 'Institutional Percentage', 'Executive Interpretation'].map(h => (
+                  <th key={h} className="text-left px-8 py-4 text-[10px] font-black uppercase tracking-widest text-academic-slate/60">{h}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-academic-border">
+              {[
+                { band: 'Outstanding', range: '270 – 300', pct: '90% – 100%', interp: 'Exceptional contribution across all sections', color: '#631976' },
+                { band: 'Excellent', range: '240 – 269', pct: '80% – 89%', interp: 'Consistently high performance with minor gaps', color: '#631976' },
+                { band: 'Very Good', range: '210 – 239', pct: '70% – 79%', interp: 'Strong performer; targeted improvements expected', color: '#631976' },
+                { band: 'Good', range: '180 – 209', pct: '60% – 69%', interp: 'Meets expectations; specific KPI uplift recommended', color: '#F37021' },
+                { band: 'Satisfactory', range: '150 – 179', pct: '50% – 59%', interp: 'Adequate performance with notable gaps', color: '#F37021' },
+                { band: 'Needs Improvement', range: 'Below 150', pct: '< 50%', interp: 'Significant underperformance; PIP may be initiated', color: '#dc2626' },
+              ].map(row => (
+                <tr key={row.band} className="hover:bg-academic-paper/30 transition-colors">
+                  <td className="px-8 py-4">
+                    <span className="text-[11px] font-black uppercase tracking-widest" style={{ color: row.color }}>{row.band}</span>
+                  </td>
+                  <td className="px-8 py-4 text-[12px] text-academic-dark font-black tracking-tight">{row.range}</td>
+                  <td className="px-8 py-4 text-[11px] text-academic-slate font-bold">{row.pct}</td>
+                  <td className="px-8 py-4 text-[11px] text-academic-slate/80 font-medium leading-relaxed">{row.interp}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* FOOTER NOTE */}
-      <div className="bg-academic-dark rounded-sm p-6 text-center">
-        <p className="text-white font-serif italic text-sm mb-1">Questions about your appraisal?</p>
-        <p className="text-academic-gold/70 text-[11px]">Contact your HoD or the IQAC office. Do not make changes to submitted appraisals without written approval.</p>
+      <div className="bg-mit-gradient rounded-sm p-10 text-center shadow-xl shadow-purple-600/10">
+        <h4 className="text-white font-sans font-black uppercase tracking-tighter text-xl mb-3">Institutional Support Hub</h4>
+        <p className="text-white/70 text-xs font-medium max-w-xl mx-auto leading-relaxed uppercase tracking-widest">
+          Direct all procedural inquiries to the Internal Quality Assurance Cell (IQAC). Administrative overrides require formal Dean authorization.
+        </p>
       </div>
 
     </DashboardLayout>

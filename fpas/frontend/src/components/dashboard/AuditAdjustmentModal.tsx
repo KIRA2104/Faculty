@@ -49,25 +49,27 @@ export function AuditAdjustmentModal({
       />
 
       {/* Modal Content */}
-      <div className="relative bg-white w-full max-w-xl rounded-sm shadow-2xl border border-academic-gold/30 overflow-hidden animate-in zoom-in-95 fade-in duration-300">
+      <div className="relative bg-white w-full max-w-xl shadow-[0_0_100px_rgba(0,0,0,0.5)] border border-academic-gold/20 overflow-hidden animate-in zoom-in-95 fade-in duration-300">
+        <div className="absolute top-0 left-0 w-2 h-full bg-mit-gradient z-20"></div>
+        
         {/* Header */}
-        <div className="bg-academic-dark text-white p-6 border-b border-academic-gold/20 flex justify-between items-start">
+        <div className="bg-white p-10 pb-6 border-b border-academic-border flex justify-between items-start relative">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="font-mono text-[10px] bg-academic-gold text-academic-dark px-2 py-0.5 font-black uppercase tracking-widest">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="font-sans text-[10px] bg-academic-paper border border-academic-border text-academic-gold px-2 py-0.5 font-black uppercase tracking-widest shadow-sm">
                 Audit Registry Adjustment
               </span>
-              <span className="text-academic-paper/40 text-[10px] font-bold uppercase tracking-widest">
+              <span className="text-academic-slate/40 text-[10px] font-black uppercase tracking-widest">
                 KPI {kpi.code}
               </span>
             </div>
-            <h2 className="font-serif text-2xl font-bold italic tracking-tight">{kpi.title}</h2>
+            <h2 className="font-sans text-3xl font-black text-academic-dark uppercase tracking-tighter leading-tight">{kpi.title}</h2>
           </div>
           <button
             onClick={onClose}
-            className="text-white/40 hover:text-white transition-colors p-2"
+            className="text-academic-slate/40 hover:text-academic-dark transition-colors p-2"
           >
-            <X size={20} />
+            <X size={24} />
           </button>
         </div>
 
@@ -102,7 +104,7 @@ export function AuditAdjustmentModal({
 
           {/* Adjustment Block */}
           <div className="space-y-4">
-            <label className="text-[11px] font-bold text-academic-dark uppercase tracking-widest block flex items-center gap-2">
+            <label className="text-[11px] font-black text-academic-dark uppercase tracking-widest block flex items-center gap-2">
               <Edit3 size={12} className="text-academic-gold" />
               {kpi.code.startsWith('5.') 
                  ? (isDean ? "Dean's Professional Rating" : "HoD's Professional Rating") 
@@ -115,11 +117,11 @@ export function AuditAdjustmentModal({
                 max={kpi.max}
                 step={kpi.code.startsWith('5.') ? "1" : "0.5"}
                 autoFocus
-                className="w-full bg-white border-2 border-academic-dark text-5xl font-serif font-black p-6 rounded-sm focus:outline-none focus:ring-4 focus:ring-academic-gold/10 transition-all text-center"
+                className="w-full bg-academic-paper border-2 border-academic-border text-6xl font-sans font-black p-8 rounded-sm focus:outline-none focus:border-academic-gold focus:bg-white transition-all text-center tracking-tighter text-academic-dark"
                 value={localScore}
                 onChange={(e) => setLocalScore(parseFloat(e.target.value) || 0)}
               />
-              <div className="absolute right-6 top-1/2 -translate-y-1/2 text-academic-paper font-black text-xl italic pointer-events-none">
+              <div className="absolute right-8 top-1/2 -translate-y-1/2 text-academic-slate/40 font-black text-xl italic pointer-events-none uppercase tracking-tighter">
                 / {kpi.max}
               </div>
             </div>
@@ -127,12 +129,12 @@ export function AuditAdjustmentModal({
 
           {/* Remarks Block */}
           <div className="space-y-4">
-            <label className="text-[11px] font-bold text-academic-dark uppercase tracking-widest block">
+            <label className="text-[11px] font-black text-academic-dark uppercase tracking-widest block">
               Audit Rationale & Remarks
             </label>
             <textarea
-              className="w-full bg-academic-paper border border-academic-border p-4 text-sm text-academic-dark focus:outline-none focus:border-academic-gold transition-all rounded-sm min-h-[100px] font-medium leading-relaxed"
-              placeholder="Provide a reason for this adjustment..."
+              className="w-full bg-academic-paper border-2 border-academic-border p-5 text-[11px] font-black text-academic-dark uppercase tracking-widest focus:outline-none focus:border-academic-gold focus:bg-white transition-all rounded-sm min-h-[120px] leading-relaxed placeholder:text-academic-slate/30"
+              placeholder="PROVIDE FORMAL AUDIT RATIONALE..."
               value={localRemarks}
               onChange={(e) => setLocalRemarks(e.target.value)}
             />
@@ -140,37 +142,37 @@ export function AuditAdjustmentModal({
 
           {/* Footnote */}
           {!kpi.code.startsWith('5.') && (
-            <div className="flex items-start gap-2 text-[10px] text-academic-slate italic opacity-70 leading-normal">
-              <Info size={12} className="mt-0.5 shrink-0" />
-              <span>
+            <div className="flex items-start gap-3 bg-academic-paper p-4 border-l-2 border-academic-gold/30">
+              <Info size={14} className="text-academic-gold mt-0.5 shrink-0" />
+              <p className="text-[10px] text-academic-slate font-bold uppercase tracking-wider leading-relaxed">
                 {isDean 
                   ? "This adjustment will officially override the HoD's verification for the final Academic Aggregate calculation. All changes are logged for audit compliance."
                   : "These marks are subject to final verification by the Dean. All entries are captured in the immutable audit trail."
                 }
-              </span>
+              </p>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="bg-academic-paper p-6 border-t border-academic-border flex justify-end gap-3">
+        <div className="bg-academic-paper p-8 border-t border-academic-border flex justify-end gap-4">
           <button
             onClick={onClose}
-            className="px-6 py-2.5 text-xs font-bold uppercase tracking-widest text-academic-slate hover:text-academic-dark transition-colors"
+            className="px-8 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-academic-slate hover:text-academic-dark transition-colors"
           >
-            Cancel
+            Abort
           </button>
           <button
             disabled={saving}
             onClick={() => onSave(localScore, localRemarks)}
-            className="bg-academic-dark text-white px-8 py-2.5 text-xs font-bold uppercase tracking-widest rounded-sm hover:bg-black transition-all flex items-center gap-2 shadow-lg disabled:opacity-50"
+            className="bg-mit-gradient text-white px-10 py-4 text-[10px] font-black uppercase tracking-[0.25em] rounded-sm hover:opacity-90 transition-all flex items-center gap-3 shadow-2xl disabled:opacity-50"
           >
             {saving ? (
               <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
             ) : (
               <Save size={14} />
             )}
-            Save Adjustment
+            Commit Adjustment
           </button>
         </div>
       </div>

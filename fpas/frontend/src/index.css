@@ -13,11 +13,11 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
  
-    --primary: 222.2 47.4% 11.2%;
+    --primary: 288 65% 28%;
     --primary-foreground: 210 40% 98%;
  
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 22 89% 54%;
+    --secondary-foreground: 210 40% 98%;
  
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
@@ -75,26 +75,32 @@
     letter-spacing: -0.01em;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif font-bold tracking-tight;
+    @apply font-sans font-bold tracking-tight;
   }
 }
 
-/* Custom Utilities for Academic Editorial */
+/* Custom Utilities for MIT-ADT University Theme */
 @layer utilities {
   .text-shadow-sm {
     text-shadow: 0 1px 2px rgba(0,0,0,0.05);
   }
   .bg-glass {
-    @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-[0_8px_32px_0_rgba(31,38,135,0.07)];
+    @apply bg-white/80 backdrop-blur-xl border border-white/40 shadow-[0_8px_32px_0_rgba(99,25,118,0.07)];
   }
   .bg-glass-dark {
-    @apply bg-academic-dark/80 backdrop-blur-xl border border-white/10 shadow-2xl;
+    @apply bg-academic-dark/90 backdrop-blur-xl border border-white/10 shadow-2xl;
+  }
+  .bg-mit-gradient {
+    background: linear-gradient(135deg, #631976 0%, #4a1259 100%);
+  }
+  .bg-orange-gradient {
+    background: linear-gradient(135deg, #F37021 0%, #D45D18 100%);
   }
   .border-gradient {
     border: 1px solid transparent;
     background-origin: border-box;
     background-clip: content-box, border-box;
-    background-image: linear-gradient(to right, white, white), linear-gradient(to right, #D4AF37, #F97316);
+    background-image: linear-gradient(to right, white, white), linear-gradient(to right, #631976, #F37021);
   }
   .animate-float {
     animation: float 6s ease-in-out infinite;

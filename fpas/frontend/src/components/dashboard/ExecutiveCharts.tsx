@@ -36,13 +36,27 @@ const ACADEMIC_COLORS = {
   crimson: '#BE123C'
 };
 
-export function DepartmentBarChart({ data }: { data: any[] }) {
+const shortenDeptName = (name: string) => {
+  const map: Record<string, string> = {
+    'Computer Science & Engineering': 'CSE',
+    'Artificial Intelligence & Edge Computing': 'AI & EC',
+    'BlockChain': 'BC',
+    'Big Data Computing': 'BDC',
+    'Cloud Computing': 'CC',
+    'Core Engineering': 'CE',
+    'Cyber Security & Forensics': 'CSF',
+    'Artificial Intelligence & Analytics': 'AI & A'
+  };
+  return map[name] || name;
+};
+
+export function DepartmentBarChart({ data, label = 'Performance Score', valueKey = 'avgScore' }: { data: any[], label?: string, valueKey?: string }) {
   const chartData = {
-    labels: data.map(d => d.name),
+    labels: data.map(d => shortenDeptName(d.name)),
     datasets: [
       {
-        label: 'Avg Performance Score',
-        data: data.map(d => d.avgScore),
+        label: label,
+        data: data.map(d => d[valueKey]),
         backgroundColor: ACADEMIC_COLORS.dark,
         hoverBackgroundColor: ACADEMIC_COLORS.gold,
         borderRadius: 2,
@@ -168,4 +182,45 @@ export function ScoreTrendLine({ data }: { data: any[] }) {
   };
 
   return <Line data={chartData} options={options} />;
+}
+
+export function Sparkline({ data, color = ACADEMIC_COLORS.gold }: { data: number[], color?: string }) {
+  const chartData = {
+    labels: data.map((_, i) => i),
+    datasets: [
+      {
+        data: data,
+        borderColor: color,
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.4,
+        fill: true,
+        backgroundColor: (context: any) => {
+          const ctx = context.chart.ctx;
+          const gradient = ctx.createLinearGradient(0, 0, 0, 50);
+          gradient.addColorStop(0, `${color}22`);
+          gradient.addColorStop(1, 'transparent');
+          return gradient;
+        },
+      }
+    ]
+  };
+
+  const options = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { enabled: false }
+    },
+    scales: {
+      y: { display: false },
+      x: { display: false }
+    },
+    elements: {
+      line: { tension: 0.4 }
+    }
+  };
+
+  return <div className="h-12 w-full"><Line data={chartData} options={options} /></div>;
 }

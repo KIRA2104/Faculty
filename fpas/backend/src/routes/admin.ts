@@ -45,6 +45,19 @@ router.get('/departments', async (req, res) => {
   }
 });
 
+// GET /api/admin/schools
+router.get('/schools', async (req, res) => {
+  try {
+    const schools = await prisma.school.findMany({
+      orderBy: { name: 'asc' },
+      include: { departments: true }
+    });
+    res.json(schools);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // --- CSV Import Workflow ---
 
 // 1. GET /api/admin/faculty/template
@@ -422,6 +435,7 @@ router.get('/faculty', async (req: any, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 20;
     const search = (req.query.search as string || '').toLowerCase();
     const department = req.query.department as string;
+    const school = req.query.school as string;
     const designation = req.query.designation as string;
     const isActiveFilter = String(req.query.isActive) === 'false' ? false : true;
 
@@ -439,6 +453,10 @@ router.get('/faculty', async (req: any, res: Response) => {
       });
     }
 
+    if (school && school !== 'all') {
+      conditions.push({ department: { schoolId: school } });
+    }
+
     if (department && department !== 'all') {
       conditions.push({ departmentId: department });
     }
@@ -454,7 +472,11 @@ router.get('/faculty', async (req: any, res: Response) => {
         where,
         skip,
         take: limit,
-        include: { department: true },
+        include: { 
+          department: true,
+          hodDepartments: true,
+          deanSchools: true
+        },
         orderBy: { fullName: 'asc' }
       }),
       prisma.faculty.count({ where })
@@ -480,28 +502,46 @@ router.get('/analytics', async (req: any, res: Response) => {
     if (year) whereClause.cycle = { academicYear: year };
     if (departmentId) whereClause.faculty = { departmentId };
 
-    const totalFaculty = await prisma.faculty.count({ where: departmentId ? { departmentId } : {} });
-    
-    const scoreAgg = await prisma.appraisal.aggregate({
-      where: { ...whereClause, status: { in: ['APPROVED', 'LOCKED'] } },
-      _avg: { grandTotal: true },
-      _count: { id: true }
+    const totalFaculty = await prisma.faculty.count();
+
+    const totalSubmissions = await prisma.appraisal.count({
+      where: { ...whereClause, status: { not: 'DRAFT' } }
+    });
+
+    const activeCycle = await prisma.appraisalCycle.findFirst({
+      where: { status: 'OPEN' }
     });
 
     const depts = await prisma.department.findMany({
       include: {
+        _count: {
+          select: { faculty: true }
+        },
         faculty: {
           include: {
-            appraisals: { where: year ? { cycle: { academicYear: year } } : {} }
+            appraisals: { 
+              where: year ? { cycle: { academicYear: year as string } } : { cycle: { status: 'OPEN' } }
+            }
           }
         }
       }
     });
 
     const deptStats = depts.map(d => {
+      const totalFacultyInDept = d._count.faculty;
+      const submissionsInDept = d.faculty.filter(f => f.appraisals.length > 0 && f.appraisals[0].status !== 'DRAFT').length;
+      const rate = totalFacultyInDept > 0 ? (submissionsInDept / totalFacultyInDept) * 100 : 0;
+      
       const scores = d.faculty.flatMap(f => f.appraisals.map(a => a.grandTotal));
       const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-      return { name: d.name, avgScore: Math.round(avg * 10) / 10 };
+      
+      return { 
+        name: d.name, 
+        avgScore: Math.round(avg * 10) / 10,
+        submissionRate: Math.round(rate * 10) / 10,
+        totalFaculty: totalFacultyInDept,
+        totalSubmissions: submissionsInDept
+      };
     });
 
     const statusCounts = await prisma.appraisal.groupBy({
@@ -510,14 +550,16 @@ router.get('/analytics', async (req: any, res: Response) => {
       _count: { id: true }
     });
 
-    const cycles = await prisma.appraisalCycle.findMany({ orderBy: { academicYear: 'asc' } });
-    const trendData = await Promise.all(cycles.map(async (c) => {
-      const avg = await prisma.appraisal.aggregate({
-        where: { cycleId: c.id, status: { in: ['APPROVED', 'LOCKED'] } },
-        _avg: { grandTotal: true }
-      });
-      return { year: c.academicYear, score: Math.round((avg._avg?.grandTotal || 0) * 10) / 10 };
-    }));
+    const scoreAgg = await prisma.appraisal.aggregate({
+      where: { ...whereClause, status: 'APPROVED' },
+      _avg: { grandTotal: true },
+      _count: { id: true }
+    });
+
+    const auditLogs = await (prisma as any).importLog.findMany({
+      take: 10,
+      orderBy: { createdAt: 'desc' }
+    });
 
     const recentAppraisals = await prisma.appraisal.findMany({
       take: 10,
@@ -528,15 +570,45 @@ router.get('/analytics', async (req: any, res: Response) => {
     res.json({
       metrics: {
         totalFaculty,
+        totalSubmissions,
         avgScore: Math.round((scoreAgg._avg?.grandTotal || 0) * 10) / 10,
         completedAppraisals: scoreAgg._count?.id || 0,
-        researchOutput: 145 
+        activeCycleName: activeCycle?.academicYear || "No Active Cycle"
       },
       deptStats,
       statusStats: statusCounts.map(s => ({ status: s.status, count: s._count.id })),
-      trendData,
+      auditLogs,
       recentAppraisals
     });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// --- Appraisal Cycle Management ---
+
+// GET /api/admin/cycles
+router.get('/cycles', async (req, res) => {
+  try {
+    const cycles = await prisma.appraisalCycle.findMany({
+      orderBy: { academicYear: 'desc' }
+    });
+    res.json({ cycles });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PATCH /api/admin/cycles/:id/status
+router.patch('/cycles/:id/status', async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  try {
+    const updated = await prisma.appraisalCycle.update({
+      where: { id },
+      data: { status }
+    });
+    res.json({ cycle: updated });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -634,6 +706,18 @@ router.post('/appraisal/:appraisalId/reset', async (req: any, res: Response) => 
       }
     });
     res.json({ message: 'Appraisal reset to DRAFT status', appraisal });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/logs', async (req: any, res: Response) => {
+  try {
+    const logs = await prisma.importLog.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100
+    });
+    res.json({ logs });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

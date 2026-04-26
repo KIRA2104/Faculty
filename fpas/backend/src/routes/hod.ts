@@ -57,6 +57,7 @@ router.get('/department/faculty', async (req: any, res) => {
       where: { 
         departmentId: dept.id,
         id: { notIn: excludedIds },
+        deanSchools: { none: {} },
         isActive: true
       },
       include: { 
@@ -205,8 +206,7 @@ router.get('/audit/reports', async (req: any, res) => {
     const appraisals = await prisma.appraisal.findMany({
       where: { 
         faculty: { 
-          departmentId: dept.id,
-          isActive: true
+          departmentId: dept.id
         },
         status: { not: 'DRAFT' } // Show everything that started the workflow
       },

@@ -43,14 +43,12 @@ export default function FacultyHistory() {
   return (
     <DashboardLayout navItems={NAV_ITEMS}>
       {/* HEADER SECTION */}
-      <div className="mb-12 border-b border-academic-border pb-8">
-        <h1 className="font-serif text-4xl font-bold text-academic-dark italic mb-3 flex items-center gap-3">
-          <History className="text-academic-gold" size={32} />
-          Appraisal History
-        </h1>
-        <p className="text-sm text-academic-slate max-w-2xl leading-relaxed">
-          Access your finalized academic performance records from previous appraisal cycles.
-          Historic are maintained in the central registry for terminal review and policy reference.
+      <div className="mb-12 animate-in fade-in slide-in-from-left-4 duration-700">
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-academic-slate/60 mb-3">Institutional Archives — Personnel Records</p>
+        <h1 className="font-sans text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none text-academic-dark mb-6">Appraisal History</h1>
+        <p className="text-sm text-academic-slate max-w-2xl font-medium leading-relaxed">
+          Access your finalized academic performance records from historical appraisal cycles.
+          These records are maintained in the central university registry for institutional review and promotion reference.
         </p>
       </div>
 
@@ -67,51 +65,53 @@ export default function FacultyHistory() {
           {history.map((app) => (
             <div
               key={app.id}
-              className="group bg-white border border-academic-border rounded-sm overflow-hidden hover:shadow-2xl hover:border-academic-gold transition-all duration-300 flex flex-col"
+              className="group bg-white border border-academic-border rounded-sm overflow-hidden hover:shadow-2xl hover:border-academic-dark transition-all duration-500 flex flex-col"
             >
               {/* Card Header */}
-              <div className="bg-academic-dark p-6 text-white relative">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="bg-academic-gold text-academic-dark px-2 py-0.5 rounded-sm text-[9px] font-bold uppercase tracking-widest">
+              <div className="bg-mit-gradient p-7 text-white relative overflow-hidden">
+                <div className="flex justify-between items-start mb-6">
+                  <div className="bg-white/20 backdrop-blur-md text-white px-3 py-1 rounded-sm text-[10px] font-black uppercase tracking-[0.2em] border border-white/10">
                     {app.cycle.academicYear} Cycle
                   </div>
-                  {app.status === 'LOCKED' && <ShieldCheck size={16} className="text-emerald-400" />}
+                  {app.status === 'LOCKED' && <ShieldCheck size={18} className="text-white/80" />}
                 </div>
-                <h3 className="font-serif text-xl font-bold italic tracking-tight">Academic Performance Appraisal</h3>
-                <div className="absolute top-0 right-0 w-32 h-32 bg-academic-gold/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+                <h3 className="font-sans text-xl font-black uppercase tracking-tight leading-tight">Institutional<br />Appraisal Record</h3>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rotate-45 translate-x-16 -translate-y-16"></div>
               </div>
 
               {/* Card Body */}
-              <div className="p-6 flex-1 space-y-4">
-                <div className="flex justify-between items-center py-2 border-b border-academic-paper">
-                  <div className="flex items-center gap-2 text-academic-slate">
-                    <Award size={14} className="text-academic-gold" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Final Score</span>
+              <div className="p-7 flex-1 space-y-6">
+                <div className="flex justify-between items-end pb-4 border-b border-academic-border">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[10px] font-black text-academic-slate/60 uppercase tracking-widest">Aggregate Score</span>
+                    <div className="flex items-center gap-2">
+                      <Award size={14} className="text-academic-dark" />
+                      <span className="text-2xl font-sans font-black text-academic-dark tracking-tighter">
+                        {app.grandTotal} <span className="text-[10px] font-black text-academic-slate/40 uppercase tracking-widest ml-1">/ 300</span>
+                      </span>
+                    </div>
                   </div>
-                  <span className="font-serif font-black text-xl text-academic-dark">
-                    {app.grandTotal} <span className="text-xs font-normal text-academic-slate">/ 300</span>
-                  </span>
                 </div>
 
-                <div className="flex justify-between items-center py-2 border-b border-academic-paper">
-                  <div className="flex items-center gap-2 text-academic-slate">
-                    <Calendar size={14} className="text-academic-gold" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Finalized On</span>
+                <div className="flex justify-between items-center pb-4 border-b border-academic-border">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[10px] font-black text-academic-slate/60 uppercase tracking-widest">Registry Date</span>
+                    <span className="text-[12px] font-bold text-academic-dark uppercase tracking-tight">
+                      {new Date(app.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                    </span>
                   </div>
-                  <span className="text-xs font-bold text-academic-dark italic">
-                    {new Date(app.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
-                  </span>
+                  <Calendar size={18} className="text-academic-slate/40" />
                 </div>
 
                 <div className="pt-2">
                   <div className={cn(
-                    "inline-flex items-center gap-2 px-3 py-1.5 rounded-sm text-[10px] font-bold uppercase tracking-widest",
-                    app.performanceBand === 'Outstanding' ? 'bg-emerald-50 text-emerald-700' :
-                      app.performanceBand === 'Very Good' ? 'bg-blue-50 text-blue-700' :
-                        app.performanceBand === 'Good' ? 'bg-academic-paper text-academic-dark border border-academic-border' :
-                          'bg-amber-50 text-amber-700'
+                    "inline-flex items-center gap-2 px-4 py-2 rounded-sm text-[10px] font-black uppercase tracking-[0.2em] border shadow-sm",
+                    app.performanceBand === 'Outstanding' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' :
+                      app.performanceBand === 'Excellent' ? 'bg-purple-50 text-purple-700 border-purple-100' :
+                        app.performanceBand === 'Very Good' ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                          'bg-orange-50 text-orange-700 border-orange-100'
                   )}>
-                    Performance: {app.performanceBand || 'Pending Assessment'}
+                    Band: {app.performanceBand || 'Audited'}
                   </div>
                 </div>
               </div>
@@ -119,9 +119,10 @@ export default function FacultyHistory() {
               {/* Card Footer */}
               <button
                 onClick={() => navigate(`/faculty/archive/${app.id}`)}
-                className="w-full bg-academic-paper hover:bg-academic-dark hover:text-white p-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 border-t border-academic-border"
+                className="w-full bg-academic-dark hover:bg-mit-gradient text-white p-5 text-[10px] font-black uppercase tracking-[0.25em] transition-all flex items-center justify-center gap-3 border-t border-academic-border group/btn"
               >
-                Inspect Archive Record <ChevronRight size={14} />
+                Inspect Registry Record 
+                <ChevronRight size={16} className="group-hover/btn:translate-x-1 transition-transform" />
               </button>
             </div>
           ))}

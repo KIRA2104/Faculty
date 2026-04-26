@@ -20,6 +20,7 @@ module.exports = {
       fontFamily: {
         serif: ["'Playfair Display'", "serif"],
         sans: ["'Outfit'", "sans-serif"],
+        cinzel: ["'Cinzel'", "serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -28,9 +29,9 @@ module.exports = {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         academic: {
-          dark: "#1A2B4B", // Deep authoritative blue
-          paper: "#FDFCFB", // Off-white/cream
-          gold: "#C5A059", // Premium accent
+          dark: "#631976", // MIT-ADT Purple
+          paper: "#F8F9FA", // Neutral institutional background
+          gold: "#F37021", // MIT-ADT Orange
           slate: "#4A5568",
           border: "#E2E8F0",
         },

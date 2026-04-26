@@ -36,14 +36,17 @@ export function AppraisalForm<T>({
 }: AppraisalFormProps<T>) {
   return (
     <div className={cn("bg-white border border-academic-border rounded-sm overflow-hidden shadow-sm", className)}>
-      <div className="p-6 border-b border-academic-border flex justify-between items-center bg-academic-paper/30">
+      <div className="px-8 py-7 border-b border-academic-border flex flex-wrap justify-between items-end gap-6 bg-gradient-to-r from-academic-paper/50 to-white">
         <div>
-          <h3 className="font-serif text-lg font-bold text-academic-dark">{title}</h3>
-          {subtitle && <p className="text-[10px] text-academic-slate mt-1 font-medium">{subtitle}</p>}
+          <h3 className="font-sans text-2xl font-black text-academic-dark uppercase tracking-tighter leading-none">{title}</h3>
+          {subtitle && <p className="text-[10px] text-academic-slate/60 mt-2 font-black uppercase tracking-[0.3em]">{subtitle}</p>}
         </div>
         <div className="flex items-center gap-6">
           {actionItem}
-          <span className="text-[10px] font-bold text-academic-gold uppercase tracking-[0.2em] hidden sm:inline">Personnel Record</span>
+          <div className="hidden sm:flex items-center gap-2 px-4 py-1.5 bg-mit-gradient/5 rounded-sm border border-purple-100/50 group/badge">
+            <div className="w-1.5 h-1.5 rounded-full bg-mit-gradient animate-pulse"></div>
+            <span className="text-[10px] font-black text-academic-dark uppercase tracking-[0.2em]">Verified Registry</span>
+          </div>
         </div>
       </div>
       
@@ -55,7 +58,7 @@ export function AppraisalForm<T>({
                 <th 
                   key={idx} 
                   className={cn(
-                    "px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-academic-slate",
+                    "px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-academic-slate/60",
                     col.className
                   )}
                 >
@@ -64,21 +67,21 @@ export function AppraisalForm<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-academic-border">
+          <tbody className="divide-y divide-academic-border/60">
             {data.length > 0 ? (
               data.map((item) => (
                 <tr 
                   key={keyExtractor(item)}
                   onClick={() => onRowClick?.(item)}
                   className={cn(
-                    "hover:bg-academic-paper transition-colors duration-200",
+                    "hover:bg-academic-paper/30 transition-all duration-300 group/row",
                     onRowClick && "cursor-pointer"
                   )}
                 >
                   {columns.map((col, idx) => (
                     <td 
                       key={idx} 
-                      className={cn("px-6 py-5 text-sm font-medium text-academic-dark", col.className)}
+                      className={cn("px-8 py-6 text-[13px] font-bold text-academic-dark transition-all", col.className)}
                     >
                       {typeof col.accessor === 'function' 
                         ? col.accessor(item) 
@@ -101,26 +104,26 @@ export function AppraisalForm<T>({
         </table>
       </div>
       
-      <div className="p-4 border-t border-academic-border bg-academic-paper/30 flex justify-between items-center">
-        <p className="text-[10px] text-academic-slate font-bold uppercase tracking-tighter">
-          {pagination ? `Showing Page ${pagination.currentPage} of ${pagination.totalPages}` : 'End of Register'}
+      <div className="px-8 py-6 border-t border-academic-border bg-academic-paper/50 flex flex-wrap justify-between items-center gap-4">
+        <p className="text-[10px] text-academic-slate/60 font-black uppercase tracking-[0.2em]">
+          {pagination ? `Page ${pagination.currentPage} of ${pagination.totalPages}` : 'Registry Complete'}
         </p>
         
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <button
               onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
               disabled={pagination.currentPage === 1}
-              className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-academic-border rounded-sm disabled:opacity-30 hover:bg-academic-paper transition-colors text-academic-dark"
+              className="px-5 py-2.5 text-[10px] font-black uppercase tracking-widest border border-academic-border rounded-sm disabled:opacity-30 hover:bg-white transition-all text-academic-dark shadow-sm bg-white/50 active:scale-95"
             >
               Previous
             </button>
             <button
               onClick={() => pagination.onPageChange(pagination.currentPage + 1)}
               disabled={pagination.currentPage === pagination.totalPages}
-              className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest bg-academic-dark text-white rounded-sm disabled:opacity-30 hover:bg-academic-gold transition-colors"
+              className="px-6 py-2.5 text-[10px] font-black uppercase tracking-[0.15em] bg-mit-gradient text-white rounded-sm disabled:opacity-30 hover:shadow-lg hover:shadow-purple-600/20 transition-all shadow-md active:scale-95"
             >
-              Next
+              Next Page
             </button>
           </div>
         )}

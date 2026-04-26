@@ -195,11 +195,11 @@ export default function DeanDashboard() {
     }
 
     // Apply search filter
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
       result = result.filter(f => 
-        f.fullName?.toLowerCase().includes(q) || 
-        f.employeeId?.toLowerCase().includes(q)
+        (f.fullName || '').toLowerCase().includes(q) || 
+        (f.employeeId || '').toLowerCase().includes(q)
       );
     }
 
@@ -241,80 +241,71 @@ export default function DeanDashboard() {
   return (
     <DashboardLayout navItems={NAV_ITEMS}>
       {/* COMPACT METRIC BAR */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-10 relative">
+        {/* Watermark removed */}
         <MetricTile 
           label="Total Registry" 
           value={metrics.total} 
           icon={Users} 
+          trendData={[15, 20, 18, 25, 30, 28, 35]}
         />
         <MetricTile 
           label="Audit Required" 
           value={metrics.actionable} 
           icon={AlertCircle} 
           trend={metrics.actionable > 0 ? 'down' : 'neutral'}
+          trendData={[5, 8, 4, 10, 7, 12, metrics.actionable]}
         />
         <MetricTile 
           label="Finalized" 
           value={metrics.locked} 
           icon={Lock} 
           trend={metrics.locked > (metrics.total / 2) ? 'up' : 'neutral'}
+          trendData={[0, 2, 5, 10, 15, 20, metrics.locked]}
         />
         <MetricTile 
           label="Awaiting HOD" 
           value={metrics.awaitingHod} 
           icon={Users} 
+          trendData={[10, 12, 11, 15, 13, 16, metrics.awaitingHod]}
         />
-        <div className="relative group">
-          <MetricTile 
-            label="Compliance" 
-            value={metrics.total ? `${Math.round((metrics.locked / metrics.total) * 100)}%` : "0%"} 
-            icon={BarChart3} 
-            className="h-full"
-          />
-          <div className="absolute right-4 bottom-4 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button 
-              variant="outline" 
-              size="sm"
-              className="h-7 border-academic-gold/50 text-academic-gold hover:bg-academic-gold hover:text-white font-bold text-[8px] uppercase tracking-widest rounded-sm"
-              onClick={handleRemindHods}
-              disabled={reminding}
-            >
-              <Activity size={10} className={cn("mr-1.5", reminding && "animate-spin")} />
-              {reminding ? "Wait..." : "Remind HODs"}
-            </Button>
-          </div>
-        </div>
+        <MetricTile 
+          label="Compliance" 
+          value={metrics.total ? `${Math.round((metrics.locked / metrics.total) * 100)}%` : "0%"} 
+          icon={BarChart3} 
+          className="h-full"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-8 items-start">
         {/* Faculty Registry */}
         <div className="xl:col-span-12">
           <AppraisalForm
-            title="Faculty Appraisal Registry"
+            title="MIT-ADT Faculty Appraisal Registry"
             onRowClick={(f) => setSelectedFaculty(f)}
             subtitle="Official School Register for Performance Audits"
             className={cn(selectedFaculty && "border-academic-gold/50 shadow-md")}
             actionItem={
               <div className="flex items-center gap-6">
-                <div className="relative flex items-center">
-                  <Search className="absolute left-3 w-3 h-3 text-academic-slate" />
+                <div className="relative flex items-center group">
+                  <Search className="absolute left-3 w-3.5 h-3.5 text-academic-slate/40 group-focus-within:text-academic-dark transition-colors" />
                   <input
                     type="text"
-                    placeholder="Search EMP ID or Name..."
+                    placeholder="Search by ID or Name..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8 pr-4 py-1.5 text-xs bg-white border border-academic-border rounded-sm outline-none focus:border-academic-gold w-64 font-medium transition-all"
+                    className="pl-9 pr-4 py-2 text-xs bg-academic-paper/50 border border-academic-border rounded-sm outline-none focus:border-academic-dark focus:bg-white w-72 font-medium transition-all"
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase font-bold text-academic-slate tracking-widest">Filter Role</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[10px] uppercase font-black text-academic-slate/60 tracking-widest">Filter</span>
                   <select
                     value={designationFilter}
                     onChange={e => setDesignationFilter(e.target.value)}
-                    className="text-xs bg-white border border-academic-border text-academic-dark px-3 py-1.5 rounded-sm outline-none focus:border-academic-gold font-bold"
+                    className="text-[11px] bg-white border border-academic-border text-academic-dark px-3 py-2 rounded-sm outline-none focus:border-academic-dark font-bold cursor-pointer"
                   >
-                    <option value="ALL">All Roles</option>
+                    <option value="ALL">All Designations</option>
                     <option value="Professor">Professor</option>
                     <option value="AssociateProfessor">Associate Professor</option>
                     <option value="AssistantProfessor">Assistant Professor</option>
@@ -322,21 +313,19 @@ export default function DeanDashboard() {
                 </div>
 
                 <Button 
-                  variant="outline"
-                  size="sm"
                   onClick={handleDownloadCSV}
-                  className="h-8 border-academic-gold/50 text-academic-gold hover:bg-academic-gold hover:text-white font-bold text-[9px] uppercase tracking-widest rounded-sm"
+                  className="h-9 px-6 bg-orange-gradient text-white font-black text-[10px] uppercase tracking-[0.2em] rounded-sm shadow-lg shadow-orange-600/20 hover:scale-[1.02] transition-all"
                 >
-                  <Download size={12} className="mr-2" />
+                  <Download size={14} className="mr-2" />
                   Export CSV
                 </Button>
 
-                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase font-bold text-academic-slate tracking-widest">Sort By</span>
+                 <div className="flex items-center gap-3">
+                  <span className="text-[10px] uppercase font-black text-academic-slate/60 tracking-widest">Sort</span>
                   <select
                     value={sortField}
                     onChange={e => setSortField(e.target.value)}
-                    className="text-xs font-bold bg-white border border-academic-border text-academic-gold px-3 py-1.5 rounded-sm outline-none focus:border-academic-gold"
+                    className="text-[11px] font-bold bg-academic-dark text-white px-3 py-2 rounded-sm outline-none focus:ring-2 focus:ring-academic-gold/50 cursor-pointer"
                   >
                     <option value="fullName">NAME (A-Z)</option>
                     <option value="grandTotal">TOTAL MARKS (DESC)</option>
@@ -360,55 +349,57 @@ export default function DeanDashboard() {
               {
                 header: 'Faculty Member',
                 accessor: (f) => (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-4">
                     <div className={cn(
-                      "w-8 h-8 rounded-sm text-xs font-serif font-bold border flex items-center justify-center transition-colors",
+                      "w-10 h-10 rounded-sm text-xs font-sans font-black border flex items-center justify-center transition-all shadow-sm",
                       selectedFaculty?.id === f.id 
-                        ? "bg-academic-gold text-white border-academic-gold" 
-                        : "bg-academic-paper text-academic-dark border-academic-border"
+                        ? "bg-mit-gradient text-white border-transparent scale-110 shadow-purple-200" 
+                        : "bg-white text-academic-dark border-academic-border group-hover:border-academic-dark"
                     )}>
                       {f.fullName?.charAt(0)}
                     </div>
                     <div>
-                      <div className="font-serif font-bold text-sm leading-tight text-academic-dark">{f.fullName}</div>
-                      <div className="text-[9px] font-bold text-academic-slate uppercase tracking-tighter mt-0.5">{f.employeeId}</div>
+                      <div className="font-sans font-black text-sm uppercase tracking-tight text-academic-dark leading-tight">{f.fullName}</div>
+                      <div className="text-[10px] font-bold text-academic-slate/60 uppercase tracking-widest mt-1">{f.employeeId}</div>
                     </div>
                   </div>
                 ),
-                className: "w-[20%]"
+                className: "w-[25%]"
               },
               {
                header: 'S1',
-               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s1Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s1Weighted || 0}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S2',
-               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s2Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s2Weighted || 0}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S3',
-               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s3Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s3Weighted || 0}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S4',
-               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s4Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s4Weighted || 0}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S5',
-               accessor: (f) => <span className="font-bold text-academic-dark">{f.appraisals?.[0]?.s5Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s5Weighted || 0}</span>,
                className: "w-[8%]"
               },
               {
-                header: 'TOTAL',
+                header: 'Score',
                 accessor: (f) => (
                   <div className="flex flex-col">
-                    <span className="font-serif font-bold text-academic-gold">{f.appraisals?.[0]?.grandTotal || 0}</span>
+                    <span className="font-sans font-black text-academic-dark text-base">{f.appraisals?.[0]?.grandTotal || 0}</span>
                     {f.appraisals?.[0]?.percentage > 0 && (
-                      <span className="text-[8px] opacity-70 italic">{f.appraisals?.[0]?.percentage.toFixed(1)}%</span>
+                      <div className="w-12 h-1 bg-academic-border rounded-full mt-1 overflow-hidden">
+                        <div className="h-full bg-mit-gradient" style={{ width: `${f.appraisals[0].percentage}%` }}></div>
+                      </div>
                     )}
                   </div>
                 ),
@@ -423,10 +414,10 @@ export default function DeanDashboard() {
 
                   return (
                     <span className={cn(
-                      "px-2 py-0.5 rounded-sm text-[8px] font-bold uppercase tracking-widest border",
+                      "inline-flex whitespace-nowrap px-3 py-1 rounded-sm text-[9px] font-black uppercase tracking-[0.15em] border shadow-sm",
                       isLocked ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                        isActionable ? "bg-academic-gold text-white border-academic-gold" :
-                          "bg-academic-paper text-academic-slate border-academic-border"
+                        isActionable ? "bg-orange-50 text-orange-600 border-orange-200" :
+                          "bg-academic-paper text-academic-slate/60 border-academic-border"
                     )}>
                       {status.replace('_', ' ')}
                     </span>
@@ -435,14 +426,14 @@ export default function DeanDashboard() {
                 className: "w-[15%]"
               },
               {
-                header: 'Action',
+                header: 'Audit Action',
                 accessor: (f) => {
                   const appraisalId = f.appraisals?.[0]?.id;
                   const status = f.appraisals?.[0]?.status;
                   const isActionable = status === 'DEAN_REVIEW';
 
                   return (
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-3">
                        <Button
                         variant="ghost"
                         size="sm"
@@ -450,9 +441,9 @@ export default function DeanDashboard() {
                           e.stopPropagation();
                           navigate(`/dean/review/${appraisalId}`);
                         }}
-                        className="h-7 px-2 text-[9px] font-bold uppercase tracking-widest text-academic-dark hover:text-academic-gold"
+                        className="h-8 px-4 text-[10px] font-black uppercase tracking-widest text-academic-dark hover:bg-academic-paper border border-transparent hover:border-academic-border transition-all"
                       >
-                        Audit
+                        Review
                       </Button>
                       {isActionable && (
                         <Button
@@ -461,7 +452,7 @@ export default function DeanDashboard() {
                             e.stopPropagation();
                             approveAndLock(appraisalId);
                           }}
-                          className="bg-academic-dark hover:bg-academic-gold text-white text-[8px] font-bold uppercase tracking-widest rounded-sm py-0.5 h-7"
+                          className="bg-mit-gradient hover:opacity-90 text-white text-[10px] font-black uppercase tracking-widest rounded-sm py-1 h-8 px-4 shadow-md shadow-purple-600/10"
                         >
                           Seal
                         </Button>

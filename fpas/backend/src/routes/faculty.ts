@@ -390,45 +390,6 @@ router.post('/appraisal/submit', async (req: any, res) => {
       return res.status(400).json({ error: 'Appraisal cannot be submitted' });
     }
 
-    // Validation: Check minimum required KPIs per section
-    const requiredKpisBySection: Record<number, string[]> = {
-      1: ['1.1', '1.9'], // Teaching workload + Course file are mandatory
-      2: ['2.1'], // At least one research output
-    };
-
-    const missingKpis: string[] = [];
-
-    for (const [sectionNum, requiredKpis] of Object.entries(requiredKpisBySection)) {
-      const sectionInt = parseInt(sectionNum);
-      const hasAnyKpi = requiredKpis.some(kpiCode =>
-        appraisal.kpiScores.some(s => s.kpiCode === kpiCode && s.dataInput && Object.keys(s.dataInput).length > 0)
-      );
-
-      if (!hasAnyKpi) {
-        missingKpis.push(...requiredKpis);
-      }
-    }
-
-    if (missingKpis.length > 0) {
-      return res.status(400).json({
-        error: 'Incomplete appraisal',
-        missingKpis,
-        message: `Please complete at least one KPI in each required section. Missing: ${missingKpis.join(', ')}`
-      });
-    }
-
-    // Validate at least one KPI has data
-    const hasAnyData = appraisal.kpiScores.some(s =>
-      s.dataInput && Object.keys(s.dataInput).length > 0
-    );
-
-    if (!hasAnyData) {
-      return res.status(400).json({
-        error: 'Empty appraisal',
-        message: 'Please add at least one KPI entry before submitting'
-      });
-    }
-
     const updated = await prisma.appraisal.update({
       where: { id: appraisal.id },
       data: { status: 'SUBMITTED' }

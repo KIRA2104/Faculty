@@ -248,7 +248,7 @@ export default function FacultyDashboard() {
       setModalState('success');
     } catch (err: any) {
       setModalState('error');
-      setModalError(err.response?.data?.error || 'Submission failed.');
+      setModalError(err.response?.data?.message || err.response?.data?.error || 'Submission failed.');
     }
   };
 
@@ -321,37 +321,38 @@ export default function FacultyDashboard() {
               const isSubmitted = ['SUBMITTED','HOD_REVIEW','DEAN_REVIEW','APPROVED','LOCKED'].includes(appraisal?.status);
 
               return (
-                <div className="relative overflow-hidden rounded-sm border p-6 flex flex-col justify-between bg-white border-[#e8e0d4] shadow-sm" style={{ minHeight: 180 }}>
-                  <div className="flex items-start justify-between">
+                <div className="relative overflow-hidden rounded-sm border p-6 flex flex-col justify-between bg-white border-academic-border shadow-sm group" style={{ minHeight: 180 }}>
+                  {/* Watermark removed */}
+                  <div className="flex items-start justify-between relative z-10">
                     <div>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Faculty Profile</p>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#1a2744]">
-                        {isSubmitted ? 'Locked for Review' : 'Active Appraisal'}
+                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Faculty Dossier</p>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-academic-dark">
+                        {isSubmitted ? 'MIT-ADT Locked for Review' : 'MIT-ADT Active Appraisal'}
                       </p>
                     </div>
-                    <Users size={18} className="text-[#8a8174]" />
+                    <Users size={18} className="text-academic-gold" />
                   </div>
 
                   <div className="flex items-center gap-5 mt-3">
-                    <div className="h-14 w-14 bg-[#f8f5f0] border border-[#e8e0d4] rounded-full flex items-center justify-center shrink-0">
-                      <span className="font-serif text-2xl font-bold text-academic-dark">
+                    <div className="h-14 w-14 bg-mit-gradient border border-white/10 rounded-sm flex items-center justify-center shrink-0 shadow-lg">
+                      <span className="font-sans text-2xl font-black text-white uppercase">
                          {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'F'}
                       </span>
                     </div>
                     
                     <div className="flex flex-col">
                       <h2 className="font-serif text-lg font-bold text-academic-dark leading-tight line-clamp-1">{user?.fullName || 'Faculty Member'}</h2>
-                      <p className="text-[10px] font-bold text-academic-gold tracking-[0.15em] mt-1 uppercase">{user?.designation || 'Faculty'}</p>
+                      <p className="text-[10px] font-bold text-academic-gold tracking-[0.15em] mt-1 uppercase whitespace-nowrap">{user?.designation || 'Faculty'}</p>
                       <p className="text-[10px] text-academic-slate mt-0.5 font-mono tracking-wider">ID: {user?.employeeId || 'N/A'}</p>
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-[#e8e0d4] flex items-end justify-between">
+                  <div className="mt-4 pt-3 border-t border-academic-border flex items-end justify-between">
                     <div>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Current Appraisal Total</p>
+                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-academic-slate/60 mb-1">Cumulative Assessment</p>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-bold text-academic-dark leading-none">{getGrandTotal()}</span>
-                        <span className="text-xs font-bold text-academic-slate">/ 300</span>
+                        <span className="text-3xl font-black text-academic-dark leading-none">{getGrandTotal()}</span>
+                        <span className="text-xs font-bold text-academic-gold">/ 300</span>
                       </div>
                     </div>
                     <Award size={24} className="text-academic-gold opacity-50 mb-1" />
@@ -397,7 +398,7 @@ export default function FacultyDashboard() {
                     className={cn(
                       "flex-1 flex flex-col gap-2 p-4 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all border min-w-[140px] justify-center",
                       activeSection === section.id
-                        ? "bg-academic-dark text-white border-academic-dark shadow-lg ring-2 ring-academic-gold/20"
+                        ? "bg-mit-gradient text-white border-transparent shadow-lg"
                         : "bg-white text-academic-slate border-academic-border hover:bg-academic-paper"
                     )}
                   >
@@ -438,7 +439,7 @@ export default function FacultyDashboard() {
                     </button>
                     <button
                       onClick={handleRequestSubmit}
-                      className="h-10 px-8 bg-academic-gold hover:bg-academic-dark text-white rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 group"
+                      className="h-10 px-8 bg-orange-gradient text-white rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 group"
                     >
                       <Send size={14} className="group-hover:translate-x-1 transition-transform" />
                       Commit Final Submission
@@ -517,8 +518,8 @@ export default function FacultyDashboard() {
                   header: 'Self Score',
                   accessor: (k) => (
                     <div className="text-center">
-                      <span className="text-2xl font-serif font-black text-academic-dark">{scores[k.code] || 0}</span>
-                      <span className="text-[9px] block font-bold text-academic-slate mt-1 italic">Max: {k.max}</span>
+                      <span className="text-2xl font-black text-academic-dark">{scores[k.code] || 0}</span>
+                      <span className="text-[9px] block font-bold text-academic-gold mt-1 italic">Max: {k.max}</span>
                     </div>
                   ),
                   className: "w-[100px]"
@@ -544,7 +545,7 @@ export default function FacultyDashboard() {
             />
             
             {/* OFFICIAL SCALING FORMULA DISPLAY */}
-            <div className="mt-6 p-6 border-t font-serif border-academic-border bg-white shadow-xl rounded-sm">
+            <div className="mt-6 p-6 border-t border-academic-border bg-white shadow-xl rounded-sm">
                 {(() => {
                     const sectionKpis = kpis.filter(k => k.section === activeSection);
                     const dynamicRawMax = sectionKpis.reduce((acc, k) => acc + (k.max || 0), 0);
@@ -563,8 +564,8 @@ export default function FacultyDashboard() {
                                 </div>
                             </div>
                             <div className="text-right">
-                                <p className="text-[9px] font-bold uppercase text-academic-slate/60 mb-1">Section {activeSection} Weighted Points</p>
-                                <p className="text-4xl font-bold text-[#0d47a1]">
+                                <p className="text-[9px] font-bold uppercase text-academic-gold mb-1">Section {activeSection} Weighted Points</p>
+                                <p className="text-4xl font-black text-academic-dark">
                                    {getSectionTotal(activeSection)} <span className="text-base font-normal text-academic-slate italic">/ {weightage}</span>
                                 </p>
                             </div>

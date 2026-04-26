@@ -2,19 +2,19 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { DashboardLayout } from '../../components/dashboard/DashboardLayout';
 import { 
-  Users, 
-  Settings,
   Edit3, 
-  CheckCircle2, 
   X,
   Loader2,
   Lock,
   Unlock,
   AlertCircle,
-  FileText
+  Layers,
+  Search
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
+import { ADMIN_NAV_ITEMS } from '@/constants/navigation';
+
 
 // --- Types ---
 interface KPI {
@@ -30,13 +30,6 @@ interface KPI {
 }
 
 const DESIGNATIONS = ['Professor', 'AssociateProfessor', 'AssistantProfessor'];
-
-const NAV_ITEMS = [
-  { label: 'Executive Intelligence', href: '/admin/dashboard', icon: Users },
-  { label: 'Personnel Audit', href: '/admin/faculty', icon: Users },
-  { label: 'Cycle Registry', href: '/admin/cycles', icon: Users },
-  { label: 'KPI configuration', href: '/admin/kpi-master', icon: Settings },
-];
 
 export default function KpiConfiguration() {
   const [kpis, setKpis] = useState<KPI[]>([]);
@@ -96,79 +89,99 @@ export default function KpiConfiguration() {
   });
 
   return (
-    <DashboardLayout navItems={NAV_ITEMS}>
-      {/* HEADER SECTION */}
-      <div className="mb-8 animate-in fade-in slide-in-from-left-4 duration-700">
-        <h1 className="font-serif text-4xl font-black text-academic-dark italic tracking-tight">KPI Configuration Ecosystem</h1>
-        <p className="text-academic-slate text-[10px] font-bold uppercase tracking-[0.25em] mt-3 flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-academic-gold animate-pulse"></span> Dynamic Metric Management & Regulatory Control
-        </p>
-      </div>
+    <DashboardLayout navItems={ADMIN_NAV_ITEMS}>
 
-      {/* FILTER BAR */}
-      <div className="bg-white border border-academic-border p-4 mb-8 flex items-center gap-4 shadow-sm">
-        <div className="flex-1 relative">
-          <input 
-            type="text" 
-            placeholder="Search KPIs by code or nomenclature..." 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-4 pr-4 py-2 bg-academic-paper/30 border border-academic-border focus:border-academic-gold focus:outline-none text-sm font-medium text-academic-dark transition-all font-serif italic"
-          />
-        </div>
-        <div className="text-[10px] font-black uppercase text-academic-slate tracking-widest px-4">
-          Total Metrics: <span className="text-academic-dark">{kpis.length}</span>
+      {/* HEADER SECTION */}
+      <div className="bg-white border-b border-academic-border mb-8 sticky top-0 z-10 shadow-sm">
+        <div className="px-8 py-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div>
+            <div className="flex items-center gap-3 mb-2 relative">
+              {/* Watermark removed */}
+              <div className="bg-mit-gradient p-2 rounded-sm shadow-lg relative z-10">
+                <Layers className="text-white w-5 h-5" />
+              </div>
+              <h1 className="text-2xl font-black text-academic-dark uppercase tracking-tight relative z-10">
+                KPI <span className="text-academic-gold">Configuration</span>
+              </h1>
+            </div>
+            <p className="text-[10px] font-bold text-academic-slate uppercase tracking-widest flex items-center gap-2">
+              <span className="w-8 h-[1px] bg-academic-gold/30"></span>
+              Institutional Scoring & Weightage Master
+            </p>
+          </div>
+
+          <div className="flex items-center gap-4 w-full md:w-auto">
+            <div className="relative flex-1 md:w-80 group">
+              <input 
+                type="text" 
+                placeholder="SEARCH REGISTRY..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-academic-paper border-2 border-academic-border px-6 py-3.5 text-[11px] font-black uppercase tracking-widest text-academic-dark focus:border-academic-gold outline-none transition-all placeholder:text-academic-slate/40 group-hover:border-academic-slate/30"
+              />
+              <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-academic-slate/40 group-focus-within:text-academic-gold transition-colors" />
+            </div>
+            <div className="bg-academic-paper border-2 border-academic-border px-4 py-3 text-center min-w-[120px]">
+              <div className="text-[9px] font-black uppercase tracking-widest text-academic-slate/60 mb-1">Metrics</div>
+              <div className="text-lg font-black text-academic-dark leading-none">{kpis.length}</div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* KPI GRID */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 px-8 mb-12">
         {loading ? (
           Array(6).fill(0).map((_, i) => (
-            <div key={i} className="h-48 bg-white border border-academic-border animate-pulse shadow-sm"></div>
+            <div key={i} className="h-64 bg-white border border-academic-border animate-pulse shadow-sm"></div>
           ))
         ) : filteredKpis.map((kpi) => (
           <div 
             key={kpi.kpiCode} 
             className={cn(
-              "group bg-white border transition-all duration-300 hover:shadow-xl relative flex flex-col",
+              "group bg-white border transition-all duration-500 hover:shadow-2xl relative flex flex-col",
               kpi.isActive ? "border-academic-border" : "border-red-100 opacity-75 grayscale-[0.5]"
             )}
           >
             {/* KPI Header */}
             <div className={cn(
-              "p-4 border-b flex justify-between items-start",
-              kpi.isActive ? "bg-academic-paper border-academic-border" : "bg-red-50 border-red-100"
+              "p-6 border-b flex justify-between items-start transition-colors",
+              kpi.isActive ? "bg-academic-paper group-hover:bg-white" : "bg-red-50"
             )}>
               <div className="flex flex-col">
-                <span className="text-[10px] font-black uppercase text-academic-slate tracking-widest mb-1">
-                  Section {kpi.sectionNumber} — KPI {kpi.kpiCode}
-                </span>
-                <h3 className="font-serif text-lg font-bold text-academic-dark leading-tight group-hover:text-academic-gold transition-colors">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-[10px] font-black uppercase text-academic-gold tracking-[0.2em] bg-white border border-academic-border px-2 py-0.5 rounded-sm shadow-sm">
+                    SEC {kpi.sectionNumber}
+                  </span>
+                  <span className="text-[10px] font-black uppercase text-academic-slate/60 tracking-[0.2em]">
+                    ID: {kpi.kpiCode}
+                  </span>
+                </div>
+                <h3 className="font-sans text-xl font-black text-academic-dark leading-tight group-hover:text-academic-gold transition-colors uppercase tracking-tight">
                   {kpi.name}
                 </h3>
               </div>
               <div className="flex flex-col items-end">
-                <span className="text-lg font-black text-academic-dark leading-none">{kpi.maxMarks}</span>
-                <span className="text-[8px] font-bold uppercase text-academic-slate tracking-tighter">Max Marks</span>
+                <span className="text-2xl font-black text-academic-dark leading-none tracking-tighter">{kpi.maxMarks}</span>
+                <span className="text-[9px] font-black uppercase text-academic-slate/40 tracking-widest mt-1">Weightage</span>
               </div>
             </div>
 
             {/* KPI Body */}
-            <div className="p-4 flex-1 space-y-4">
-              <p className="text-xs text-academic-slate font-serif italic line-clamp-2 min-h-[2.5rem]">
-                {kpi.description || "No registry description provided for this metric."}
+            <div className="p-6 flex-1 space-y-6">
+              <p className="text-[11px] text-academic-slate/70 font-bold leading-relaxed line-clamp-3 min-h-[3rem] uppercase tracking-tight">
+                {kpi.description || "NO INSTITUTIONAL DESCRIPTION REGISTERED FOR THIS METRIC."}
               </p>
               
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {DESIGNATIONS.map(d => (
                   <span 
                     key={d} 
                     className={cn(
-                      "text-[8px] font-black uppercase tracking-tighter px-2 py-0.5 border",
+                      "text-[9px] font-black uppercase tracking-widest px-2.5 py-1.5 border rounded-sm transition-all",
                       kpi.targetDesignations?.includes(d) 
-                        ? "bg-academic-dark text-white border-academic-dark" 
-                        : "bg-white text-academic-slate border-academic-border opacity-30"
+                        ? "bg-academic-dark text-white border-academic-dark shadow-md" 
+                        : "bg-academic-paper text-academic-slate/40 border-academic-border"
                     )}
                   >
                     {d.replace(/([A-Z])/g, ' $1').trim()}
@@ -178,28 +191,28 @@ export default function KpiConfiguration() {
             </div>
 
             {/* KPI Footer / Actions */}
-            <div className="p-3 bg-academic-paper/50 border-t border-academic-border flex justify-between items-center">
-              <div className="flex items-center gap-2">
+            <div className="p-4 bg-academic-paper/30 border-t border-academic-border flex justify-between items-center">
+              <div className="flex items-center gap-2.5">
                 <div className={cn(
-                  "w-1.5 h-1.5 rounded-full",
-                  kpi.isActive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-red-500"
+                  "w-2 h-2 rounded-full",
+                  kpi.isActive ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.4)]" : "bg-red-500"
                 )}></div>
                 <span className={cn(
-                  "text-[8px] font-black uppercase tracking-[0.2em]",
+                  "text-[9px] font-black uppercase tracking-[0.25em]",
                   kpi.isActive ? "text-emerald-700" : "text-red-700"
-                )}>{kpi.isActive ? 'Valid Metric' : 'Disabled'}</span>
+                )}>{kpi.isActive ? 'ACTIVE REGISTRY' : 'DISABLED'}</span>
               </div>
               
               <button 
                 onClick={() => setEditingKpi(kpi)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-white border border-academic-border text-academic-dark text-[10px] font-bold uppercase tracking-widest hover:bg-academic-dark hover:text-white transition-all shadow-sm active:scale-95"
+                className="flex items-center gap-2 px-5 py-2.5 bg-white border border-academic-border text-academic-dark text-[10px] font-black uppercase tracking-widest hover:border-academic-gold hover:text-academic-gold transition-all shadow-sm active:scale-95 group/btn"
               >
-                <Edit3 size={12} /> Configure
+                <Edit3 size={12} className="group-hover/btn:rotate-12 transition-transform" /> TUNE PARAMETERS
               </button>
             </div>
             
             {!kpi.isActive && (
-              <div className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-sm shadow-lg">
+              <div className="absolute top-4 right-4 bg-red-600 text-white p-1.5 rounded-sm shadow-xl animate-pulse">
                 <Lock size={12} />
               </div>
             )}
@@ -218,140 +231,116 @@ export default function KpiConfiguration() {
 
       {/* EDIT MODAL */}
       {editingKpi && (
-        <div className="fixed inset-0 bg-academic-dark/95 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-          <div className="bg-white border border-academic-border w-full max-w-2xl shadow-2xl relative animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-academic-border flex items-center justify-between bg-academic-paper">
+        <div className="fixed inset-0 bg-academic-dark/90 backdrop-blur-md z-[60] flex items-center justify-center p-4">
+          <div className="bg-white border border-academic-border w-full max-w-2xl shadow-[0_0_100px_rgba(0,0,0,0.5)] relative animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
+            <div className="p-10 border-b border-academic-border flex items-center justify-between bg-white">
               <div>
-                <h2 className="font-serif text-2xl font-black text-academic-dark italic">Regulatory Metric Tuning</h2>
-                <p className="text-[10px] text-academic-slate font-bold uppercase tracking-widest mt-1">Personnel Ledger Control — KPI {editingKpi.kpiCode}</p>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="bg-mit-gradient w-2 h-8"></div>
+                  <h2 className="font-sans text-3xl font-black text-academic-dark uppercase tracking-tighter leading-none">Parameter <span className="text-academic-gold">Tuning</span></h2>
+                </div>
+                <p className="text-[10px] text-academic-slate font-black uppercase tracking-[0.3em] mt-3">Registry Record — KPI {editingKpi.kpiCode}</p>
               </div>
-              <button onClick={() => setEditingKpi(null)} className="p-2 hover:bg-white text-academic-slate">
-                <X size={20} />
+              <button 
+                onClick={() => setEditingKpi(null)} 
+                className="p-3 hover:bg-academic-paper rounded-sm text-academic-slate transition-colors border border-academic-border"
+              >
+                <X size={24} />
               </button>
             </div>
             
-            <form onSubmit={handleUpdateKpi} className="flex-1 overflow-y-auto p-8 space-y-8">
-              {/* Basic Meta */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 border-b border-academic-border/30 pb-2">
-                  <FileText size={16} className="text-academic-gold" />
-                  <h3 className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Identification & Content</h3>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[9px] font-black text-academic-slate uppercase tracking-widest italic">KPI Nomenclature (Display Name)</label>
-                    <input 
-                      type="text" 
-                      value={editingKpi.name}
-                      onChange={(e) => setEditingKpi({...editingKpi, name: e.target.value})}
-                      className="w-full bg-academic-paper/30 border border-academic-border p-3 text-sm font-medium focus:outline-none focus:border-academic-gold font-serif"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[9px] font-black text-academic-slate uppercase tracking-widest italic">Maximum Weightage Marks</label>
-                    <input 
-                      type="number" 
-                      value={editingKpi.maxMarks}
-                      onChange={(e) => setEditingKpi({...editingKpi, maxMarks: parseFloat(e.target.value)})}
-                      className="w-full bg-academic-paper/30 border border-academic-border p-3 text-sm font-black focus:outline-none focus:border-academic-gold text-academic-dark"
-                      required
-                    />
-                  </div>
-                </div>
-
+            <form onSubmit={handleUpdateKpi} className="flex-1 overflow-y-auto p-10 space-y-10">
+              <div className="grid grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-academic-slate uppercase tracking-widest italic text-academic-gold">Ledger Guidance / Detailed Description</label>
-                  <textarea 
-                    value={editingKpi.description || ''}
-                    onChange={(e) => setEditingKpi({...editingKpi, description: e.target.value})}
-                    rows={3}
-                    className="w-full bg-academic-paper/30 border border-academic-border p-4 text-xs font-serif italic text-academic-dark focus:outline-none focus:border-academic-gold resize-none"
-                    placeholder="Provide guidance to faculty on how to fill this KPI..."
+                  <label className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Metric Nomenclature</label>
+                  <input 
+                    className="w-full bg-academic-paper border-2 border-academic-border px-4 py-3.5 text-sm font-black uppercase tracking-tight text-academic-dark focus:border-academic-gold outline-none transition-all"
+                    value={editingKpi.name}
+                    onChange={(e) => setEditingKpi({...editingKpi, name: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Maximum Score (Weight)</label>
+                  <input 
+                    type="number"
+                    className="w-full bg-academic-paper border-2 border-academic-border px-4 py-3.5 text-sm font-black tracking-tight text-academic-dark focus:border-academic-gold outline-none transition-all"
+                    value={editingKpi.maxMarks}
+                    onChange={(e) => setEditingKpi({...editingKpi, maxMarks: Number(e.target.value)})}
                   />
                 </div>
               </div>
 
-              {/* Assignments */}
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Registry Description</label>
+                <textarea 
+                  className="w-full bg-academic-paper border-2 border-academic-border px-4 py-3.5 text-sm font-bold text-academic-dark focus:border-academic-gold outline-none transition-all min-h-[100px] resize-none"
+                  value={editingKpi.description || ''}
+                  onChange={(e) => setEditingKpi({...editingKpi, description: e.target.value})}
+                />
+              </div>
+
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-academic-border/30 pb-2">
-                  <div className="flex items-center gap-3">
-                    <Users size={16} className="text-academic-gold" />
-                    <h3 className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Visibility & Role Assignment</h3>
-                  </div>
-                </div>
-                
-                <div className="bg-academic-paper p-6 border border-academic-border/50">
-                  <p className="text-[10x] font-serif italic text-academic-slate mb-4 border-l-2 border-academic-gold pl-4">
-                    Selected designations will be required to fill this metric in their Academic Ledger.
-                  </p>
-                  <div className="flex flex-col gap-3">
-                    {DESIGNATIONS.map(d => (
-                      <label key={d} className="flex items-center gap-3 cursor-pointer group">
-                        <div 
-                          onClick={() => toggleTargetDesignation(d)}
-                          className={cn(
-                            "w-5 h-5 border flex items-center justify-center transition-all",
-                            editingKpi.targetDesignations?.includes(d) 
-                              ? "bg-academic-dark border-academic-dark text-white" 
-                              : "bg-white border-academic-border group-hover:border-academic-gold"
-                          )}
-                        >
-                          {editingKpi.targetDesignations?.includes(d) && <CheckCircle2 size={12} />}
-                        </div>
-                        <span className={cn(
-                          "text-xs font-bold font-serif transition-colors",
-                          editingKpi.targetDesignations?.includes(d) ? "text-academic-dark" : "text-academic-slate group-hover:text-academic-gold"
-                        )}>
-                          {d.replace(/([A-Z])/g, ' $1').trim()}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
+                <label className="text-[10px] font-black uppercase tracking-widest text-academic-slate block mb-4">Targeted Personnel Designations</label>
+                <div className="flex flex-wrap gap-3">
+                  {DESIGNATIONS.map(d => (
+                    <button
+                      type="button"
+                      key={d}
+                      onClick={() => toggleTargetDesignation(d)}
+                      className={cn(
+                        "px-6 py-3 border-2 text-[10px] font-black uppercase tracking-[0.2em] transition-all",
+                        editingKpi.targetDesignations?.includes(d)
+                          ? "bg-academic-dark text-white border-academic-dark shadow-xl"
+                          : "bg-white text-academic-slate border-academic-border opacity-50 hover:opacity-100"
+                      )}
+                    >
+                      {d.replace(/([A-Z])/g, ' $1').trim()}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Status Toggle */}
-              <div className="pt-4 border-t border-academic-border flex items-center justify-between bg-academic-paper/30 p-4">
-                <div>
-                  <h4 className="text-xs font-black text-academic-dark uppercase tracking-widest">Active Validity</h4>
-                  <p className="text-[10px] text-academic-slate italic font-serif">Temporarily disable this KPI university-wide</p>
+              <div className="pt-6 border-t border-academic-border flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Registry Status:</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingKpi({...editingKpi, isActive: !editingKpi.isActive})}
+                    className={cn(
+                      "flex items-center gap-2 px-4 py-2 border-2 transition-all",
+                      editingKpi.isActive 
+                        ? "bg-emerald-50 border-emerald-500 text-emerald-700" 
+                        : "bg-red-50 border-red-500 text-red-700"
+                    )}
+                  >
+                    {editingKpi.isActive ? <Unlock size={14} /> : <Lock size={14} />}
+                    <span className="text-[10px] font-black uppercase tracking-widest">{editingKpi.isActive ? 'ACTIVE' : 'DISABLED'}</span>
+                  </button>
                 </div>
-                <button 
-                  type="button"
-                  onClick={() => setEditingKpi({...editingKpi, isActive: !editingKpi.isActive})}
-                  className={cn(
-                    "flex items-center gap-2 px-6 py-2 border transition-all text-[10px] font-black uppercase tracking-[0.2em] shadow-sm",
-                    editingKpi.isActive 
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
-                      : "bg-red-50 text-red-700 border-red-200"
-                  )}
-                >
-                  {editingKpi.isActive ? <Unlock size={14} /> : <Lock size={14} />}
-                  {editingKpi.isActive ? "Publicly Accessible" : "Archived / Hidden"}
-                </button>
+
+                <div className="flex items-center gap-4">
+                  <button 
+                    type="button"
+                    onClick={() => setEditingKpi(null)}
+                    className="px-8 py-4 text-[10px] font-black uppercase tracking-widest text-academic-slate hover:text-academic-dark transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <Button 
+                    type="submit"
+                    disabled={isUpdating}
+                    onClick={handleUpdateKpi}
+                    className="bg-mit-gradient hover:bg-mit-gradient h-auto px-10 py-4 text-[11px] font-black uppercase tracking-[0.3em] text-white shadow-[0_10px_20px_rgba(99,25,118,0.3)] hover:shadow-[0_15px_30px_rgba(99,25,118,0.4)] transition-all hover:-translate-y-1 active:translate-y-0"
+                  >
+                    {isUpdating ? (
+                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Committing...</>
+                    ) : (
+                      'COMMIT CHANGES'
+                    )}
+                  </Button>
+                </div>
               </div>
             </form>
-
-            <div className="p-6 border-t border-academic-border flex justify-end gap-4 bg-academic-paper">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => setEditingKpi(null)}
-                className="rounded-none font-bold uppercase tracking-widest text-[10px] h-12 px-8"
-              >
-                Discard
-              </Button>
-              <Button 
-                onClick={handleUpdateKpi}
-                disabled={isUpdating}
-                className="bg-academic-dark text-white rounded-none font-bold uppercase tracking-widest text-[10px] h-12 px-10 shadow-lg flex items-center gap-2"
-              >
-                {isUpdating ? <Loader2 className="animate-spin" size={14} /> : <Settings size={14} />}
-                Update Schema
-              </Button>
-            </div>
           </div>
         </div>
       )}
