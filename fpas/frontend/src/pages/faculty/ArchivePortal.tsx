@@ -59,13 +59,13 @@ export default function ArchivePortal() {
               <ShieldCheck size={12} /> Registry Archive
             </div>
             <span className="text-academic-paper/40 text-[10px] font-bold uppercase tracking-widest">
-              Appraisal ID: {appraisal?.id.slice(0, 8)}
+              Appraisal ID: {appraisal?.id?.slice(0, 8)}
             </span>
           </div>
 
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-10">
             <div>
-              <p className="text-academic-gold font-serif italic text-xl mb-1">{appraisal?.cycle.academicYear} Academic Year</p>
+              <p className="text-academic-gold font-serif italic text-xl mb-1">{appraisal?.cycle?.academicYear} Academic Year</p>
               <h1 className="font-serif text-5xl font-bold tracking-tight italic">Historic Record</h1>
               <p className="text-academic-paper/60 font-bold text-xs uppercase tracking-[0.3em] mt-3">
                 Finalized Performance Data for {appraisal?.faculty?.fullName}

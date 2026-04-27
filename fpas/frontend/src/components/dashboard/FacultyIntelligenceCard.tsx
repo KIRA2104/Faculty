@@ -3,8 +3,8 @@ import {
   Target, 
   AlertCircle, 
   Wand2,
-  Car,
-  Settings} from 'lucide-react';
+  Cpu
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useEffect, useState } from 'react';
@@ -89,7 +89,7 @@ export function FacultyIntelligenceCard({
       <div className="p-4 border-b border-academic-border bg-academic-dark text-white flex justify-between items-center shrink-0">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Car size={16} className={cn("text-academic-gold", loading && "animate-bounce")} style={loading ? { animationDuration: '0.2s' } : {}} />
+            <Cpu size={16} className={cn("text-academic-gold", loading && "animate-pulse")} />
             <h3 className="text-[13px] font-serif italic text-white">Intelligence Engine</h3>
           </div>
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/50">
@@ -101,12 +101,8 @@ export function FacultyIntelligenceCard({
       <div className="flex-1 p-5 space-y-6 overflow-y-auto overflow-x-hidden custom-scrollbar">
         {loading ? (
           <div className="h-full flex flex-col items-center justify-center py-6 px-6 text-center transition-all animate-in fade-in duration-500">
-            <div className="relative mb-6">
-              <Car className="w-10 h-10 text-academic-gold animate-bounce" style={{ animationDuration: '0.2s' }} />
-              <div className="flex gap-4 justify-center mt-[-8px]">
-                <Settings className="w-4 h-4 text-academic-gold animate-spin" />
-                <Settings className="w-4 h-4 text-academic-gold animate-spin" />
-              </div>
+            <div className="mb-6">
+              <Cpu className="w-12 h-12 text-academic-gold animate-pulse mx-auto" />
             </div>
             <p className="font-serif italic text-sm text-academic-dark">Tuning the engine...</p>
           </div>
@@ -127,7 +123,7 @@ export function FacultyIntelligenceCard({
                 "{insights.professionalSummary}"
               </p>
             </section>
-
+ 
             <section>
               <div className="flex items-center gap-2 mb-3">
                 <Target className="w-3.5 h-3.5 text-academic-dark" />
@@ -146,12 +142,8 @@ export function FacultyIntelligenceCard({
         ) : (
           <div className="h-full flex flex-col items-center justify-center py-6 px-6 text-center transition-all animate-in fade-in duration-500">
             <div className="mb-6 relative group">
-              <div className="w-16 h-16 bg-academic-dark/5 rounded-full flex items-center justify-center mb-1 relative z-10">
-                <Car className="w-8 h-8 text-academic-gold" />
-              </div>
-              <div className="flex gap-4 justify-center mt-[-12px] relative z-20">
-                <Settings className="w-4 h-4 text-academic-gold/50" />
-                <Settings className="w-4 h-4 text-academic-gold/50" />
+              <div className="w-16 h-16 bg-academic-dark/5 rounded-full flex items-center justify-center mb-1 relative z-10 mx-auto">
+                <Cpu className="w-8 h-8 text-academic-gold" />
               </div>
               <div className="absolute inset-0 rounded-full border border-academic-gold/20 animate-ping -z-10" />
             </div>
@@ -161,10 +153,11 @@ export function FacultyIntelligenceCard({
             </p>
             <button 
               onClick={handleLaunch}
-              className="group relative bg-academic-dark text-white text-[10px] font-black uppercase tracking-[0.2em] px-10 h-12 hover:bg-academic-dark/95 transition-all shadow-[0_10px_20px_-5px_rgba(99,25,118,0.4)] overflow-hidden rounded-sm flex items-center justify-center whitespace-nowrap"
+              className="group relative bg-mit-gradient text-white text-[10px] font-black uppercase tracking-[0.25em] px-8 h-12 hover:shadow-[0_15px_30px_-5px_rgba(99,25,118,0.4)] transition-all duration-500 overflow-hidden rounded-sm flex items-center justify-center gap-3 w-full max-w-[240px]"
             >
+              <Wand2 size={14} className="text-academic-gold transition-transform group-hover:rotate-12" />
               <span className="relative z-10">Generate Report</span>
-              <div className="absolute inset-0 bg-academic-gold/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+              <div className="absolute inset-0 bg-white/10 -translate-x-full group-hover:translate-x-0 transition-transform duration-700" />
             </button>
           </div>
         )}

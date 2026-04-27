@@ -71,7 +71,7 @@ export default function FacultyHistory() {
               <div className="bg-mit-gradient p-7 text-white relative overflow-hidden">
                 <div className="flex justify-between items-start mb-6">
                   <div className="bg-white/20 backdrop-blur-md text-white px-3 py-1 rounded-sm text-[10px] font-black uppercase tracking-[0.2em] border border-white/10">
-                    {app.cycle.academicYear} Cycle
+                    {app.cycle?.academicYear} Cycle
                   </div>
                   {app.status === 'LOCKED' && <ShieldCheck size={18} className="text-white/80" />}
                 </div>
