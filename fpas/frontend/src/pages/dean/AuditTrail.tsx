@@ -11,7 +11,7 @@ import {
   Calendar,
   ShieldCheck,
   TrendingUp,
-  Sparkles,
+  Wand2,
   Loader2,
   Download,
   BarChart3,
@@ -446,7 +446,7 @@ export default function AuditTrail() {
                     >
                       {generatingId === r.id
                         ? <><Loader2 size={12} className="mr-2 animate-spin" /> Analyzing...</>
-                        : <><Sparkles size={12} className="mr-2" /> {r.aiReportText ? 'Regenerate' : 'Generate Analysis'}</>}
+                        : <><Wand2 size={12} className="mr-2" /> {r.aiReportText ? 'Regenerate' : 'Generate Analysis'}</>}
                     </Button>
                   </div>
                 ),

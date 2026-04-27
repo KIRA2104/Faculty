@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, X, Info } from 'lucide-react';
+import { Wand2, X, Info } from 'lucide-react';
 
 export default function InstitutionalCredits() {
   const [isVisible, setIsVisible] = useState(false);
@@ -56,7 +56,7 @@ export default function InstitutionalCredits() {
               <div className="flex flex-col items-center mb-12">
                 {/* Logo removed */}
                 <div className="inline-flex items-center gap-3 px-6 py-2 bg-white/5 border border-white/10 rounded-full">
-                  <Sparkles size={16} className="text-academic-gold" />
+                  <Wand2 size={16} className="text-academic-gold" />
                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/60">Architectural Protocol — FPAS Intelligence</span>
                 </div>
               </div>

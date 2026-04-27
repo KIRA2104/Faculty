@@ -13,7 +13,7 @@ import {
   Send,
   Eye,
   Edit3,
-  Sparkles,
+  Wand2,
   X,
   CheckCircle2,
   Shield,
@@ -315,7 +315,7 @@ export default function AuditorReviewPortal() {
                     </div>
                   ) : (
                     <>
-                      <Sparkles size={14} className={cn("transition-transform group-hover:scale-110", appraisal?.aiReportText ? "text-academic-gold" : "text-white")} />
+                      <Wand2 size={14} className={cn("transition-transform group-hover:scale-110", appraisal?.aiReportText ? "text-academic-gold" : "text-white")} />
                       {appraisal?.aiReportText ? 'AI Intelligence' : 'Generate AI Audit'}
                       {!appraisal?.aiReportText && (
                         <div className="absolute inset-0 bg-white/20 animate-pulse pointer-events-none"></div>
