@@ -1,6 +1,6 @@
 import { type ReactNode, useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { LucideIcon, LogOut, Settings, X, User, Mail, Briefcase, Hash, ShieldCheck, Menu, Info } from 'lucide-react';
+import { LucideIcon, LogOut, Settings, X, User, Mail, Briefcase, Hash, ShieldCheck, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -22,7 +22,6 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [showCredits, setShowCredits] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
 
@@ -224,37 +223,6 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
           </footer>
         </div>
       </main>
-      {/* Floating Credits Trigger */}
-      <button
-        onClick={() => setShowCredits(true)}
-        className="fixed bottom-6 right-6 w-10 h-10 bg-white border border-academic-border rounded-full shadow-xl flex items-center justify-center text-academic-slate hover:text-academic-gold hover:border-academic-gold transition-all z-50 group"
-      >
-        <Info size={18} />
-        <span className="absolute right-12 bg-academic-dark text-white text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-sm opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-          System Credits
-        </span>
-      </button>
-
-      {/* Credits Overlay */}
-      {showCredits && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-academic-dark/40 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white max-w-xs w-full shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="h-1 bg-mit-gradient" />
-            <button 
-              onClick={() => setShowCredits(false)}
-              className="absolute top-4 right-4 text-academic-slate hover:text-academic-dark transition-colors"
-            >
-              <X size={16} />
-            </button>
-            <div className="p-8 text-center">
-              <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-academic-dark mb-6">System Protocol</h2>
-              <div className="mt-8 pt-6 border-t border-academic-border">
-                <p className="text-[11px] font-black text-academic-dark uppercase tracking-[0.4em]">MIT-ADT University</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

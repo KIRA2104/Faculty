@@ -1,22 +1,32 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Wand2, X, Info } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 
 export default function InstitutionalCredits() {
+  const location = useLocation();
+  const isLoginPage = location.pathname === '/login' || location.pathname === '/';
+
   const [isVisible, setIsVisible] = useState(false);
-  const [hasAutoShown, setHasAutoShown] = useState(false);
+  const [hasAutoShown, setHasAutoShown] = useState(
+    () => localStorage.getItem('creditsShown') === 'true'
+  );
 
   useEffect(() => {
-    // Show on initial load for 3.5 seconds
-    if (!hasAutoShown) {
+    // Only auto-show on login page, and only once ever
+    if (!hasAutoShown && isLoginPage) {
       setIsVisible(true);
       const timer = setTimeout(() => {
         setIsVisible(false);
         setHasAutoShown(true);
+        localStorage.setItem('creditsShown', 'true');
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [hasAutoShown]);
+  }, [hasAutoShown, isLoginPage]);
+
+  // Only render anything on the login page
+  if (!isLoginPage) return null;
 
   return (
     <>
@@ -54,7 +64,6 @@ export default function InstitutionalCredits() {
               className="max-w-6xl w-full text-center"
             >
               <div className="flex flex-col items-center mb-12">
-                {/* Logo removed */}
                 <div className="inline-flex items-center gap-3 px-6 py-2 bg-white/5 border border-white/10 rounded-full">
                   <Wand2 size={16} className="text-academic-gold" />
                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/60">Architectural Protocol — FPAS Intelligence</span>

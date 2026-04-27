@@ -19,7 +19,15 @@ import HodSettings from './pages/hod/Settings';
 import DeanMarks from './pages/dean/Marks';
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: JSX.Element, allowedRoles?: string[] }) => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-academic-gold" />
+      </div>
+    );
+  }
   
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   

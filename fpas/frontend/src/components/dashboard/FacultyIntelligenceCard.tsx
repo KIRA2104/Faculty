@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { Wand2, TrendingUp, Target, AlertCircle, Loader2 } from 'lucide-react';
+import { 
+  TrendingUp, 
+  Target, 
+  AlertCircle, 
+  Wand2,
+  Car,
+  Settings} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 
 interface GrowthArea {
   focus: string;
@@ -83,8 +89,8 @@ export function FacultyIntelligenceCard({
       <div className="p-4 border-b border-academic-border bg-academic-dark text-white flex justify-between items-center shrink-0">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Wand2 size={14} className="text-academic-gold" />
-            <h3 className="text-[13px] font-serif italic text-white">Faculty Intelligence</h3>
+            <Car size={16} className={cn("text-academic-gold", loading && "animate-bounce")} style={loading ? { animationDuration: '0.2s' } : {}} />
+            <h3 className="text-[13px] font-serif italic text-white">Intelligence Engine</h3>
           </div>
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/50">
             AI Performance Audit — {facultyName?.toUpperCase() || 'MR. KAVITA PATIL'}
@@ -95,8 +101,14 @@ export function FacultyIntelligenceCard({
       <div className="flex-1 p-5 space-y-6 overflow-y-auto overflow-x-hidden custom-scrollbar">
         {loading ? (
           <div className="h-full flex flex-col items-center justify-center py-6 px-6 text-center transition-all animate-in fade-in duration-500">
-            <Loader2 className="w-6 h-6 text-academic-gold animate-spin mb-4" />
-            <p className="font-serif italic text-sm text-academic-dark">Synthesizing data...</p>
+            <div className="relative mb-6">
+              <Car className="w-10 h-10 text-academic-gold animate-bounce" style={{ animationDuration: '0.2s' }} />
+              <div className="flex gap-4 justify-center mt-[-8px]">
+                <Settings className="w-4 h-4 text-academic-gold animate-spin" />
+                <Settings className="w-4 h-4 text-academic-gold animate-spin" />
+              </div>
+            </div>
+            <p className="font-serif italic text-sm text-academic-dark">Tuning the engine...</p>
           </div>
         ) : error ? (
           <div className="h-full flex flex-col items-center justify-center py-6 px-6 text-center">
@@ -133,13 +145,19 @@ export function FacultyIntelligenceCard({
           </>
         ) : (
           <div className="h-full flex flex-col items-center justify-center py-6 px-6 text-center transition-all animate-in fade-in duration-500">
-            <div className="w-16 h-16 bg-academic-dark/5 rounded-full flex items-center justify-center mb-4 relative">
-              <Wand2 className="w-6 h-6 text-academic-gold" />
-              <div className="absolute inset-0 rounded-full border border-academic-gold/20 animate-ping" />
+            <div className="mb-6 relative group">
+              <div className="w-16 h-16 bg-academic-dark/5 rounded-full flex items-center justify-center mb-1 relative z-10">
+                <Car className="w-8 h-8 text-academic-gold" />
+              </div>
+              <div className="flex gap-4 justify-center mt-[-12px] relative z-20">
+                <Settings className="w-4 h-4 text-academic-gold/50" />
+                <Settings className="w-4 h-4 text-academic-gold/50" />
+              </div>
+              <div className="absolute inset-0 rounded-full border border-academic-gold/20 animate-ping -z-10" />
             </div>
             <h4 className="font-serif text-xl font-bold text-academic-dark mb-2">Audit Insights Ready</h4>
             <p className="text-[9px] text-academic-slate uppercase tracking-[0.1em] mb-8 max-w-[260px] leading-relaxed font-bold opacity-70">
-              Generate a strategic AI performance summary and growth roadmap.
+              Launch the engine to generate a strategic AI performance summary and roadmap.
             </p>
             <button 
               onClick={handleLaunch}
