@@ -155,39 +155,44 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
     const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
-    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your department' });
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+
     if (!['SUBMITTED', 'HOD_REVIEW'].includes(appraisal.status)) {
-      return res.status(400).json({ error: 'Only submitted appraisals can be forwarded to the Dean' });
+      return res.status(400).json({ error: 'Only submitted appraisals can be forwarded' });
     }
 
     // 1. Sync totals
     await recalculateAppraisalTotals(appraisalId);
 
-    // 3. Robust weight lookup
+    // 2. Update status IMMEDIATELY — don't wait for AI
+    const updated = await prisma.appraisal.update({
+      where: { id: appraisalId },
+      data: { status: 'DEAN_REVIEW' }
+    });
+
+    // 3. Respond right away — user is unblocked
+    res.json({ appraisal: updated });
+
+    // 4. Generate AI report in background (fire and forget)
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
     }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
-    // 4. Generate Metric-Dense AI Audit Report
-    const aiText = await generateAiReport(
-      appraisal.faculty, 
-      appraisal, 
+    generateAiReport(
+      appraisal.faculty,
+      appraisal,
       appraisal.kpiScores,
-      appraisal.faculty.appraisals, 
+      appraisal.faculty.appraisals,
       weights
-    );
-
-    // 5. Update status and save AI report
-    const updated = await prisma.appraisal.update({
-      where: { id: appraisalId },
-      data: {
-        status: 'DEAN_REVIEW',
-        aiReportText: aiText,
-        aiGeneratedAt: new Date()
-      }
+    ).then(async (aiText) => {
+      await prisma.appraisal.update({
+        where: { id: appraisalId },
+        data: { aiReportText: aiText, aiGeneratedAt: new Date() }
+      });
+    }).catch(err => {
+      console.error('Background AI report failed:', err);
     });
 
-    res.json({ appraisal: updated });
   } catch (error: any) {
     console.error("HOD Forward Error:", error);
     res.status(500).json({ error: error.message });

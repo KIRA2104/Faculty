@@ -105,7 +105,7 @@ export default function FacultyDashboard() {
             section: bk.sectionNumber
           };
         });
-        setKpis(mergedKpis);
+        setKpis(mergedKpis.filter((k: any) => k.section <= 4));
 
         setAppraisal(appraisalRes.data.appraisal);
         if (appraisalRes.data.sectionMax) {
@@ -160,7 +160,7 @@ export default function FacultyDashboard() {
   }, [kpis, scores, sectionMax]);
 
   const getGrandTotal = useCallback(() => {
-    return getSectionTotal(1) + getSectionTotal(2) + getSectionTotal(3) + getSectionTotal(4) + getSectionTotal(5);
+    return getSectionTotal(1) + getSectionTotal(2) + getSectionTotal(3) + getSectionTotal(4);
   }, [getSectionTotal]);
 
   // Optimistic update with rollback on error
@@ -288,7 +288,7 @@ export default function FacultyDashboard() {
     'II: Research & Innovation',
     'III: Co-curricular & Outreach',
     'IV: University Contributions',
-    'V: Professional Qualities'
+    'IV: University Contributions'
   ][activeSection];
 
   return (
@@ -385,8 +385,7 @@ export default function FacultyDashboard() {
                 { id: 1, label: 'Teaching', icon: BookOpen },
                 { id: 2, label: 'Research', icon: FlaskConical },
                 { id: 3, label: 'Outreach', icon: Users },
-                { id: 4, label: 'Service', icon: Award },
-                { id: 5, label: 'Qualities', icon: CheckCircle2 }
+                { id: 4, label: 'Service', icon: Award }
               ].map(section => {
                 const currentScore = getSectionTotal(section.id);
 
@@ -557,9 +556,7 @@ export default function FacultyDashboard() {
                             <div>
                                 <h4 className="text-[10px] font-bold uppercase tracking-widest text-academic-slate/40 mb-2">Metric Derivation</h4>
                                 <div className="text-xl font-bold text-academic-dark">
-                                    {activeSection < 5 ? 
-                                        `=(SUM(Sec${activeSection}_scores) / ${dynamicRawMax}) * ${weightage}` : 
-                                        `=(HOD_Rating + Dean_Rating) / 2`}
+                                    {`=(SUM(Sec${activeSection}_scores) / ${dynamicRawMax}) * ${weightage}`}
                                 </div>
                             </div>
                             <div className="text-right">
