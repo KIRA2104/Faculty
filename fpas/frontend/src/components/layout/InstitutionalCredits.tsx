@@ -8,6 +8,7 @@ export default function InstitutionalCredits() {
   const isLoginPage = location.pathname === '/login' || location.pathname === '/';
 
   const [isVisible, setIsVisible] = useState(false);
+  const [isManual, setIsManual] = useState(false);
   const [hasAutoShown, setHasAutoShown] = useState(
     () => localStorage.getItem('creditsShown') === 'true'
   );
@@ -16,14 +17,21 @@ export default function InstitutionalCredits() {
     // Only auto-show on login page, and only once ever
     if (!hasAutoShown && isLoginPage) {
       setIsVisible(true);
+    }
+  }, [hasAutoShown, isLoginPage]);
+
+  useEffect(() => {
+    if (isVisible && !isManual) {
       const timer = setTimeout(() => {
         setIsVisible(false);
-        setHasAutoShown(true);
-        localStorage.setItem('creditsShown', 'true');
+        if (!hasAutoShown && isLoginPage) {
+          setHasAutoShown(true);
+          localStorage.setItem('creditsShown', 'true');
+        }
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [hasAutoShown, isLoginPage]);
+  }, [isVisible, isManual, hasAutoShown, isLoginPage]);
 
   // Only render anything on the login page
   if (!isLoginPage) return null;
@@ -32,7 +40,16 @@ export default function InstitutionalCredits() {
     <>
       {/* Floating Toggle Button */}
       <button 
-        onClick={() => setIsVisible(true)}
+        onMouseEnter={() => {
+          if (!isVisible) {
+            setIsManual(false);
+            setIsVisible(true);
+          }
+        }}
+        onClick={() => {
+          setIsManual(true);
+          setIsVisible(true);
+        }}
         className="fixed bottom-6 right-6 z-[9998] w-12 h-12 bg-white border-2 border-academic-border rounded-full shadow-2xl flex items-center justify-center text-academic-dark hover:bg-academic-dark hover:text-white transition-all duration-500 group overflow-hidden"
         title="Institutional Credits"
       >
