@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { MetricTile } from '@/components/dashboard/MetricTile';
@@ -49,7 +48,6 @@ type DashboardTab = 'operational' | 'approval' | 'analytics' | 'admin';
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('operational');
   const [data, setData] = useState<any>(null);
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [depts, setDepts] = useState<any[]>([]);
   const [schools, setSchools] = useState<any[]>([]);
