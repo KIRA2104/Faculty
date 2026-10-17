@@ -123,13 +123,13 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
           </button>
           <div>
             <h2 className="font-serif text-lg font-bold text-academic-dark uppercase tracking-wide">KPI 2.4: Consultancy / Corporate Training</h2>
-            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Revenue Generation | Max 25 Marks</p>
+            <p className="text-[9px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Consultancy Contribution | Max 25 Marks</p>
           </div>
         </div>
 
         <div className="flex items-center gap-6 font-serif">
           <div className="text-right border-r border-academic-border pr-6">
-            <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Total Eligible Revenue</p>
+            <p className="text-[8px] uppercase font-bold text-academic-slate leading-none">Eligible Consultancy Value</p>
             <p className="text-lg font-mono font-medium text-academic-dark mt-1 italic uppercase tracking-tighter">
                ₹{totalEligibleRevenue.toLocaleString()}
             </p>
@@ -161,10 +161,10 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm font-sans">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
           
-          <span>TOTAL REVENUE ≥ ₹1 Lakh = 25 marks | ≥ ₹50k = 15 marks | {"<"} ₹50k = 10 marks</span>
+          <span>CONSULTANCY VALUE ≥ ₹1 Lakh = 25 marks | ≥ ₹50k = 15 marks | {"<"} ₹50k = 10 marks</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
-          <span className="text-emerald-400 font-bold">Revenue MUST be routed through university finance office. Otherwise ZERO.</span>
+          <span className="text-emerald-400 font-bold">Only contributions recorded through the university are eligible for appraisal marks.</span>
           <span>Max Marks CAPPED at 25</span>
         </div>
       </div>
@@ -178,8 +178,8 @@ const ConsultancyGrid: React.FC<BaseGridProps> = ({
               <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Type<br/>(Industry/Govt/etc)</th>
               <th className="px-2 py-3 w-36 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Nature of Work</th>
               <th className="px-3 py-3 w-64 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Scope of Work<br/>(Brief)</th>
-              <th className="px-2 py-3 w-32 text-[10px] font-bold text-academic-dark bg-academic-gold/10 border-r border-academic-border text-center">Revenue Received<br/>(₹)</th>
-              <th className="px-2 py-3 w-28 text-[9px] font-bold text-academic-dark bg-academic-gold/10 border-r border-academic-border text-center font-black">Through Univ<br/>Accounts?</th>
+              <th className="px-2 py-3 w-32 text-[10px] font-bold text-academic-dark bg-academic-gold/10 border-r border-academic-border text-center">Consultancy Value<br/>Recorded (₹)</th>
+              <th className="px-2 py-3 w-28 text-[9px] font-bold text-academic-dark bg-academic-gold/10 border-r border-academic-border text-center font-black">Recorded<br/>with University?</th>
               <th className="px-2 py-3 w-32 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center text-xs">Duration<br/>(Start-End)</th>
               <th className="px-2 py-3 w-20 text-academic-slate text-[9px] font-bold text-center border-r border-academic-border leading-tight font-black">Proof<br/>Uploaded</th>
               <th className="px-3 py-3 w-40 text-academic-dark font-serif font-bold italic text-center">Remarks</th>

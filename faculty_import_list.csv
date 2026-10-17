@@ -1,0 +1,65 @@
+employeeId,fullName,email,designation,departmentName,schoolName,qualification,phoneNumber,hod_employee_id,dean_employee_id
+HOD001,Dr. Sarah Smith,sarah.smith@mit.edu,Professor,Computer Science & Engineering,School of Engineering,Ph.D. in Computer Science,9876543201,HOD001,DEAN001
+FAC001,Mr. Alex Faculty,faculty@mit.local,AssistantProfessor,Computer Science & Engineering,School of Engineering,M.Tech in Software Engineering,9876543202,HOD001,DEAN001
+FAC002,Dr. Rajesh Varma,rajesh.varma@mit.edu,AssociateProfessor,Computer Science & Engineering,School of Engineering,Ph.D. in Systems & Networks,9876543203,HOD001,DEAN001
+FAC003,Ms. Priya Kulkarni,priya.kulkarni@mit.edu,AssistantProfessor,Computer Science & Engineering,School of Engineering,M.Tech in Computer Engineering,9876543204,HOD001,DEAN001
+FAC004,Dr. Vikram Joshi,vikram.joshi@mit.edu,AssociateProfessor,Computer Science & Engineering,School of Engineering,Ph.D. in Distributed Computing,9876543205,HOD001,DEAN001
+FAC005,Mr. Rohan Deshmukh,rohan.deshmukh@mit.edu,AssistantProfessor,Computer Science & Engineering,School of Engineering,M.Tech in Information Security,9876543206,HOD001,DEAN001
+FAC006,Ms. Ananya Sharma,ananya.sharma@mit.edu,AssistantProfessor,Computer Science & Engineering,School of Engineering,M.Tech in Data Engineering,9876543207,HOD001,DEAN001
+FAC007,Dr. Nitin Patil,nitin.patil@mit.edu,Professor,Computer Science & Engineering,School of Engineering,Ph.D. in Algorithms & Theory,9876543208,HOD001,DEAN001
+HOD002,Dr. Amit Pandey,amit.pandey@mit.edu,Professor,Artificial Intelligence & Analysis,School of Engineering,Ph.D. in Machine Learning,9876543211,HOD002,DEAN001
+FAC008,Dr. Neha Kulkarni,neha.kulkarni@mit.edu,AssociateProfessor,Artificial Intelligence & Analysis,School of Engineering,Ph.D. in Deep Learning,9876543212,HOD002,DEAN001
+FAC009,Mr. Siddharth Rao,siddharth.rao@mit.edu,AssistantProfessor,Artificial Intelligence & Analysis,School of Engineering,M.Tech in Artificial Intelligence,9876543213,HOD002,DEAN001
+FAC010,Ms. Pooja Sawant,pooja.sawant@mit.edu,AssistantProfessor,Artificial Intelligence & Analysis,School of Engineering,M.Tech in Data Science & Analytics,9876543214,HOD002,DEAN001
+FAC011,Dr. Manoj Bhat,manoj.bhat@mit.edu,AssociateProfessor,Artificial Intelligence & Analysis,School of Engineering,Ph.D. in Neural Networks,9876543215,HOD002,DEAN001
+FAC012,Mr. Kunal Gokhale,kunal.gokhale@mit.edu,AssistantProfessor,Artificial Intelligence & Analysis,School of Engineering,M.Tech in Computer Vision,9876543216,HOD002,DEAN001
+FAC013,Ms. Tanvi Kelkar,tanvi.kelkar@mit.edu,AssistantProfessor,Artificial Intelligence & Analysis,School of Engineering,M.Tech in Natural Language Processing,9876543217,HOD002,DEAN001
+FAC014,Dr. Rakesh Shinde,rakesh.shinde@mit.edu,Professor,Artificial Intelligence & Analysis,School of Engineering,Ph.D. in Cognitive Computing,9876543218,HOD002,DEAN001
+HOD003,Dr. Swati Chatterjee,swati.chatterjee@mit.edu,Professor,Artificial Intelligence & Edge Computing,School of Engineering,Ph.D. in Edge AI Architecture,9876543221,HOD003,DEAN001
+FAC015,Dr. Arjun Sen,arjun.sen@mit.edu,AssociateProfessor,Artificial Intelligence & Edge Computing,School of Engineering,Ph.D. in Embedded Intelligence,9876543222,HOD003,DEAN001
+FAC016,Ms. Meera Nair,meera.nair@mit.edu,AssistantProfessor,Artificial Intelligence & Edge Computing,School of Engineering,M.Tech in IoT & Robotics,9876543223,HOD003,DEAN001
+FAC017,Mr. Rahul Gupta,rahul.gupta@mit.edu,AssistantProfessor,Artificial Intelligence & Edge Computing,School of Engineering,M.Tech in Edge Architectures,9876543224,HOD003,DEAN001
+FAC018,Dr. Sneha Roy,sneha.roy@mit.edu,AssociateProfessor,Artificial Intelligence & Edge Computing,School of Engineering,Ph.D. in TinyML & Sensing Systems,9876543225,HOD003,DEAN001
+FAC019,Mr. Vinay More,vinay.more@mit.edu,AssistantProfessor,Artificial Intelligence & Edge Computing,School of Engineering,M.Tech in Embedded Systems,9876543226,HOD003,DEAN001
+FAC020,Ms. Kavita Pawar,kavita.pawar@mit.edu,AssistantProfessor,Artificial Intelligence & Edge Computing,School of Engineering,M.Tech in Signal Processing,9876543227,HOD003,DEAN001
+FAC021,Dr. Ashok Mehta,ashok.mehta@mit.edu,Professor,Artificial Intelligence & Edge Computing,School of Engineering,Ph.D. in Real-Time Computing,9876543228,HOD003,DEAN001
+HOD004,Dr. Ganesh Bansal,ganesh.bansal@mit.edu,Professor,Cloud Computing,School of Engineering,Ph.D. in Cloud Infrastructure,9876543231,HOD004,DEAN001
+FAC022,Dr. Shilpa Shah,shilpa.shah@mit.edu,AssociateProfessor,Cloud Computing,School of Engineering,Ph.D. in Distributed Cloud Systems,9876543232,HOD004,DEAN001
+FAC023,Mr. Tushar Kadam,tushar.kadam@mit.edu,AssistantProfessor,Cloud Computing,School of Engineering,M.Tech in Cloud Security,9876543233,HOD004,DEAN001
+FAC024,Ms. Deepali Jagtap,deepali.jagtap@mit.edu,AssistantProfessor,Cloud Computing,School of Engineering,M.Tech in DevOps & SRE,9876543234,HOD004,DEAN001
+FAC025,Dr. Sameer Wagh,sameer.wagh@mit.edu,AssociateProfessor,Cloud Computing,School of Engineering,Ph.D. in Virtualization & Containers,9876543235,HOD004,DEAN001
+FAC026,Mr. Pranav Salunke,pranav.salunke@mit.edu,AssistantProfessor,Cloud Computing,School of Engineering,M.Tech in Cloud Native Engineering,9876543236,HOD004,DEAN001
+FAC027,Ms. Ritu Verma,ritu.verma@mit.edu,AssistantProfessor,Cloud Computing,School of Engineering,M.Tech in Serverless Frameworks,9876543237,HOD004,DEAN001
+FAC028,Dr. Alok Tripathi,alok.tripathi@mit.edu,Professor,Cloud Computing,School of Engineering,Ph.D. in Grid & Cloud Platforms,9876543238,HOD004,DEAN001
+HOD005,Dr. Dilip Tiwari,dilip.tiwari@mit.edu,Professor,Big Data Computing,School of Engineering,Ph.D. in Big Data Analytics,9876543241,HOD005,DEAN001
+FAC029,Dr. Sanjay Hegde,sanjay.hegde@mit.edu,AssociateProfessor,Big Data Computing,School of Engineering,Ph.D. in Massive Data Engineering,9876543242,HOD005,DEAN001
+FAC030,Ms. Rashmi Chougule,rashmi.chougule@mit.edu,AssistantProfessor,Big Data Computing,School of Engineering,M.Tech in Stream Analytics,9876543243,HOD005,DEAN001
+FAC031,Mr. Abhijit Karve,abhijit.karve@mit.edu,AssistantProfessor,Big Data Computing,School of Engineering,M.Tech in NoSQL Architecture,9876543244,HOD005,DEAN001
+FAC032,Dr. Pratibha Kale,pratibha.kale@mit.edu,AssociateProfessor,Big Data Computing,School of Engineering,Ph.D. in Parallel Processing,9876543245,HOD005,DEAN001
+FAC033,Mr. Mahesh Sangle,mahesh.sangle@mit.edu,AssistantProfessor,Big Data Computing,School of Engineering,M.Tech in Data Lake Technologies,9876543246,HOD005,DEAN001
+FAC034,Ms. Shweta Thorat,shweta.thorat@mit.edu,AssistantProfessor,Big Data Computing,School of Engineering,M.Tech in Business Intelligence,9876543247,HOD005,DEAN001
+FAC035,Dr. Girish Dixit,girish.dixit@mit.edu,Professor,Big Data Computing,School of Engineering,Ph.D. in Large-Scale Information Retrieval,9876543248,HOD005,DEAN001
+HOD006,Dr. Deepa Jadhav,deepa.jadhav@mit.edu,Professor,Cyber Security & Forensics,School of Engineering,Ph.D. in Network Security,9876543251,HOD006,DEAN001
+FAC036,Dr. Harish Sonawane,harish.sonawane@mit.edu,AssociateProfessor,Cyber Security & Forensics,School of Engineering,Ph.D. in Applied Cryptography,9876543252,HOD006,DEAN001
+FAC037,Ms. Pallavi Shinde,pallavi.shinde@mit.edu,AssistantProfessor,Cyber Security & Forensics,School of Engineering,M.Tech in Cyber Forensics,9876543253,HOD006,DEAN001
+FAC038,Mr. Sagar Gaikwad,sagar.gaikwad@mit.edu,AssistantProfessor,Cyber Security & Forensics,School of Engineering,M.Tech in Penetration Testing,9876543254,HOD006,DEAN001
+FAC039,Dr. Monali Bhalerao,monali.bhalerao@mit.edu,AssociateProfessor,Cyber Security & Forensics,School of Engineering,Ph.D. in Malware Reverse Engineering,9876543255,HOD006,DEAN001
+FAC040,Mr. Chetan Ghodke,chetan.ghodke@mit.edu,AssistantProfessor,Cyber Security & Forensics,School of Engineering,M.Tech in Threat Intelligence,9876543256,HOD006,DEAN001
+FAC041,Ms. Archana Gite,archana.gite@mit.edu,AssistantProfessor,Cyber Security & Forensics,School of Engineering,M.Tech in App Security,9876543257,HOD006,DEAN001
+FAC042,Dr. Pravin Londhe,pravin.londhe@mit.edu,Professor,Cyber Security & Forensics,School of Engineering,Ph.D. in Information Assurance,9876543258,HOD006,DEAN001
+HOD007,Dr. Devendra Deshpande,devendra.deshpande@mit.edu,Professor,BlockChain,School of Engineering,Ph.D. in Distributed Ledgers,9876543261,HOD007,DEAN001
+FAC043,Dr. Sunita Patil,sunita.patil@mit.edu,AssociateProfessor,BlockChain,School of Engineering,Ph.D. in Smart Contract Security,9876543262,HOD007,DEAN001
+FAC044,Mr. Omkar Chavan,omkar.chavan@mit.edu,AssistantProfessor,BlockChain,School of Engineering,M.Tech in Web3 & Tokenomics,9876543263,HOD007,DEAN001
+FAC045,Ms. Shruti Jagdale,shruti.jagdale@mit.edu,AssistantProfessor,BlockChain,School of Engineering,M.Tech in Cryptographic Protocols,9876543264,HOD007,DEAN001
+FAC046,Dr. Anand Kudale,anand.kudale@mit.edu,AssociateProfessor,BlockChain,School of Engineering,Ph.D. in Consensus Mechanisms,9876543265,HOD007,DEAN001
+FAC047,Mr. Akshay Babar,akshay.babar@mit.edu,AssistantProfessor,BlockChain,School of Engineering,M.Tech in Distributed Ledger Systems,9876543266,HOD007,DEAN001
+FAC048,Ms. Namrata Nikam,namrata.nikam@mit.edu,AssistantProfessor,BlockChain,School of Engineering,M.Tech in Enterprise Blockchain,9876543267,HOD007,DEAN001
+FAC049,Dr. Ravindra Tambe,ravindra.tambe@mit.edu,Professor,BlockChain,School of Engineering,Ph.D. in Decentralized Identity,9876543268,HOD007,DEAN001
+HOD008,Dr. Manisha Bondre,manisha.bondre@mit.edu,Professor,Core Engineering,School of Engineering,Ph.D. in Computational Sciences,9876543271,HOD008,DEAN001
+FAC050,Dr. Satish Mohite,satish.mohite@mit.edu,AssociateProfessor,Core Engineering,School of Engineering,Ph.D. in Applied Mathematics,9876543272,HOD008,DEAN001
+FAC051,Ms. Smita Bhujbal,smita.bhujbal@mit.edu,AssistantProfessor,Core Engineering,School of Engineering,M.Tech in Engineering Physics,9876543273,HOD008,DEAN001
+FAC052,Mr. Nilesh Dhage,nilesh.dhage@mit.edu,AssistantProfessor,Core Engineering,School of Engineering,M.Tech in Electronics Engineering,9876543274,HOD008,DEAN001
+FAC053,Dr. Rekha Suryavanshi,rekha.suryavanshi@mit.edu,AssociateProfessor,Core Engineering,School of Engineering,Ph.D. in Materials Science,9876543275,HOD008,DEAN001
+FAC054,Mr. Vinod Gaikwad,vinod.gaikwad@mit.edu,AssistantProfessor,Core Engineering,School of Engineering,M.Tech in Fluid Dynamics,9876543276,HOD008,DEAN001
+FAC055,Ms. Rohini Dhumal,rohini.dhumal@mit.edu,AssistantProfessor,Core Engineering,School of Engineering,M.Tech in Mechanical Systems,9876543277,HOD008,DEAN001
+FAC056,Dr. Balasaheb Phadtare,balasaheb.phadtare@mit.edu,Professor,Core Engineering,School of Engineering,Ph.D. in Systems Engineering,9876543278,HOD008,DEAN001

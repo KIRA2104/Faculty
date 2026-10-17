@@ -49,7 +49,7 @@ export default function HodDashboard() {
 
   const filteredFaculty = useMemo(() => {
     const q = search.trim().toLowerCase();
-    let result = facultyList.filter(f => 
+    const result = facultyList.filter(f =>
       (f.fullName || '').toLowerCase().includes(q) || 
       (f.employeeId || '').toLowerCase().includes(q)
     );
@@ -99,7 +99,7 @@ export default function HodDashboard() {
           MIT-ADT Department <span className="text-academic-gold">Command Hub</span>
         </h1>
         <p className="text-academic-slate/60 text-[10px] font-bold uppercase tracking-[0.25em] mt-3 flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-academic-gold"></span> Academic Performance Ledger & Verification Console
+          <span className="w-2 h-2 rounded-full bg-academic-gold"></span> Department Appraisal & Review Workspace
         </p>
       </div>
 
@@ -111,19 +111,17 @@ export default function HodDashboard() {
           icon={Users} 
         />
         <MetricTile 
-          label="Ledgers In Draft" 
+          label="Appraisals In Draft"
           value={stats.pending} 
           icon={ShieldAlert} 
-          trend="down"
         />
         <MetricTile 
           label="Verification Queue" 
           value={stats.submitted} 
           icon={ClipboardCheck} 
-          trend="up"
         />
         <MetricTile 
-          label="Audit Completed" 
+          label="Appraisals Finalized"
           value={stats.finalized} 
           icon={FileCheck} 
         />
@@ -144,7 +142,7 @@ export default function HodDashboard() {
         </div>
         
         <div className="flex items-center gap-4 w-full md:w-auto border-t md:border-t-0 md:border-l border-academic-border pt-4 md:pt-0 md:pl-6">
-          <span className="text-[10px] uppercase font-black text-academic-slate/60 tracking-[0.2em] whitespace-nowrap">Sort Registry</span>
+          <span className="text-[10px] uppercase font-black text-academic-slate/60 tracking-[0.2em] whitespace-nowrap">Sort Faculty</span>
           <select
             value={sortField}
             onChange={e => setSortField(e.target.value)}
@@ -163,7 +161,7 @@ export default function HodDashboard() {
       {/* PERSONNEL RECORD */}
       <AppraisalForm 
         title="Faculty Personnel Record"
-        subtitle="Departmental Performance Registry"
+        subtitle="Departmental Appraisal Records"
         data={filteredFaculty}
         keyExtractor={(f) => f.id}
         columns={[
@@ -240,7 +238,7 @@ export default function HodDashboard() {
             className: "w-[15%]"
           },
           {
-            header: 'Audit Action',
+            header: 'Review Action',
             accessor: (f) => {
               const appraisalId = f.appraisals?.[0]?.id;
 
@@ -253,7 +251,7 @@ export default function HodDashboard() {
                     appraisalId ? "text-academic-dark hover:text-academic-gold" : "text-slate-200 cursor-not-allowed"
                   )}
                 >
-                  Verify Ledger <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                  Review Appraisal <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                 </button>
               );
             },

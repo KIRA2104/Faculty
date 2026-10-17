@@ -79,7 +79,7 @@ export function FacultyIntelligenceCard({
       <div className={cn("bg-academic-paper/30 border border-dashed border-academic-border rounded-sm p-12 flex flex-col items-center justify-center text-center", className)}>
         <Wand2 className="w-8 h-8 text-academic-slate/30 mb-4" />
         <h3 className="font-serif text-lg font-bold text-academic-slate/50">Intelligence Hub</h3>
-        <p className="text-[10px] text-academic-slate/40 uppercase tracking-widest mt-2 font-bold">Select a faculty member from the registry to generate actionable insights</p>
+        <p className="text-[10px] text-academic-slate/40 uppercase tracking-widest mt-2 font-bold">Select a faculty member to view appraisal insights</p>
       </div>
     );
   }
@@ -93,7 +93,7 @@ export function FacultyIntelligenceCard({
             <h3 className="text-[13px] font-serif italic text-white">Intelligence Engine</h3>
           </div>
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/50">
-            AI Performance Audit — {facultyName?.toUpperCase() || 'MR. KAVITA PATIL'}
+            AI Appraisal Summary — {facultyName?.toUpperCase() || 'MR. KAVITA PATIL'}
           </div>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function FacultyIntelligenceCard({
               </div>
               <div className="absolute inset-0 rounded-full border border-academic-gold/20 animate-ping -z-10" />
             </div>
-            <h4 className="font-serif text-xl font-bold text-academic-dark mb-2">Audit Insights Ready</h4>
+            <h4 className="font-serif text-xl font-bold text-academic-dark mb-2">Appraisal Insights Ready</h4>
             <p className="text-[9px] text-academic-slate uppercase tracking-[0.1em] mb-8 max-w-[260px] leading-relaxed font-bold opacity-70">
               Launch the engine to generate a strategic AI performance summary and roadmap.
             </p>

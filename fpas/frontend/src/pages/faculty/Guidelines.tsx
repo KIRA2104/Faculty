@@ -96,7 +96,7 @@ export default function FacultyGuidelines() {
         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-academic-slate/60 mb-3">Institutional Policy — Appraisal Framework</p>
         <h1 className="font-sans text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none text-academic-dark mb-6">Appraisal Guidelines</h1>
         <p className="text-academic-slate text-sm max-w-2xl font-medium leading-relaxed">
-          Comprehensive procedural standards for the MIT-ADT Faculty Appraisal ecosystem. Each section defines data entry rules, evidence requirements, and audit-ready submission protocols.
+          Comprehensive procedural standards for the MIT-ADT Faculty Appraisal System. Each section defines entry rules, evidence requirements, and review-ready submission steps.
         </p>
       </div>
 
@@ -153,7 +153,7 @@ export default function FacultyGuidelines() {
                     </div>
                     <div className="text-left">
                       <p className={cn("text-base font-black uppercase tracking-tight", isOpen ? "text-white" : "text-academic-dark")}>{sec.title}</p>
-                      <p className={cn("text-[10px] font-bold uppercase tracking-[0.2em] mt-1.5", isOpen ? "text-white/60" : "text-academic-slate/60")}>Audit Cap: {sec.maxMarks} Marks — {sec.guidelines.length} Protocols</p>
+                      <p className={cn("text-[10px] font-bold uppercase tracking-[0.2em] mt-1.5", isOpen ? "text-white/60" : "text-academic-slate/60")}>Maximum Score: {sec.maxMarks} Marks — {sec.guidelines.length} Requirements</p>
                     </div>
                   </div>
                   {isOpen ? <ChevronDown size={16} className="text-academic-slate" /> : <ChevronRight size={16} className="text-academic-slate" />}
@@ -218,7 +218,7 @@ export default function FacultyGuidelines() {
       {/* SCORING BAND TABLE */}
       <div className="bg-white border border-academic-border rounded-sm overflow-hidden mb-14 shadow-xl">
         <div className="bg-mit-gradient px-8 py-6">
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">Institutional Audit Metadata</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/70 mb-1">Appraisal Submission Details</p>
           <h3 className="text-xl font-black uppercase tracking-tighter text-white">Performance Band Matrix</h3>
         </div>
         <div className="overflow-x-auto">

@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   BarChart3,
   Settings2,
-  FileUp,
   Clock,
   ShieldCheck,
   Calendar,
@@ -179,36 +178,28 @@ export default function Dashboard() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <MetricTile
-                    label="System Users"
+                    label="Faculty in registry"
                     value={data?.metrics?.totalFaculty || 0}
-                    subValue="+4 New This Week"
-                    trend="up"
+                    subValue="Faculty records across the institution"
                     icon={Users}
-                    trendData={[100, 105, 108, 110, 115, 118, 122]}
                   />
                   <MetricTile
-                    label="Submission Rate"
+                    label="Faculty submission rate"
                     value={`${Math.round(((data?.metrics?.totalSubmissions || 0) / (data?.metrics?.totalFaculty || 1)) * 100)}%`}
-                    subValue={`${data?.metrics?.totalSubmissions || 0} Total Forms`}
-                    trend="up"
+                    subValue={`${data?.metrics?.totalSubmissions || 0} submitted · ${data?.metrics?.totalFaculty || 0} faculty`}
                     icon={ClipboardList}
-                    trendData={[45, 50, 52, 60, 68, 72, 75]}
                   />
                   <MetricTile
-                    label="Average Score"
+                    label="Approved average score"
                     value={data?.metrics?.avgScore || 0}
-                    subValue="Institutional Avg"
-                    trend="up"
+                    subValue={`${data?.metrics?.completedAppraisals || 0} approved appraisals`}
                     icon={TrendingUp}
-                    trendData={[180, 195, 210, 205, 215, 220, 225]}
                   />
                   <MetricTile
-                    label="Verified Logs"
+                    label="Recent import activity"
                     value={data?.auditLogs?.length || 0}
-                    subValue="Recent System Actions"
-                    trend="neutral"
+                    subValue="Import records returned in the latest activity check"
                     icon={Activity}
-                    trendData={[10, 25, 40, 15, 30, 20, 12]}
                   />
                 </div>
 
@@ -298,7 +289,7 @@ export default function Dashboard() {
                     <div className="text-3xl font-serif text-academic-dark">
                       {data?.statusStats?.find((s: any) => s.status === 'APPROVED')?.count || 0}
                     </div>
-                    <div className="text-[10px] text-academic-slate mt-2 italic">Institutional audit ready</div>
+                    <div className="text-[10px] text-academic-slate mt-2 italic">Appraisal cycle ready</div>
                   </div>
                 </div>
 
@@ -419,7 +410,7 @@ export default function Dashboard() {
                   <div className="p-6 bg-amber-50 border border-amber-100 rounded-sm">
                     <div className="flex items-center gap-3 mb-4">
                       <AlertCircle size={18} className="text-amber-500" />
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-amber-700">Audit Status</h4>
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-amber-700">Appraisal Review Status</h4>
                     </div>
                     <div className="text-lg font-black text-amber-800">REQUIRED</div>
                     <div className="text-[10px] text-amber-600 mt-1 uppercase font-bold">14 Records Pending</div>

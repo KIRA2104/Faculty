@@ -11,7 +11,8 @@ export default defineConfig({
     },
   },
   server: {
-    host: true,
+    port: 5180,
+    host: '127.0.0.1',
     allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".trycloudflare.com"],
     proxy: {
       '/api': {

@@ -311,7 +311,7 @@ const ExtensionActivitiesGrid: React.FC<BaseGridProps> = ({
           )}
           
           <div className="px-4 py-1.5 bg-[#047857] text-white rounded-full text-[9px] font-black uppercase tracking-[0.2em] shadow-lg">
-             Registry Entry: Extension Social Service
+             Appraisal Section: Extension Social Service
           </div>
         </div>
 

@@ -8,13 +8,10 @@ import {
   Clock, 
   ShieldCheck, 
   AlertCircle,
-  MoreVertical,
   Edit3,
-  Trash2,
   CheckCircle2,
   Lock,
   Unlock,
-  ChevronRight,
   Database
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
@@ -86,7 +83,7 @@ export default function CycleRegistry() {
         <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-academic-border pb-10">
           <div>
             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-academic-slate/40 mb-3 italic">University Intelligence Hub — Temporal Governance</p>
-            <h1 className="font-sans text-5xl font-black text-academic-dark uppercase tracking-tighter leading-none">Cycle Registry</h1>
+            <h1 className="font-sans text-5xl font-black text-academic-dark uppercase tracking-tighter leading-none">Appraisal Cycles</h1>
             <div className="flex items-center gap-4 mt-6">
               <span className="flex items-center gap-2 px-3 py-1 bg-academic-paper border border-academic-border rounded-sm text-[9px] font-black uppercase tracking-widest text-academic-dark">
                 <Database size={12} className="text-academic-dark/40" /> Active Master Record

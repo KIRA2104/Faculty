@@ -288,7 +288,7 @@ const InstituteContributionGrid: React.FC<BaseGridProps> = ({
           )}
           
           <div className="px-5 py-1.5 bg-[#4a148c] text-white rounded-full text-[9px] font-black uppercase tracking-[0.2em] shadow-lg">
-             Registry Entry: Internal Institutional Growth
+             Appraisal Section: Internal Institutional Growth
           </div>
         </div>
 

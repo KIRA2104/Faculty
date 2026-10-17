@@ -112,7 +112,8 @@ router.get('/me', authenticate, async (req: any, res) => {
     }
 
     const faculty = await prisma.faculty.findUnique({
-      where: { id: req.user.id }
+      where: { id: req.user.id },
+      select: { id: true, employeeId: true, fullName: true, email: true, departmentId: true, designation: true, qualification: true, dateOfJoining: true, phoneNumber: true, specialization: true, experienceYears: true, isActive: true }
     });
     res.json({ user: faculty, role: req.user.role });
   } catch (error) {

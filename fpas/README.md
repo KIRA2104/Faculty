@@ -10,7 +10,7 @@
   <h3 align="center">Faculty Performance Appraisal System (FPAS) 🎓</h3>
 
   <p align="center">
-    An enterprise-grade, hierarchical web application for digitizing, calculating, and auditing academic faculty performance records with zero-cost local AI insights.
+    A hierarchical web application for digitizing, calculating, and auditing academic faculty performance records with local AI insights.
     <br />
     <br />
     <a href="./EXPLAIN.md"><strong>Explore the architecture docs »</strong></a>
@@ -31,7 +31,7 @@ The Faculty Performance Appraisal System (FPAS) is tailored for higher education
 
 Here's why FPAS is different:
 * **Workflow Constraints:** Strict progression matrix. An appraisal goes `DRAFT` ➔ `SUBMITTED` ➔ `HOD_REVIEW` ➔ `DEAN_REVIEW` ➔ `LOCKED`.
-* **Zero-Cost AI Audit:** Uses a pure-local instance of Ollama (`gemma3:1b`) to generate an intelligent, professional 800-word qualitative performance summary. Completely bypasses cloud LLM fees.
+* **Local AI Audit:** Uses a local Ollama instance (`gemma3:1b`) for appraisal summaries and growth insights. Appraisal data stays with the configured local Ollama service.
 * **Auto-Calculated KPIs:** 20+ precise parameters spread across 5 Academic Sections (Teaching, Research, Outreach, Institutional Service, Competencies) calculated instantly via smart weighing algorithms.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -72,18 +72,19 @@ Ensure you have the following installed on your machine:
    ```
 2. Navigate to backend and install NPM packages
    ```sh
-   cd Faculty/backend
+   cd Faculty/fpas/backend
    npm install
    ```
 3. Initialize the `.env` file in the `backend/` directory
    ```env
    PORT=3000
    JWT_SECRET="super-secret-key-change-me"
-   FRONTEND_URL="http://localhost:5173"
+   FRONTEND_URL="http://localhost:5180"
    DATABASE_URL="postgresql://username:password@localhost:5432/fpas_db?schema=public"
 
    OLLAMA_API_URL="http://127.0.0.1:11434/api/generate"
    OLLAMA_MODEL="gemma3:1b"
+   OLLAMA_TIMEOUT_MS="120000"
    ```
 4. Push the schema and seed the database with testing accounts
    ```sh
@@ -119,9 +120,9 @@ cd frontend
 npm run dev
 ```
 
-Point your browser to `http://localhost:5173`. 
+Point your browser to `http://localhost:5180`.
 
-*Testing Credentials:* Refer to `backend/prisma/seed-users.ts` for dummy passwords linked to Dean, HoD, and Faculty test accounts.
+*Testing Credentials:* Seeded accounts and sample data are defined in `fpas/backend/prisma/seed.ts`.
 
 _For a deep-dive into the codebase and routes, please refer to the [Architecture EXPLAIN Doc](https://github.com/KIRA2104/Faculty/blob/main/EXPLAIN.md)_
 

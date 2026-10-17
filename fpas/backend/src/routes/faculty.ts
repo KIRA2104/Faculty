@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import prisma from '../lib/prisma';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireRole } from '../middleware/auth';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -64,7 +64,7 @@ const upload = multer({
   }
 });
 
-router.use(authenticate);
+router.use(authenticate, requireRole(['FACULTY', 'HOD', 'DEAN']));
 
 // GET /api/faculty/appraisal
 router.get('/appraisal', async (req: any, res) => {
@@ -212,7 +212,8 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
     }
 
     const appraisal = await prisma.appraisal.findFirst({
-      where: { facultyId: req.user.id, cycle: { status: "OPEN" } }
+      where: { facultyId: req.user.id, cycle: { status: "OPEN" } },
+      include: { cycle: true }
     });
 
     if (!appraisal) {
@@ -222,12 +223,10 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
     if (appraisal.status !== 'DRAFT') {
       return res.status(403).json({ error: 'Appraisal is not in DRAFT state' });
     }
+    if (new Date() > appraisal.cycle.selfDeadline) return res.status(403).json({ error: 'The self-appraisal deadline has passed' });
 
-    const validatedData = validation.data as Record<string, unknown>;
-    const computedScore =
-      typeof validatedData.calculatedScore === 'number'
-        ? validatedData.calculatedScore
-        : computeKpiScore(kpi, validatedData);
+    const validatedData = validation.data as Record<string, any>;
+    const computedScore = computeKpiScore(kpi, validatedData);
 
     const kpiScore = await prisma.kpiScore.upsert({
       where: {
@@ -266,15 +265,34 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
 
   if (!file) return res.status(400).json({ error: 'File is missing' });
 
+  const rejectUpload = (status: number, error: string) => {
+    fs.unlink(file.path, () => undefined);
+    return res.status(status).json({ error });
+  };
+
+  const header = Buffer.alloc(8);
+  const fd = fs.openSync(file.path, 'r');
+  const bytesRead = fs.readSync(fd, header, 0, header.length, 0);
+  fs.closeSync(fd);
+  const signature = header.subarray(0, bytesRead);
+  const isPdf = signature.subarray(0, 5).toString() === '%PDF-';
+  const isPng = signature.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const isJpeg = signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff;
+  if (!((file.mimetype === 'application/pdf' && isPdf) || (file.mimetype === 'image/png' && isPng) || ((file.mimetype === 'image/jpeg' || file.mimetype === 'image/jpg') && isJpeg))) {
+    return rejectUpload(400, 'File contents do not match an allowed PDF, JPEG, or PNG type');
+  }
+
   try {
     const appraisal = await prisma.appraisal.findFirst({
-      where: { facultyId: req.user.id, cycle: { status: "OPEN" } }
+      where: { facultyId: req.user.id, cycle: { status: "OPEN" } },
+      include: { cycle: true }
     });
 
-    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    if (!appraisal) return rejectUpload(404, 'Appraisal not found');
     if (appraisal.status !== 'DRAFT') {
-      return res.status(403).json({ error: 'Evidence can only be uploaded while the appraisal is in DRAFT' });
+      return rejectUpload(403, 'Evidence can only be uploaded while the appraisal is in DRAFT');
     }
+    if (new Date() > appraisal.cycle.selfDeadline) return rejectUpload(403, 'The self-appraisal deadline has passed');
 
     // Ensure KPI score record exists (create lazily if not yet saved)
     const kpiScore = await prisma.kpiScore.upsert({
@@ -300,6 +318,7 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
 
     res.json({ evidence });
   } catch (error: any) {
+    fs.unlink(file.path, () => undefined);
     res.status(500).json({ error: error.message });
   }
 });
@@ -383,12 +402,13 @@ router.post('/appraisal/submit', async (req: any, res) => {
         facultyId: req.user.id,
         cycleId: cycle.id
       },
-      include: { kpiScores: { include: { evidenceFiles: true } } }
+    include: { kpiScores: { include: { evidenceFiles: true } }, cycle: true }
     });
 
     if (!appraisal || appraisal.status !== 'DRAFT') {
       return res.status(400).json({ error: 'Appraisal cannot be submitted' });
     }
+    if (new Date() > appraisal.cycle.selfDeadline) return res.status(403).json({ error: 'The self-appraisal deadline has passed' });
 
     const updated = await prisma.appraisal.update({
       where: { id: appraisal.id },

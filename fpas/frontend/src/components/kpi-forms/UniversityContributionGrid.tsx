@@ -290,7 +290,7 @@ const UniversityContributionGrid: React.FC<BaseGridProps> = ({
           )}
           
           <div className="px-5 py-1.5 bg-[#4a148c] text-white rounded-full text-[9px] font-black uppercase tracking-[0.2em] shadow-lg">
-             Registry Entry: Statutory Council
+             Appraisal Section: Statutory Council
           </div>
         </div>
 

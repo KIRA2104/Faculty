@@ -56,7 +56,7 @@ export default function ArchivePortal() {
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-6">
             <div className="bg-academic-gold text-academic-dark px-3 py-1 rounded-sm text-[10px] font-bold uppercase tracking-[0.2em] flex items-center gap-2">
-              <ShieldCheck size={12} /> Registry Archive
+              <ShieldCheck size={12} /> Appraisal Archive
             </div>
             <span className="text-academic-paper/40 text-[10px] font-bold uppercase tracking-widest">
               Appraisal ID: {appraisal?.id?.slice(0, 8)}
@@ -169,7 +169,7 @@ export default function ArchivePortal() {
                     </div>
                     {isOverridden && (
                       <span className="text-[8px] font-bold text-academic-gold uppercase tracking-tighter">
-                        Auditor Adjusted
+                        Reviewer Adjusted
                       </span>
                     )}
                   </div>
@@ -184,7 +184,7 @@ export default function ArchivePortal() {
                 return (
                   <div className="bg-academic-paper border border-academic-border/50 p-4 rounded-sm min-h-[60px] relative overflow-hidden">
                      <p className="text-[11px] text-academic-slate leading-relaxed italic relative z-10">
-                       {scoreObj?.remarks || "No registry observations recorded for this item."}
+                       {scoreObj?.remarks || "No reviewer notes recorded for this item."}
                      </p>
                      <div className="absolute top-0 right-0 p-1 opacity-10">
                        <FileText size={40} />

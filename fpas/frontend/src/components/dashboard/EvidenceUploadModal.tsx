@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { X, Upload, FileText, Trash2, Loader2, AlertCircle, CheckCircle2, Eye } from 'lucide-react';
+import { X, Upload, FileText, Trash2, Loader2, AlertCircle, CheckCircle2, Eye, ScanSearch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -12,6 +12,8 @@ interface EvidenceFile {
   fileSizeKb: number;
   uploadedAt?: string;
   createdAt?: string; // fallback
+  aiVerification?: any;
+  aiVerifiedAt?: string | null;
 }
 
 interface EvidenceUploadModalProps {
@@ -39,11 +41,14 @@ export function EvidenceUploadModal({
   const isDean = location.pathname.startsWith('/dean');
   const isHod = location.pathname.startsWith('/hod');
   const apiPrefix = isDean ? 'dean' : isHod ? 'hod' : 'faculty';
+  const supportsPublicationReview = ['2.1', '2.2'].includes(kpiCode);
 
   const [files, setFiles] = useState<EvidenceFile[]>(existingFiles);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [verifyingFileId, setVerifyingFileId] = useState<string | null>(null);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
 
   useEffect(() => {
     setFiles(existingFiles);
@@ -109,6 +114,19 @@ export function EvidenceUploadModal({
     }
   };
 
+  const handleAiReview = async (fileId: string) => {
+    try {
+      setVerifyingFileId(fileId);
+      setVerificationError(null);
+      const response = await axios.post(`/api/evidence-review/${fileId}/analyze`);
+      setFiles(current => current.map(file => file.id === fileId ? { ...file, ...response.data } : file));
+    } catch (err: any) {
+      setVerificationError(err.response?.data?.error || 'Could not analyze this evidence.');
+    } finally {
+      setVerifyingFileId(null);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-academic-dark/60 backdrop-blur-sm animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-lg border border-academic-border shadow-2xl rounded-sm overflow-hidden animate-in zoom-in-95 duration-300">
@@ -142,6 +160,13 @@ export function EvidenceUploadModal({
             <div className="mb-4 p-3 bg-emerald-50 border border-emerald-100 rounded-sm flex items-start gap-3 animate-in slide-in-from-top-2">
               <CheckCircle2 className="text-emerald-500 shrink-0 mt-0.5" size={16} />
               <p className="text-xs font-medium text-emerald-800">{success}</p>
+            </div>
+          )}
+
+          {verificationError && (
+            <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-sm flex items-start gap-3">
+              <AlertCircle className="text-amber-600 shrink-0 mt-0.5" size={16} />
+              <p className="text-xs font-medium text-amber-900">{verificationError}</p>
             </div>
           )}
 
@@ -193,52 +218,70 @@ export function EvidenceUploadModal({
               <div className="max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
                 {files.map(file => {
                   const viewUrl = `/api/${apiPrefix}/appraisal/evidence/${file.id}?token=${token}`;
+                  const review = file.aiVerification;
                   return (
-                    <div key={file.id} className="flex items-center justify-between p-3 bg-white border border-academic-border group hover:border-academic-gold transition-all mb-2">
-                      <div className="flex items-center gap-3 overflow-hidden">
-                        <div className="p-2 bg-academic-paper rounded-sm text-academic-dark">
-                          <FileText size={16} />
+                    <div key={file.id} className="p-3 bg-white border border-academic-border group hover:border-academic-gold transition-all mb-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className="p-2 bg-academic-paper rounded-sm text-academic-dark">
+                            <FileText size={16} />
+                          </div>
+                          <div className="overflow-hidden">
+                            <a
+                              href={viewUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-bold text-academic-dark truncate leading-tight mb-0.5 hover:text-academic-gold hover:underline block text-left"
+                            >
+                              {file.fileName}
+                            </a>
+                            <p className="text-[10px] text-academic-slate font-medium">
+                              {(file.fileSizeKb / 1024).toFixed(2)} MB • {new Date(file.uploadedAt || file.createdAt || Date.now()).toLocaleDateString()}
+                            </p>
+                          </div>
                         </div>
-                        <div className="overflow-hidden">
-                          <a
-                            href={viewUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs font-bold text-academic-dark truncate leading-tight mb-0.5 hover:text-academic-gold hover:underline block text-left"
-                          >
-                            {file.fileName}
+                        <div className="flex items-center gap-2 shrink-0">
+                          {isReadOnly && supportsPublicationReview && (
+                            <button
+                              onClick={() => handleAiReview(file.id)}
+                              disabled={verifyingFileId === file.id}
+                              className="flex items-center gap-1.5 px-2 py-1.5 text-[9px] font-bold uppercase tracking-wide border border-academic-border text-academic-dark hover:border-academic-gold disabled:opacity-50"
+                              title="Send this file to Gemini for AI-assisted review"
+                            >
+                              {verifyingFileId === file.id ? <Loader2 size={12} className="animate-spin" /> : <ScanSearch size={12} />}
+                              {verifyingFileId === file.id ? 'Checking' : review ? 'Recheck' : 'AI Review'}
+                            </button>
+                          )}
+                          <a href={viewUrl} target="_blank" rel="noopener noreferrer" className="p-1.5 text-academic-slate hover:text-academic-gold transition-colors" title="View Evidence">
+                            <Eye size={14} />
                           </a>
-                          <p className="text-[10px] text-academic-slate font-medium">
-                            {(file.fileSizeKb / 1024).toFixed(2)} MB • {new Date(file.uploadedAt || file.createdAt || Date.now()).toLocaleDateString()}
-                          </p>
+                          {!isReadOnly && (
+                            <button onClick={() => handleDelete(file.id)} className="p-1.5 text-academic-slate hover:text-red-500 transition-colors" title="Delete Evidence">
+                              <Trash2 size={14} />
+                            </button>
+                          )}
                         </div>
                       </div>
-                      
-                      <div className="flex items-center gap-2">
-                        <a 
-                          href={viewUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 text-academic-slate hover:text-academic-gold transition-colors"
-                          title="View Evidence"
-                        >
-                          <Eye size={14} />
-                        </a>
-                        {!isReadOnly && (
-                          <button 
-                            onClick={() => handleDelete(file.id)}
-                            className="p-1.5 text-academic-slate hover:text-red-500 transition-colors"
-                            title="Delete Evidence"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
+                      {review && (
+                        <div className="mt-3 border-t border-academic-border pt-3 text-[11px] text-academic-slate space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <strong className="uppercase tracking-wider text-academic-dark">AI-assisted review · human decision required</strong>
+                            {file.aiVerifiedAt && <span>{new Date(file.aiVerifiedAt).toLocaleString()}</span>}
+                          </div>
+                          <p><b>Document:</b> {review.extracted?.documentType || 'Unclear'}{review.extracted?.title ? ` · ${review.extracted.title}` : ''}</p>
+                          {review.extracted?.authors?.length > 0 && <p><b>Authors:</b> {review.extracted.authors.join(', ')}</p>}
+                          <p><b>DOI lookup:</b> {review.externalCheck?.status?.replaceAll('_', ' ') || 'Not checked'} — {review.externalCheck?.message}</p>
+                          {review.externalCheck?.record?.url && <a href={review.externalCheck.record.url} target="_blank" rel="noopener noreferrer" className="text-academic-gold underline">Open DOI registry record</a>}
+                          {review.flags?.length > 0 && <ul className="list-disc pl-4 space-y-1">{review.flags.map((flag: string, index: number) => <li key={index}>{flag}</li>)}</ul>}
+                          <p className="italic">{review.disclaimer}</p>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
             )}
+            {isReadOnly && supportsPublicationReview && <p className="text-[10px] text-academic-slate italic">AI Review sends the selected file to Google Gemini and checks any extracted DOI with Crossref or DataCite. Free-tier submissions may be used by Google to improve its products, so use public/sample files or an institution-approved plan for real evidence. Findings are advisory; the reviewer makes the decision.</p>}
           </div>
         </div>
 

@@ -82,6 +82,7 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
     if (!appraisal) {
       return res.status(404).json({ error: 'Appraisal record not found in your department' });
     }
+
     res.json({ appraisal });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -114,14 +115,18 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
     if (!appraisal) {
       return res.status(404).json({ error: 'Appraisal not found in your department' });
     }
+    if (!['SUBMITTED', 'HOD_REVIEW'].includes(appraisal.status)) {
+      return res.status(403).json({ error: 'HoD scoring is allowed only during the HoD review stage' });
+    }
+    if (new Date() > appraisal.cycle.hodDeadline) return res.status(403).json({ error: 'The HoD review deadline has passed' });
 
     const parsedScore = (hodScore !== undefined && hodScore !== null && hodScore !== "") ? parseFloat(hodScore) : undefined;
 
     // VALIDATION: Check against maxMarks
     if (parsedScore !== undefined) {
       const kpi = await prisma.kpiMaster.findUnique({ where: { kpiCode } });
-      if (kpi && (parsedScore < 0 || parsedScore > kpi.maxMarks)) {
-        return res.status(400).json({ error: `Score must be between 0 and ${kpi.maxMarks}` });
+      if (!Number.isFinite(parsedScore) || !kpi || parsedScore < 0 || parsedScore > kpi.maxMarks) {
+        return res.status(400).json({ error: `Score must be a finite value between 0 and ${kpi?.maxMarks ?? 'the configured maximum'}` });
       }
     }
 
@@ -160,6 +165,7 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     if (!['SUBMITTED', 'HOD_REVIEW'].includes(appraisal.status)) {
       return res.status(400).json({ error: 'Only submitted appraisals can be forwarded to the Dean' });
     }
+    if (new Date() > appraisal.cycle.hodDeadline) return res.status(403).json({ error: 'The HoD review deadline has passed' });
 
     // 1. Sync totals
     await recalculateAppraisalTotals(appraisalId);

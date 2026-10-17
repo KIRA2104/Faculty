@@ -312,7 +312,7 @@ const IndustryInteractionGrid: React.FC<BaseGridProps> = ({
           )}
           
           <div className="px-4 py-1.5 bg-[#047857] text-white rounded-full text-[9px] font-black uppercase tracking-[0.2em] shadow-lg">
-             Registry Entry: Corporate Linkage
+             Appraisal Section: Corporate Linkage
           </div>
         </div>
 

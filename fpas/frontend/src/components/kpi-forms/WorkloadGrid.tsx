@@ -132,7 +132,7 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
             <ChevronLeft size={20} />
           </button>
           <div>
-            <h2 className="font-serif text-2xl font-bold text-academic-dark">KPI 1.1: Academic Registry</h2>
+            <h2 className="font-serif text-2xl font-bold text-academic-dark">KPI 1.1: Teaching Workload</h2>
             <p className="text-[10px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-0.5">Teaching Workload & Completion Form</p>
           </div>
         </div>
@@ -370,7 +370,7 @@ const WorkloadGrid: React.FC<BaseGridProps> = ({
 
             {/* GRAND TOTAL footer */}
             <tr className="bg-academic-dark text-academic-paper font-serif font-bold text-xs">
-              <td colSpan={3} className="px-6 py-3 text-right uppercase tracking-[0.3em] text-[9px] opacity-70">Registry Aggregate</td>
+              <td colSpan={3} className="px-6 py-3 text-right uppercase tracking-[0.3em] text-[9px] opacity-70">Appraisal Total</td>
               <td colSpan={3} className="text-center border-x border-white/5 opacity-80">{totalAllotted}</td>
               <td colSpan={4} className="text-center border-x border-white/5 text-academic-gold">{totalConducted}</td>
               <td className="text-center bg-white text-academic-dark text-sm font-black italic">

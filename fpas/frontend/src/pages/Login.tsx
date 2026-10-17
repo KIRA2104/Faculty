@@ -13,6 +13,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
   const navigate = useNavigate();
   const { login } = useAuth();
 
@@ -32,6 +34,23 @@ export default function Login() {
 
     } catch (err: any) {
       setError(err.response?.data?.error || 'Login failed');
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    setResetMessage('');
+    if (!employeeId.trim()) {
+      setResetMessage('Enter your Employee ID above first.');
+      return;
+    }
+    setResetLoading(true);
+    try {
+      const response = await axios.post('/api/auth/forgot-password', { employeeId: employeeId.trim() });
+      setResetMessage(response.data.message);
+    } catch (err: any) {
+      setResetMessage(err.response?.data?.error || 'Could not send the password instructions. Please try again later.');
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -82,8 +101,14 @@ export default function Login() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+              <div className="flex justify-end">
+                <button type="button" onClick={handlePasswordReset} disabled={resetLoading} className="text-xs font-medium text-academic-dark underline underline-offset-4 disabled:opacity-50">
+                  {resetLoading ? 'Sending instructions…' : 'Forgot password?'}
+                </button>
+              </div>
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
+            {resetMessage && <p role="status" className="text-sm text-academic-slate">{resetMessage}</p>}
             <Button type="submit" className="w-full">
               Sign In
             </Button>

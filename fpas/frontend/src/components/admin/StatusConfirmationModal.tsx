@@ -84,7 +84,7 @@ export function StatusConfirmationModal({
             </p>
             <p className="text-xs text-academic-slate/70">
               {targetStatus 
-                ? "This will restore full access to the appraisal portal and re-include them in active personnel audits." 
+                ? "This will restore full access to the appraisal portal and include them in active appraisal reviews."
                 : "This will revoke access to the appraisal portal and move the profile to the Deactivated Registry."}
             </p>
           </div>

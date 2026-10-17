@@ -9,9 +9,10 @@ import { z } from 'zod';
 import { Response } from 'express';
 
 import { randomUUID } from 'crypto';
+import { generateAiReport } from '../services/aiReportService';
 
 const router = Router();
-const upload = multer({ dest: 'uploads/csv/' });
+const upload = multer({ dest: 'uploads/csv/', limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
 
 // Zod Schema for Row Validation
 const FacultyImportRowSchema = z.object({
@@ -81,6 +82,8 @@ router.post('/faculty/import-preview', upload.single('file'), async (req: any, r
       skip_empty_lines: true,
       trim: true
     }) as any[];
+
+    if (records.length > 2000) throw new Error('CSV import is limited to 2,000 rows per upload');
 
     const previewRows = await Promise.all(records.map(async (record) => {
       // Normalize keys
@@ -284,7 +287,7 @@ router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
     }
   });
 
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5180';
 
   try {
     const where: any = { isActive: true };
@@ -326,7 +329,7 @@ router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
           subject: 'Account Setup: University Personnel Portal',
           html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 40px; color: #1e293b;">
-              <h2 style="color: #0f172a; font-size: 24px; margin-bottom: 20px;">Welcome to the Academic Ledger, ${faculty.fullName}</h2>
+              <h2 style="color: #0f172a; font-size: 24px; margin-bottom: 20px;">Welcome to the Faculty Appraisal System, ${faculty.fullName}</h2>
               <p style="font-size: 16px; line-height: 1.6; margin-bottom: 24px;">Your faculty appraisal account has been created. Click the button below to set your password:</p>
               <a href="${setupLink}" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Set Up My Password</a>
               <p style="font-size: 13px; color: #64748b; margin-top: 32px;">This link expires in 24 hours.</p>
@@ -604,13 +607,20 @@ router.patch('/cycles/:id/status', async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
   try {
-    const updated = await prisma.appraisalCycle.update({
-      where: { id },
-      data: { status }
-    });
+    const allowedStatuses = ['OPEN', 'REVIEW', 'CLOSED', 'LOCKED'];
+    if (!allowedStatuses.includes(status)) return res.status(400).json({ error: 'Invalid cycle status' });
+    const updated = await prisma.$transaction(async (tx) => {
+      const cycle = await tx.appraisalCycle.findUnique({ where: { id } });
+      if (!cycle) throw Object.assign(new Error('Cycle not found'), { statusCode: 404 });
+      if (status === 'OPEN') {
+        const otherOpen = await tx.appraisalCycle.findFirst({ where: { status: 'OPEN', id: { not: id } } });
+        if (otherOpen) throw Object.assign(new Error(`Cycle ${otherOpen.academicYear} is already OPEN`), { statusCode: 409 });
+      }
+      return tx.appraisalCycle.update({ where: { id }, data: { status } });
+    }, { isolationLevel: 'Serializable' });
     res.json({ cycle: updated });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    res.status(error.statusCode || 500).json({ error: error.message });
   }
 });
 
@@ -648,7 +658,12 @@ router.post('/cycles', async (req: any, res: Response) => {
       return res.status(400).json({ error: `Academic year ${academicYear} already exists.` });
     }
 
-    const cycle = await prisma.appraisalCycle.create({
+    const cycle = await prisma.$transaction(async (tx) => {
+      const open = await tx.appraisalCycle.findFirst({ where: { status: 'OPEN' } });
+      if (open) throw Object.assign(new Error(`Cycle ${open.academicYear} is already OPEN. Close it before creating a new one.`), { statusCode: 409 });
+      const duplicate = await tx.appraisalCycle.findFirst({ where: { academicYear } });
+      if (duplicate) throw Object.assign(new Error(`Academic year ${academicYear} already exists.`), { statusCode: 409 });
+      return tx.appraisalCycle.create({
       data: {
         academicYear,
         startDate: parsedStartDate,
@@ -657,10 +672,11 @@ router.post('/cycles', async (req: any, res: Response) => {
         deanDeadline: parsedDeanDeadline,
         status: 'OPEN'
       }
-    });
+      });
+    }, { isolationLevel: 'Serializable' });
     res.json({ cycle });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    res.status(error.statusCode || 500).json({ error: error.message });
   }
 });
 
@@ -720,6 +736,35 @@ router.get('/logs', async (req: any, res: Response) => {
     res.json({ logs });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/audit/reports', async (_req: any, res: Response) => {
+  try {
+    const appraisals = await prisma.appraisal.findMany({
+      where: { status: { not: 'DRAFT' } },
+      include: { faculty: { include: { department: true } }, cycle: true },
+      orderBy: { updatedAt: 'desc' }
+    });
+    res.json({ appraisals });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/appraisal/:appraisalId/generate-report', async (req: any, res: Response) => {
+  try {
+    const appraisal = await prisma.appraisal.findUnique({
+      where: { id: req.params.appraisalId },
+      include: { faculty: { include: { department: true, appraisals: { where: { status: 'LOCKED' }, orderBy: { createdAt: 'desc' }, take: 2 } } }, cycle: true, kpiScores: true }
+    });
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    const weights = await prisma.designationWeight.findUnique({ where: { designation: appraisal.faculty.designation } });
+    const report = await generateAiReport(appraisal.faculty, appraisal, appraisal.kpiScores, appraisal.faculty.appraisals, weights);
+    const updated = await prisma.appraisal.update({ where: { id: appraisal.id }, data: { aiReportText: report, aiGeneratedAt: new Date() } });
+    res.json({ appraisal: updated });
+  } catch (error: any) {
+    res.status(502).json({ error: `Local report generation failed: ${error.message}` });
   }
 });
 

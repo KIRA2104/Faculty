@@ -241,7 +241,7 @@ export default function PersonnelRegistry() {
         {/* Watermark removed */}
         <div className="animate-in fade-in slide-in-from-left-4 duration-700 relative z-10">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-academic-slate/40 mb-3 italic">University Intelligence Hub — Personnel Division</p>
-          <h1 className="font-sans text-5xl font-black text-academic-dark uppercase tracking-tighter leading-none">Personnel Registry</h1>
+          <h1 className="font-sans text-5xl font-black text-academic-dark uppercase tracking-tighter leading-none">Faculty Records</h1>
           <div className="flex items-center gap-4 mt-6">
             <span className="flex items-center gap-2 px-3 py-1 bg-academic-paper border border-academic-border rounded-sm text-[9px] font-black uppercase tracking-widest text-academic-dark">
               <Database size={12} className="text-academic-dark/40" /> Total Records: {total}
@@ -262,7 +262,7 @@ export default function PersonnelRegistry() {
                   viewType === 'active' ? "bg-mit-gradient text-white shadow-lg scale-105 z-10" : "text-academic-slate hover:text-academic-dark"
                 )}
               >
-                Active Ledger
+                Active Faculty
               </button>
               <button 
                 onClick={() => { setViewType('inactive'); setPage(1); }}
@@ -279,7 +279,7 @@ export default function PersonnelRegistry() {
               onClick={() => setIsImportModalOpen(true)}
               className="bg-orange-gradient hover:opacity-90 text-white font-black uppercase tracking-[0.2em] text-[10px] h-12 px-8 rounded-sm shadow-xl transition-all duration-500 flex items-center gap-3 border-none active:scale-95"
             >
-              <UserPlus size={16} /> Bulk Registry Import
+              <UserPlus size={16} /> Import Faculty List
             </Button>
           </div>
 
@@ -299,7 +299,7 @@ export default function PersonnelRegistry() {
           <Search className="absolute left-4 text-academic-slate/30 group-focus-within:text-academic-dark transition-colors" size={18} />
           <input 
             type="text" 
-            placeholder="Search Registry by name or employee ID..." 
+            placeholder="Search faculty by name or employee ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-12 pr-6 py-3.5 bg-academic-paper/40 border border-academic-border focus:border-academic-dark focus:bg-white focus:outline-none text-sm font-black uppercase tracking-tight text-academic-dark transition-all placeholder:text-academic-slate/40 rounded-sm"
@@ -370,7 +370,7 @@ export default function PersonnelRegistry() {
                 <th className="py-5 px-8 text-[11px] font-black uppercase tracking-[0.3em] text-academic-dark/60">Institutional Rank</th>
                 <th className="py-5 px-8 text-[11px] font-black uppercase tracking-[0.3em] text-academic-dark/60">School / Unit</th>
                 <th className="py-5 px-8 text-[11px] font-black uppercase tracking-[0.3em] text-academic-dark/60">Roles</th>
-                <th className="py-5 px-8 text-[11px] font-black uppercase tracking-[0.3em] text-academic-dark/60">Audit Status</th>
+                <th className="py-5 px-8 text-[11px] font-black uppercase tracking-[0.3em] text-academic-dark/60">Appraisal Status</th>
                 <th className="py-5 px-8 text-[11px] font-black uppercase tracking-[0.3em] text-academic-dark/60 text-right">Actions</th>
               </tr>
             </thead>
@@ -384,7 +384,7 @@ export default function PersonnelRegistry() {
                       <Users size={48} className="text-academic-dark mb-2" />
                       <p className="font-serif text-xl italic text-academic-dark">
                         {viewType === 'active' 
-                          ? "No personnel records found in the registry." 
+                          ? "No faculty records found."
                           : "Deactivation archive is currently empty."}
                       </p>
                       {viewType === 'active' && (
@@ -684,7 +684,7 @@ export default function PersonnelRegistry() {
               {emailTarget === 'all' ? (
                 <div className="bg-blue-50 border border-blue-100 p-4 rounded-sm">
                   <p className="text-blue-800 text-[11px] leading-relaxed">
-                    This will generate secure setup tokens and send emails to all <strong>{total}</strong> active faculty members in the registry. 
+                    This will generate secure setup tokens and send emails to all <strong>{total}</strong> active faculty members.
                     Existing tokens will be overwritten.
                   </p>
                 </div>

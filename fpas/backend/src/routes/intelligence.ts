@@ -7,6 +7,22 @@ const router = Router();
 
 router.use(authenticate);
 
+async function canViewAppraisal(appraisal: any, userId: string, role: string) {
+  if (role === 'ADMIN') return true;
+  if (role === 'FACULTY') return appraisal.facultyId === userId;
+  if (role === 'HOD') {
+    const assignments = await prisma.department.findMany({ where: { hodFacultyId: userId }, select: { id: true } });
+    return assignments.some((department) => department.id === appraisal.faculty.departmentId);
+  }
+  if (role === 'DEAN') {
+    const school = await prisma.school.findFirst({ where: { deanFacultyId: userId }, select: { id: true } });
+    if (!school) return false;
+    const department = await prisma.department.findFirst({ where: { id: appraisal.faculty.departmentId, schoolId: school.id }, select: { id: true } });
+    return !!department;
+  }
+  return false;
+}
+
 // GET /api/intelligence/appraisal/:appraisalId/insights
 // Shared endpoint for Faculty, HoD, and Dean to see growth insights
 router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
@@ -32,24 +48,7 @@ router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
     }
 
     // Permission Check
-    let hasAccess = false;
-    if (role === 'ADMIN' || role === 'DEAN') {
-      // Deans can see everything in their school (for simplicity/prototype, though we could filter school)
-      hasAccess = true;
-    } else if (role === 'HOD') {
-      // HoD can see if faculty belongs to their department
-      const hodDept = await prisma.department.findFirst({ where: { hodFacultyId: userId } });
-      if (hodDept && appraisal.faculty.departmentId === hodDept.id) {
-        hasAccess = true;
-      }
-    } else {
-      // Faculty can only see their own
-      if (appraisal.facultyId === userId) {
-        hasAccess = true;
-      }
-    }
-
-    if (!hasAccess) {
+    if (!await canViewAppraisal(appraisal, userId, role)) {
       return res.status(403).json({ error: 'Access denied to this performance intelligence block' });
     }
 
@@ -88,14 +87,7 @@ router.post('/appraisal/:appraisalId/refresh', async (req: any, res) => {
     if (!appraisal) return res.status(404).json({ error: 'Appraisal record not found' });
 
     // Permission checks (same as above)
-    let hasAccess = false;
-    if (role === 'ADMIN' || role === 'DEAN') hasAccess = true;
-    else if (role === 'HOD') {
-      const hodDept = await prisma.department.findFirst({ where: { hodFacultyId: userId } });
-      if (hodDept && appraisal.faculty.departmentId === hodDept.id) hasAccess = true;
-    } else if (appraisal.facultyId === userId) hasAccess = true;
-
-    if (!hasAccess) return res.status(403).json({ error: 'Unauthorized to trigger intelligence engine' });
+    if (!await canViewAppraisal(appraisal, userId, role)) return res.status(403).json({ error: 'Unauthorized to trigger intelligence engine' });
 
     console.log(`Starting Intelligence Engine for ${appraisal.faculty.fullName}...`);
     

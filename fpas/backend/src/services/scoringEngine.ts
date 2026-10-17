@@ -3,6 +3,114 @@ import prisma from '../lib/prisma';
 
 export function computeKpiScore(kpi: KpiMaster, input: any): number {
   const config = kpi.formulaConfig as any;
+  const rows: any[] = Array.isArray(input?.rows) ? input.rows.filter((row: any) => row && typeof row === 'object' && !Array.isArray(row)) : [];
+  const number = (value: any) => {
+    const parsed = typeof value === 'string' ? Number(value.replace(/,/g, '')) : Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const hasText = (value: any) => typeof value === 'string' && value.trim() !== '';
+  const namedRows = (field: string) => rows.filter((row) => hasText(row[field]));
+  const capped = (value: number) => Math.max(0, Math.min(kpi.maxMarks, value));
+  const slab = (value: number, thresholds: Array<[number, number]>) => {
+    for (const [minimum, score] of thresholds) if (value >= minimum) return score;
+    return 0;
+  };
+
+  // Recalculate the scores used by the current row-based forms from their raw rows.
+  // Never use the browser's `calculatedScore` field as an authoritative value.
+  switch (kpi.kpiCode) {
+    case '1.1': {
+      const allotted = rows.reduce((sum, row) => sum + number(row.lecturesAllotted) + number(row.tutorialsAllotted) + number(row.practicalsAllotted), 0);
+      const conducted = rows.reduce((sum, row) => sum + number(row.lecturesConducted) + number(row.tutorialsConducted) + number(row.practicalsConducted) + number(row.makeupClasses), 0);
+      const pct = allotted > 0 ? Math.round((conducted / allotted * 100) * 10) / 10 : 0;
+      return capped(slab(pct, [[100, 15], [90, 13], [80, 11], [70, 8], [0, 5]]));
+    }
+    case '1.2': return capped(Math.min(15, new Set(namedRows('methodName').map((row) => row.methodType)).size * 3));
+    case '1.3': return capped(Math.min(10, rows.filter((row) => hasText(row.topicSubject) && number(row.durationHours) >= 1).length * 2));
+    case '1.4': {
+      const dutyRows = namedRows('courseExamName');
+      const caps: Record<string, [number, number]> = { 'Paper Setting': [3, 2], 'Answer Evaluation': [2, 2], Invigilation: [1, 2], 'Question Bank': [2, 1] };
+      const counts: Record<string, number> = {};
+      const total = dutyRows.reduce((sum, row) => {
+        const [mark, max] = caps[row.dutyType] || [0, 0];
+        const count = counts[row.dutyType] || 0;
+        counts[row.dutyType] = count + 1;
+        return sum + (count < max ? mark : 0);
+      }, 0);
+      return capped(Math.min(10, total));
+    }
+    case '1.5': {
+      const valid = rows.filter((row) => hasText(row.courseNameCode) && number(row.studentsAppeared) > 0);
+      const avg = valid.length ? Math.round(valid.reduce((sum, row) => sum + Math.round(number(row.studentsPassed) / number(row.studentsAppeared) * 1000) / 10, 0) / valid.length * 10) / 10 : 0;
+      return capped(slab(avg, [[90, 10], [80, 8], [70, 6], [60, 4], [50, 2]]));
+    }
+    case '1.6': {
+      const valid = rows.filter((row) => hasText(row.courseNameCode) && number(row.studentsEnrolled) > 0 && number(row.averageRating) > 0);
+      if (!valid.length) return 0;
+      const avg = Math.round(valid.reduce((sum, row) => sum + number(row.averageRating), 0) / valid.length * 100) / 100;
+      return capped(slab(avg, [[4.5, 10], [4, 8], [3.5, 6], [3, 4], [0, 2]]));
+    }
+    case '1.7': return capped(Math.min(10, rows.filter((row) => hasText(row.courseNameCode) && ['New Course', 'Major Revision (≥30%)'].includes(row.courseType)).length * 5));
+    case '1.8': return capped(rows.reduce((sum, row) => sum + (row.collected ? ({ student_exit: 5, alumni: 2.5, industry: 2.5 } as any)[row.type] || 0 : 0), 0));
+    case '1.9': {
+      const courses = namedRows('courseNameCode');
+      if (!courses.length) return 0;
+      const marks = courses.map((row) => {
+        const required = row.labManual === 'NA' ? 7 : 8;
+        const completed = [row.cosDefined, row.lessonPlan, row.pptsNotes, row.assignments, ...(row.labManual !== 'NA' ? [row.labManual] : []), row.previousPapers, row.copoMapping, row.coAttainment].filter((value) => value === 'Yes').length;
+        const pct = completed / required * 100;
+        return pct === 100 ? 25 : pct >= 90 ? 22 : pct >= 80 ? 18 : pct >= 70 ? 14 : pct >= 60 ? 10 : 5;
+      });
+      return capped(Number((marks.reduce((a, b) => a + b, 0) / marks.length).toFixed(2)));
+    }
+    case '1.10': return capped(rows.filter((row) => row.achieved === 'Yes').length * 2.5);
+    case '2.1': return capped(Math.min(50, rows.reduce((sum, row) => {
+      if (!hasText(row.paperTitle) || row.mitAdtAffiliation === 'No' || row.predatoryCheck === 'Flag') return sum;
+      const indexingScore = String(row.indexing).includes('WoS') ? 40 : ['Scopus', 'UGC-CARE II'].includes(row.indexing) ? 20 : row.indexing === 'UGC-CARE I' ? 10 : 0;
+      return sum + indexingScore;
+    }, 0)));
+    case '2.2': return capped(Math.min(50, rows.reduce((sum, row) => {
+      if (!hasText(row.title)) return sum;
+      return sum + (row.publicationType === 'Book (Sole/1st Author)' ? 25 : ['Book Chapter', 'Edited Volume'].includes(row.publicationType) ? 15 : row.publicationType === 'Funded Conf Paper' ? 20 : 0);
+    }, 0)));
+    case '2.3': return capped(Math.min(50, rows.reduce((sum, row) => {
+      if (!hasText(row.title)) return sum;
+      const amount = number(row.amount);
+      const base = row.status === 'External Sanctioned' ? amount >= 500000 ? 40 : amount >= 100000 ? 25 : 15 : row.status === 'Internal Seed Sanctioned' ? 15 : row.status === 'External Applied' ? 10 : row.status === 'Internal Applied' ? 5 : 0;
+      return sum + (row.role === 'Co-PI' ? Math.round(base * 0.7) : base);
+    }, 0)));
+    case '2.4': {
+      const revenue = rows.reduce((sum, row) => sum + (hasText(row.clientOrg) && row.univAccount !== 'No' ? number(row.revenue) : 0), 0);
+      return capped(revenue >= 100000 ? 25 : revenue >= 50000 ? 15 : revenue > 0 ? 10 : 0);
+    }
+    case '2.5': {
+      const weights: Record<string, number> = { 'Student Patent Filed': 20, 'Student Paper Published': 15, 'Hackathon Win (State/National)': 20, 'Copyright Registered': 5, 'Seed Funding Received': 20 };
+      return capped(Math.min(50, rows.reduce((sum, row) => sum + (row.guideAppt === 'Yes' ? weights[row.outcomeType] || 0 : 0), 0)));
+    }
+    case '2.6': {
+      const weights: Record<string, number> = { 'MOOC (≥4 weeks)': 25, 'FDP (2 weeks)': 20, 'FDP (1 week)': 10, 'Global Certification': 20, 'Refresher/Orientation': 25 };
+      return capped(Math.min(50, rows.reduce((sum, row) => sum + (hasText(row.programmeTitle) ? weights[row.type] || 0 : 0), 0)));
+    }
+    case '2.7': return capped(Math.min(50, rows.filter((row) => !!row.activityType).length * 5));
+    case '2.8': return capped(Math.min(50, rows.reduce((sum, row) => {
+      const days = number(row.durationDays);
+      return sum + (row.level === 'International' && days >= 2 ? 25 : row.level === 'National' && days >= 2 ? 20 : row.level === 'University/School' && days >= 1 ? 10 : 0);
+    }, 0)));
+    case '2.9': return capped(Math.min(50, rows.reduce((sum, row) => sum + (row.contentType === 'SWAYAM/NPTEL Course' ? 25 : row.contentType === 'Automation Tool' ? 20 : ['LMS Module', 'YouTube Series'].includes(row.contentType) ? 10 : 0), 0)));
+    case '2.10': return capped(Math.min(50, rows.reduce((sum, row) => {
+      if (!hasText(row.title) || row.isUniversityAssignee !== 'Yes') return sum;
+      return sum + (({ 'Patent Granted': 20, 'Patent Published': 10, 'Patent Filed': 5, Copyright: 5, 'Design Registration': 10 } as any)[row.iprType] || 0);
+    }, 0)));
+    case '2.11': return capped(Math.min(50, rows.reduce((sum, row) => {
+      if (!hasText(row.activities) || !hasText(row.outcomes)) return sum;
+      return sum + 10 + (row.signingDate && row.isRegisteredIQAC === 'Yes' ? 15 : 0);
+    }, 0)));
+    case '3.1': case '3.2': case '3.3': case '3.4': return capped(Math.min(10, namedRows('name').length * 2));
+    case '3.5': return capped(rows.reduce((best, row) => hasText(row.name) ? Math.max(best, row.role === 'Head' ? 10 : row.role === 'Member' ? 7 : 0) : best, 0));
+    case '4.1': case '4.2': case '4.4': return capped(Math.min(kpi.maxMarks, namedRows('name').length * 4));
+    case '4.3': return capped(Math.min(6, namedRows('name').length * 3));
+    case '5.1': return 0;
+  }
   
   switch (kpi.formulaType) {
 
@@ -202,14 +310,16 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
     if (score.deanScore !== null && score.deanScore !== undefined) finalVal = score.deanScore;
 
     if (score.kpiCode === '5.1') {
-      const hodVal = score.hodScore || 0;
-      const deanVal = score.deanScore || 0;
-      finalVal = Math.round((hodVal + deanVal) / 2);
+      const h = score.hodScore;
+      const d = score.deanScore;
+      finalVal = h !== null && h !== undefined && d !== null && d !== undefined
+        ? Math.round((h + d) / 2)
+        : h !== null && h !== undefined ? h : d ?? 0;
     }
 
     return prisma.kpiScore.update({
       where: { id: score.id },
-      data: { computedScore: finalVal }
+      data: { selfScore: score.selfScore, computedScore: finalVal }
     });
   });
 

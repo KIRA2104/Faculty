@@ -106,7 +106,7 @@ const StakeholderFeedbackGrid: React.FC<BaseGridProps> = ({
 
   useEffect(() => {
     // Sanitize rows for any background processing/auto-saving in parent
-    const serializableRows = rows.map(({ icon, label, ...rest }) => rest);
+    const serializableRows = rows.map(({ icon: _icon, label: _label, ...rest }) => rest);
     onDataChange({ rows: serializableRows, calculatedScore });
   }, [rows, calculatedScore]);
 
@@ -119,7 +119,7 @@ const StakeholderFeedbackGrid: React.FC<BaseGridProps> = ({
     if (onAutoSave && !isReadOnly) {
       setSaving(true);
       // Strip circular React components (icons) before saving to JSON
-      const serializableRows = rows.map(({ icon, label, ...rest }) => rest);
+      const serializableRows = rows.map(({ icon: _icon, label: _label, ...rest }) => rest);
       await onAutoSave({ rows: serializableRows, calculatedScore });
       setSaving(false);
     }

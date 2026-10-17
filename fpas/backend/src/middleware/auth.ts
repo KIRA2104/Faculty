@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import prisma from '../lib/prisma';
 
 // Extend generic Request to include user
 export interface AuthRequest extends Request {
@@ -22,26 +23,50 @@ export const getJwtSecret = () => {
   return secret;
 };
 
-export const authenticate = (req: AuthRequest, res: Response, next: NextFunction) => {
+export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
   let token = "";
 
   if (authHeader && authHeader.startsWith('Bearer ')) {
     token = authHeader.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token as string;
   }
 
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized: No token provided' });
   }
 
+  let decoded: AuthRequest['user'];
   try {
-    const decoded = jwt.verify(token, getJwtSecret()) as any;
+    decoded = jwt.verify(token, getJwtSecret()) as AuthRequest['user'];
+    if (!decoded?.id || !decoded.role) {
+      return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    }
+  } catch {
+    return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+  }
+
+  try {
+    if (decoded.role === 'ADMIN') {
+      const admin = await prisma.systemAdmin.findUnique({ where: { id: decoded.id }, select: { id: true } });
+      if (!admin) return res.status(401).json({ error: 'Unauthorized: Account no longer exists' });
+    } else {
+      const faculty = await prisma.faculty.findUnique({
+        where: { id: decoded.id },
+        select: { id: true, employeeId: true, departmentId: true, designation: true, fullName: true, email: true, isActive: true, hodDepartments: true, deanSchools: true }
+      });
+      if (!faculty || !faculty.isActive) return res.status(401).json({ error: 'Unauthorized: Account is inactive or no longer exists' });
+      decoded.employeeId = faculty.employeeId;
+      decoded.departmentId = faculty.departmentId;
+      decoded.designation = faculty.designation;
+      decoded.fullName = faculty.fullName;
+      decoded.email = faculty.email;
+      decoded.role = faculty.deanSchools.length ? 'DEAN' : faculty.hodDepartments.length ? 'HOD' : 'FACULTY';
+    }
     req.user = decoded;
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    console.error('Authentication account lookup failed:', err);
+    return res.status(500).json({ error: 'Authentication service is temporarily unavailable' });
   }
 };
 

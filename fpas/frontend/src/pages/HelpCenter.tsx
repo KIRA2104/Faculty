@@ -42,7 +42,7 @@ const FAQ_DATA = [
     ]
   },
   {
-    category: "Evidence & Audit",
+    category: "Evidence & Appraisal Review",
     icon: ShieldCheck,
     questions: [
       {
@@ -51,7 +51,7 @@ const FAQ_DATA = [
       },
       {
         q: "Can the HOD change my score?",
-        a: "Yes. During the audit phase, the HOD and Dean can override self-claimed scores if the provided evidence is insufficient or does not meet institutional standards."
+        a: "Yes. During appraisal review, the HOD and Dean can adjust self-claimed scores when the evidence does not meet institutional standards."
       }
     ]
   }
@@ -66,7 +66,7 @@ export default function HelpCenter() {
           <div className="inline-flex items-center justify-center w-20 h-20 bg-academic-dark text-white rounded-sm mb-8 shadow-2xl border-2 border-academic-gold/30">
             <HelpCircle size={40} className="text-academic-gold" />
           </div>
-          <h1 className="font-serif text-5xl font-bold text-academic-dark italic mb-4">Registry Help Center</h1>
+          <h1 className="font-serif text-5xl font-bold text-academic-dark italic mb-4">Appraisal Help Center</h1>
           <p className="text-academic-slate font-medium uppercase tracking-[0.4em] text-xs">Knowledge Base · Support · Guidelines</p>
         </div>
 
@@ -118,7 +118,7 @@ export default function HelpCenter() {
             <div>
               <h2 className="font-serif text-3xl font-bold italic mb-4">Still need assistance?</h2>
               <p className="text-academic-paper/50 text-xs font-bold uppercase tracking-widest leading-loose max-w-md">
-                Our academic registry team is available for technical support and appraisal policy clarifications.
+                Our appraisal support team can help with technical questions and policy clarifications.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
@@ -126,7 +126,7 @@ export default function HelpCenter() {
                 href="mailto:registry.support@mit.local" 
                 className="flex items-center justify-center gap-3 px-8 py-4 bg-academic-gold text-academic-dark text-[10px] font-black uppercase tracking-widest hover:bg-white transition-all rounded-sm"
               >
-                <MessageSquare size={14} /> Contact Registry
+                <MessageSquare size={14} /> Contact Support
               </a>
               <button className="flex items-center justify-center gap-3 px-8 py-4 bg-white/10 text-white text-[10px] font-black uppercase tracking-widest hover:bg-white/20 transition-all rounded-sm border border-white/10">
                 <Target size={14} /> Open Support Ticket

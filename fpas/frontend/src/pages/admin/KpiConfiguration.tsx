@@ -114,7 +114,7 @@ export default function KpiConfiguration() {
             <div className="relative flex-1 md:w-80 group">
               <input 
                 type="text" 
-                placeholder="SEARCH REGISTRY..."
+                placeholder="SEARCH APPRAISAL CRITERIA..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full bg-academic-paper border-2 border-academic-border px-6 py-3.5 text-[11px] font-black uppercase tracking-widest text-academic-dark focus:border-academic-gold outline-none transition-all placeholder:text-academic-slate/40 group-hover:border-academic-slate/30"
@@ -200,7 +200,7 @@ export default function KpiConfiguration() {
                 <span className={cn(
                   "text-[9px] font-black uppercase tracking-[0.25em]",
                   kpi.isActive ? "text-emerald-700" : "text-red-700"
-                )}>{kpi.isActive ? 'ACTIVE REGISTRY' : 'DISABLED'}</span>
+                )}>{kpi.isActive ? 'ACTIVE CRITERION' : 'DISABLED'}</span>
               </div>
               
               <button 
@@ -239,7 +239,7 @@ export default function KpiConfiguration() {
                   <div className="bg-mit-gradient w-2 h-8"></div>
                   <h2 className="font-sans text-3xl font-black text-academic-dark uppercase tracking-tighter leading-none">Parameter <span className="text-academic-gold">Tuning</span></h2>
                 </div>
-                <p className="text-[10px] text-academic-slate font-black uppercase tracking-[0.3em] mt-3">Registry Record — KPI {editingKpi.kpiCode}</p>
+                <p className="text-[10px] text-academic-slate font-black uppercase tracking-[0.3em] mt-3">Appraisal Criterion — KPI {editingKpi.kpiCode}</p>
               </div>
               <button 
                 onClick={() => setEditingKpi(null)} 
@@ -271,7 +271,7 @@ export default function KpiConfiguration() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Registry Description</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Criterion Description</label>
                 <textarea 
                   className="w-full bg-academic-paper border-2 border-academic-border px-4 py-3.5 text-sm font-bold text-academic-dark focus:border-academic-gold outline-none transition-all min-h-[100px] resize-none"
                   value={editingKpi.description || ''}
@@ -302,7 +302,7 @@ export default function KpiConfiguration() {
 
               <div className="pt-6 border-t border-academic-border flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Registry Status:</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-academic-slate">Criterion Status:</span>
                   <button
                     type="button"
                     onClick={() => setEditingKpi({...editingKpi, isActive: !editingKpi.isActive})}

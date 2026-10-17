@@ -57,7 +57,7 @@ export function AuditAdjustmentModal({
           <div>
             <div className="flex items-center gap-3 mb-3">
               <span className="font-sans text-[10px] bg-academic-paper border border-academic-border text-academic-gold px-2 py-0.5 font-black uppercase tracking-widest shadow-sm">
-                Audit Registry Adjustment
+                Appraisal Score Adjustment
               </span>
               <span className="text-academic-slate/40 text-[10px] font-black uppercase tracking-widest">
                 KPI {kpi.code}
@@ -130,11 +130,11 @@ export function AuditAdjustmentModal({
           {/* Remarks Block */}
           <div className="space-y-4">
             <label className="text-[11px] font-black text-academic-dark uppercase tracking-widest block">
-              Audit Rationale & Remarks
+              Reviewer Rationale & Notes
             </label>
             <textarea
               className="w-full bg-academic-paper border-2 border-academic-border p-5 text-[11px] font-black text-academic-dark uppercase tracking-widest focus:outline-none focus:border-academic-gold focus:bg-white transition-all rounded-sm min-h-[120px] leading-relaxed placeholder:text-academic-slate/30"
-              placeholder="PROVIDE FORMAL AUDIT RATIONALE..."
+              placeholder="PROVIDE REVIEW RATIONALE..."
               value={localRemarks}
               onChange={(e) => setLocalRemarks(e.target.value)}
             />
@@ -146,8 +146,8 @@ export function AuditAdjustmentModal({
               <Info size={14} className="text-academic-gold mt-0.5 shrink-0" />
               <p className="text-[10px] text-academic-slate font-bold uppercase tracking-wider leading-relaxed">
                 {isDean 
-                  ? "This adjustment will officially override the HoD's verification for the final Academic Aggregate calculation. All changes are logged for audit compliance."
-                  : "These marks are subject to final verification by the Dean. All entries are captured in the immutable audit trail."
+                  ? "This adjustment will update the HOD's verified score used in the final appraisal total. The change is recorded in the review history."
+                  : "These marks are subject to final review by the Dean. The change is recorded in the review history."
                 }
               </p>
             </div>

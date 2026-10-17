@@ -256,7 +256,7 @@ export function CSVImportWizard({ onClose }: StepProps) {
                           {row.status === 'invalid' && <span className="bg-red-50 text-red-700 text-[8px] font-black uppercase px-2 py-0.5 border border-red-200">INVALID</span>}
                         </td>
                         <td className="py-3 px-4 text-[10px] text-red-600 italic text-right font-medium">
-                          {row.reason || (row.status === 'update' ? 'Exists in ledger - updating profile' : '')}
+                          {row.reason || (row.status === 'update' ? 'Existing faculty record — updating profile' : '')}
                         </td>
                       </tr>
                     ))}
@@ -279,7 +279,7 @@ export function CSVImportWizard({ onClose }: StepProps) {
                   className="bg-academic-dark hover:bg-academic-dark/90 text-white font-bold rounded-none px-12 h-12 shadow-2xl flex gap-2 items-center"
                 >
                   {isUploading ? <Loader2 className="animate-spin" size={16} /> : <CheckCircle2 size={18} />} 
-                  Commit to Registry
+                  Import Faculty Records
                 </Button>
               </div>
             </div>
@@ -292,9 +292,9 @@ export function CSVImportWizard({ onClose }: StepProps) {
                 <CheckCircle2 size={40} />
               </div>
               
-              <h3 className="font-serif text-3xl font-black text-academic-dark italic tracking-tight">Audit Committal Complete</h3>
+              <h3 className="font-serif text-3xl font-black text-academic-dark italic tracking-tight">Faculty Import Complete</h3>
               <p className="text-academic-slate text-[10px] font-bold uppercase tracking-[0.2em] mt-2 mb-8 items-center justify-center flex gap-3">
-                <span className="w-1 h-1 rounded-full bg-academic-gold"></span> Ledger Synchronization Successful <span className="w-1 h-1 rounded-full bg-academic-gold"></span>
+                <span className="w-1 h-1 rounded-full bg-academic-gold"></span> Faculty records updated <span className="w-1 h-1 rounded-full bg-academic-gold"></span>
               </p>
 
               <div className="grid grid-cols-3 gap-4 max-w-md mx-auto mb-10">

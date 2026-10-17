@@ -79,7 +79,7 @@ export const ConfirmationModal = ({
             <h3 className="font-serif text-2xl font-bold text-academic-dark italic">
               {title || (
                 state === 'confirm' ? 'Finalise Submission' :
-                state === 'submitting' ? 'Syncing with Registry...' :
+                state === 'submitting' ? 'Saving appraisal...' :
                 state === 'success' ? 'Appraisal Sealed' :
                 'Submission Blocked'
               )}
@@ -98,7 +98,7 @@ export const ConfirmationModal = ({
                   onClick={onConfirm}
                   className="w-full bg-academic-dark hover:bg-academic-gold text-white font-bold py-4 rounded-sm text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2"
                 >
-                  {confirmText || 'Commit to Registry'} <ArrowRight size={14} />
+                  {confirmText || 'Save Appraisal'} <ArrowRight size={14} />
                 </button>
                 <button
                   onClick={onClose}

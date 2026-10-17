@@ -111,7 +111,7 @@ const ProfessionalQualitiesGrid: React.FC<BaseGridProps<RatingData>> = ({
               <p className="text-4xl font-black text-white tracking-tighter">{deanTotal} <span className="text-xs text-white/20">/ 45</span></p>
             </div>
             <div className="text-right">
-              <p className="text-[8px] uppercase font-black text-academic-gold tracking-widest mb-2 italic">Audit Index</p>
+              <p className="text-[8px] uppercase font-black text-academic-gold tracking-widest mb-2 italic">Review Index</p>
               <p className="text-5xl font-black text-academic-gold tracking-tighter">{averageTotal} <span className="text-[10px] text-white/20 font-normal">/ 45</span></p>
             </div>
           </div>
@@ -203,7 +203,7 @@ const ProfessionalQualitiesGrid: React.FC<BaseGridProps<RatingData>> = ({
           <div className="flex items-start gap-4 p-6 bg-white border border-academic-border rounded-sm shadow-sm italic text-[11px] text-academic-slate flex-1">
              <Info size={20} className="text-academic-gold shrink-0" />
              <p className="leading-relaxed font-bold uppercase tracking-widest">
-               Verification Protocol: Auditor must assign weight based on residency compliance and verified trait evidence. <span className="text-academic-dark underline">Faculty self-submissions are prohibited for Section V.</span>
+               Scoring Guidance: The reviewer assigns a score based on role requirements and supporting evidence. <span className="text-academic-dark underline">Faculty self-submissions are prohibited for Section V.</span>
              </p>
           </div>
 
@@ -214,7 +214,7 @@ const ProfessionalQualitiesGrid: React.FC<BaseGridProps<RatingData>> = ({
               className="flex items-center gap-4 px-12 py-5 bg-orange-gradient text-white font-black uppercase tracking-[0.2em] text-xs hover:opacity-90 transition-all shadow-[0_20px_40px_rgba(243,112,33,0.3)] active:scale-95 disabled:opacity-50 shrink-0"
             >
               {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white animate-spin rounded-full" /> : <CheckCircle2 size={16} />}
-              {saving ? 'Synchronizing Registry...' : 'Finalize Audit Values'}
+              {saving ? 'Saving reviewer scores...' : 'Save Reviewer Scores'}
             </button>
           )}
         </div>
@@ -223,10 +223,10 @@ const ProfessionalQualitiesGrid: React.FC<BaseGridProps<RatingData>> = ({
       <div className="p-8 border-t border-academic-border flex justify-between items-center bg-white px-16">
         <div className="flex items-center gap-4">
            <div className="w-3 h-3 bg-academic-gold rounded-full animate-pulse"></div>
-           <span className="text-[10px] font-black text-academic-slate uppercase tracking-widest">System ready for registry update</span>
+           <span className="text-[10px] font-black text-academic-slate uppercase tracking-widest">Ready to save appraisal scores</span>
         </div>
         <button onClick={onClose} className="text-academic-dark font-black text-[10px] uppercase tracking-[0.2em] border-b-2 border-academic-dark hover:text-academic-gold hover:border-academic-gold transition-all pb-1">
-          Return to Registry Overview
+          Return to Appraisal Overview
         </button>
       </div>
     </div>

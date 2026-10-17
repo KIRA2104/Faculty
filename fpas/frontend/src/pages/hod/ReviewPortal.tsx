@@ -224,7 +224,7 @@ export default function AuditorReviewPortal() {
           </div>
           <h2 className="font-serif text-3xl font-bold text-academic-dark italic mb-2">Record Not Found</h2>
           <p className="text-academic-slate max-w-md mx-auto mb-8">
-            The appraisal dossier you are attempting to audit does not exist in the active registry or may have been archived.
+            The appraisal record you are trying to review was not found. It may have been archived.
           </p>
           <Button 
             onClick={() => navigate(isDeanMode ? '/dean/dashboard' : '/hod/dashboard')}
@@ -240,10 +240,10 @@ export default function AuditorReviewPortal() {
   const sectionKpis = kpis.filter(k => k.section === activeSection);
   const sectionTitle = [
     '',
-    'I: Teaching Audit',
-    'II: Research Audit',
-    'III: Outreach Audit',
-    'IV: Service Audit',
+    'I: Teaching Review',
+    'II: Research Review',
+    'III: Outreach Review',
+    'IV: Service Review',
     'V: Professional Quality Assessment'
   ][activeSection];
 
@@ -265,12 +265,12 @@ export default function AuditorReviewPortal() {
           <div>
             <div className="flex items-center gap-3 mb-6">
               <span className="bg-white/10 backdrop-blur-md border border-white/20 text-white px-3 py-1 text-[9px] font-black uppercase tracking-[0.2em] shadow-xl">
-                {roleLabel} Audit Protocol
+                {roleLabel} Review
               </span>
               <div className="flex items-center gap-2">
                 <div className={cn("w-2 h-2 rounded-full animate-pulse", appraisal?.status === 'LOCKED' ? "bg-emerald-400" : "bg-academic-gold")}></div>
                 <span className="text-white/60 text-[9px] font-black uppercase tracking-[0.2em]">
-                  Registry Status: {appraisal?.status?.replace('_', ' ')}
+                  Appraisal Status: {appraisal?.status?.replace('_', ' ')}
                 </span>
               </div>
             </div>
@@ -284,7 +284,7 @@ export default function AuditorReviewPortal() {
 
           <div className="flex flex-col md:flex-row items-center gap-4 bg-black/20 p-2 rounded-sm border border-white/10 backdrop-blur-md">
             <div className="px-6 py-2 border-r border-white/10 text-right">
-              <span className="text-white/60 text-[8px] font-black uppercase tracking-[0.2em] block mb-1">Cumulative Audit Score</span>
+              <span className="text-white/60 text-[8px] font-black uppercase tracking-[0.2em] block mb-1">Current Appraisal Score</span>
               <span className="text-4xl font-sans font-black text-white tracking-tighter">
                 {appraisal?.grandTotal}
                 <span className="text-sm font-normal text-white/40 ml-1">/ 300</span>
@@ -316,7 +316,7 @@ export default function AuditorReviewPortal() {
                   ) : (
                     <>
                       <Wand2 size={14} className={cn("transition-transform group-hover:scale-110", appraisal?.aiReportText ? "text-academic-gold" : "text-white")} />
-                      {appraisal?.aiReportText ? 'AI Intelligence' : 'Generate AI Audit'}
+                      {appraisal?.aiReportText ? 'View Appraisal Summary' : 'Generate Appraisal Summary'}
                       {!appraisal?.aiReportText && (
                         <div className="absolute inset-0 bg-white/20 animate-pulse pointer-events-none"></div>
                       )}
@@ -340,7 +340,7 @@ export default function AuditorReviewPortal() {
                 onClick={handleRequestSubmit}
               >
                 <Send size={14} className="mr-2" />
-                {isDeanMode ? 'Finalize Registry' : 'Forward to Dean'}
+                {isDeanMode ? 'Finalize Appraisal' : 'Forward to Dean'}
               </Button>
             </div>
           </div>
@@ -447,7 +447,7 @@ export default function AuditorReviewPortal() {
         })}
       </div>
 
-      {/* DYNAMIC AUDIT TABLE */}
+      {/* APPRAISAL REVIEW TABLE */}
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
         <AppraisalForm
           title={sectionTitle}
@@ -483,7 +483,7 @@ export default function AuditorReviewPortal() {
                       <div className="text-xl font-sans font-black text-academic-slate italic tracking-tighter uppercase leading-none">
                         N/A
                       </div>
-                      <p className="text-[7px] text-academic-slate font-black uppercase mt-1 tracking-widest">Auditor Only</p>
+                      <p className="text-[7px] text-academic-slate font-black uppercase mt-1 tracking-widest">Reviewer Only</p>
                     </div>
                   );
                 }
@@ -497,7 +497,7 @@ export default function AuditorReviewPortal() {
                       onClick={() => setSelectedKpiForLedger(k)}
                       className="text-[8px] font-black text-academic-gold bg-academic-paper border border-academic-border px-3 py-1.5 mt-1 uppercase opacity-0 group-hover:opacity-100 transition-all flex items-center mx-auto hover:bg-academic-gold hover:text-white shadow-sm tracking-[0.2em]"
                     >
-                      <Eye size={10} className="mr-1.5" /> View Ledger
+                      <Eye size={10} className="mr-1.5" /> View Appraisal
                     </button>
                   </div>
                 );
@@ -505,7 +505,7 @@ export default function AuditorReviewPortal() {
               className: "w-[15%] text-center"
             },
             {
-              header: 'Audit Verdict',
+              header: 'Review Assessment',
               accessor: (k) => {
                 const scoreObj = appraisal?.kpiScores?.find((s: any) => s.kpiCode === k.code);
                 const isOverridden = isDeanMode ? scoreObj?.deanScore !== null : scoreObj?.hodScore !== null;
@@ -530,7 +530,7 @@ export default function AuditorReviewPortal() {
                         </p>
                       ) : (
                         <p className="text-[9px] text-academic-slate/20 font-black uppercase tracking-[0.25em]">
-                          No Audit Rationale Added
+                          No Review Notes Added
                         </p>
                       )}
                     </div>
@@ -549,7 +549,7 @@ export default function AuditorReviewPortal() {
                         <div className="absolute inset-0 bg-academic-gold translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300 z-0"></div>
                       )}
                       <Edit3 size={18} className="relative z-10 transition-transform group-hover/btn:scale-110" />
-                      <span className="text-[7px] font-black uppercase tracking-widest relative z-10 mt-1 opacity-40 group-hover/btn:opacity-100">Audit</span>
+                      <span className="text-[7px] font-black uppercase tracking-widest relative z-10 mt-1 opacity-40 group-hover/btn:opacity-100">Review</span>
                     </button>
                   </div>
                 );
@@ -583,13 +583,13 @@ export default function AuditorReviewPortal() {
         state={modalState as 'confirm' | 'submitting' | 'success' | 'error'}
         onConfirm={handleFinalCommit}
         onSuccessClose={() => navigate(isDeanMode ? '/dean/dashboard' : '/hod/dashboard')}
-        title={isDeanMode ? "Finalize Academic Audit?" : "Forward to Dean?"}
+        title={isDeanMode ? "Finalize Appraisal?" : "Forward to Dean?"}
         description={isDeanMode
-          ? "This action will permanently lock the registry for this candidate and generate the final AI performance report. You cannot undo this."
-          : "The current appraisal and verified scores will be forwarded to the Dean for final validation and registry lock."
+          ? "This action will finalize this faculty appraisal and generate the performance summary. You cannot undo this."
+          : "The current appraisal and verified scores will be forwarded to the Dean for final review."
         }
         successMessage={isDeanMode
-          ? "Audit Finalized. Registry entry has been successfully locked."
+          ? "Appraisal finalized successfully."
           : "Appraisal Forwarded. Oversight has been transferred to the Dean."
         }
         errorMessage={errorMessage}
@@ -608,7 +608,7 @@ export default function AuditorReviewPortal() {
         isDean={isDeanMode}
       />
 
-      {/* FULL EVIDENCE LEDGER VIEW (READ-ONLY) */}
+      {/* FULL APPRAISAL RECORD VIEW (READ-ONLY) */}
       {selectedKpiForLedger && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
           <div 
@@ -624,7 +624,7 @@ export default function AuditorReviewPortal() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[10px] font-black text-academic-gold uppercase tracking-widest">Audit Registry View</span>
+                    <span className="text-[10px] font-black text-academic-gold uppercase tracking-widest">Appraisal Record</span>
                     <span className="text-white/40 text-[10px] uppercase font-bold tracking-tighter">• Read Only Perspective</span>
                   </div>
                   <h3 className="text-white font-sans text-2xl font-black uppercase tracking-tight">{selectedKpiForLedger.title}</h3>
@@ -674,7 +674,7 @@ export default function AuditorReviewPortal() {
             <div className="bg-academic-paper p-4 border-t border-academic-border flex justify-between items-center text-academic-slate italic text-[10px] shrink-0">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-academic-gold animate-pulse" />
-                <span>Personnel record evidence is locked during the audit phase.</span>
+                <span>Evidence uploads are disabled during the review phase.</span>
               </div>
               <button
                 onClick={() => setSelectedKpiForLedger(null)}
@@ -704,6 +704,7 @@ export default function AuditorReviewPortal() {
           isOpen={bulkEvidenceOpen}
           onClose={() => setBulkEvidenceOpen(false)}
           appraisal={appraisal}
+          isReadOnly={true}
           onOpenKpiEvidence={(code) => {
             setActiveEvidenceKpi(code);
             setEvidenceModalOpen(true);

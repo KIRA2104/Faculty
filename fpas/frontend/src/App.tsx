@@ -59,15 +59,15 @@ function App() {
           <Route path="/faculty/guidelines" element={<ProtectedRoute allowedRoles={['faculty']}><FacultyGuidelines /></ProtectedRoute>} />
           <Route path="/faculty/archive/:id" element={<ProtectedRoute allowedRoles={['faculty']}><ArchivePortal /></ProtectedRoute>} />
           
-          <Route path="/hod/dashboard" element={<ProtectedRoute allowedRoles={['hod', 'admin']}><HodDashboard /></ProtectedRoute>} />
-          <Route path="/hod/review/:id" element={<ProtectedRoute allowedRoles={['hod', 'admin']}><HodReviewPortal /></ProtectedRoute>} />
-          <Route path="/hod/analytics" element={<ProtectedRoute allowedRoles={['hod', 'admin']}><AuditTrail /></ProtectedRoute>} />
-          <Route path="/hod/settings" element={<ProtectedRoute allowedRoles={['hod', 'admin']}><HodSettings /></ProtectedRoute>} />
+          <Route path="/hod/dashboard" element={<ProtectedRoute allowedRoles={['hod']}><HodDashboard /></ProtectedRoute>} />
+          <Route path="/hod/review/:id" element={<ProtectedRoute allowedRoles={['hod']}><HodReviewPortal /></ProtectedRoute>} />
+          <Route path="/hod/analytics" element={<ProtectedRoute allowedRoles={['hod']}><AuditTrail /></ProtectedRoute>} />
+          <Route path="/hod/settings" element={<ProtectedRoute allowedRoles={['hod']}><HodSettings /></ProtectedRoute>} />
           
-          <Route path="/dean/dashboard" element={<ProtectedRoute allowedRoles={['dean', 'admin']}><DeanDashboard /></ProtectedRoute>} />
-          <Route path="/dean/audit" element={<ProtectedRoute allowedRoles={['dean', 'admin']}><AuditTrail /></ProtectedRoute>} />
-          <Route path="/dean/marks" element={<ProtectedRoute allowedRoles={['dean', 'admin']}><DeanMarks /></ProtectedRoute>} />
-          <Route path="/dean/review/:id" element={<ProtectedRoute allowedRoles={['dean', 'admin']}><HodReviewPortal /></ProtectedRoute>} />
+          <Route path="/dean/dashboard" element={<ProtectedRoute allowedRoles={['dean']}><DeanDashboard /></ProtectedRoute>} />
+          <Route path="/dean/audit" element={<ProtectedRoute allowedRoles={['dean']}><AuditTrail /></ProtectedRoute>} />
+          <Route path="/dean/marks" element={<ProtectedRoute allowedRoles={['dean']}><DeanMarks /></ProtectedRoute>} />
+          <Route path="/dean/review/:id" element={<ProtectedRoute allowedRoles={['dean']}><HodReviewPortal /></ProtectedRoute>} />
           
           <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
           <Route path="/admin/faculty" element={<ProtectedRoute allowedRoles={['admin']}><PersonnelRegistry /></ProtectedRoute>} />

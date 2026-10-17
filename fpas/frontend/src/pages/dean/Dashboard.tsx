@@ -21,8 +21,8 @@ import { MetricTile } from '@/components/dashboard/MetricTile';
 
 
 const NAV_ITEMS = [
-  { label: 'Faculty Registry', href: '/dean/dashboard', icon: LayoutDashboard },
-  { label: 'Audit Trail', href: '/dean/audit', icon: Activity },
+  { label: 'Faculty Appraisals', href: '/dean/dashboard', icon: LayoutDashboard },
+  { label: 'Review History', href: '/dean/audit', icon: Activity },
   { label: 'Finalized Marks', href: '/dean/marks', icon: FileCheck },
 ];
 
@@ -68,34 +68,14 @@ export default function DeanDashboard() {
     }
   };
 
-  const [reminding, setReminding] = useState(false);
-
-  const handleRemindHods = async () => {
-    try {
-      setReminding(true);
-      const res = await axios.post('/api/dean/remind-hods');
-      alert(res.data.message);
-    } catch (error) {
-      alert('Failed to send reminders.');
-    } finally {
-      setReminding(false);
-    }
-  };
-
   const metrics = useMemo(() => {
     let pending = 0;
     let locked = 0;
     let actionable = 0;
     let awaitingHod = 0;
 
-    // Filtered list specifically for faculty metrics
-    const onlyFaculty = facultyList.filter(f => {
-      const isHodByRelation = f.hodDepartments && f.hodDepartments.length > 0;
-      const isHodById = f.employeeId?.startsWith('HOD');
-      return !isHodByRelation && !isHodById;
-    });
-
-    onlyFaculty.forEach(f => {
+    // The API already excludes the logged-in Dean; HODs remain part of the faculty registry.
+    facultyList.forEach(f => {
       const app = f.appraisals?.[0];
       const status = app?.status;
       
@@ -106,7 +86,7 @@ export default function DeanDashboard() {
     });
 
     return { 
-      total: onlyFaculty.length, 
+      total: facultyList.length,
       pending, 
       locked, 
       actionable, 
@@ -123,13 +103,7 @@ export default function DeanDashboard() {
       "Grand Total"
     ];
 
-    const rows = facultyList
-      .filter(f => {
-        const isHodByRelation = f.hodDepartments && f.hodDepartments.length > 0;
-        const isHodById = f.employeeId?.startsWith('HOD');
-        return !isHodByRelation && !isHodById;
-      })
-      .map(f => {
+    const rows = facultyList.map(f => {
       const app = f.appraisals?.[0];
       const scores = app?.kpiScores || [];
 
@@ -182,13 +156,6 @@ export default function DeanDashboard() {
   const filteredFaculty = useMemo(() => {
     let result = [...facultyList];
     
-    // EXCLUDE HODs: Both by relation and by ID prefix
-    result = result.filter(f => {
-      const isHodByRelation = f.hodDepartments && f.hodDepartments.length > 0;
-      const isHodById = f.employeeId?.startsWith('HOD');
-      return !isHodByRelation && !isHodById;
-    });
-
     // Apply designation filter
     if (designationFilter !== 'ALL') {
       result = result.filter(f => f.designation === designationFilter);
@@ -240,40 +207,45 @@ export default function DeanDashboard() {
 
   return (
     <DashboardLayout navItems={NAV_ITEMS}>
-      {/* COMPACT METRIC BAR */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-10 relative">
-        {/* Watermark removed */}
+      <div className="mb-6 flex flex-col gap-2 border-b border-academic-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-academic-slate">School overview</p>
+          <h1 className="font-serif text-3xl leading-tight text-academic-dark">Faculty review</h1>
+          <p className="mt-1 text-sm text-academic-slate">Appraisal progress, review queues, and finalized marks.</p>
+        </div>
+        <p className="text-xs font-medium text-academic-slate">{metrics.total} faculty records</p>
+      </div>
+
+      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <MetricTile 
-          label="Total Registry" 
+          label="Faculty in School"
           value={metrics.total} 
+          subValue="Faculty in this school"
           icon={Users} 
-          trendData={[15, 20, 18, 25, 30, 28, 35]}
         />
         <MetricTile 
-          label="Audit Required" 
+          label="Dean Review Queue"
           value={metrics.actionable} 
+          subValue="Ready for dean review"
           icon={AlertCircle} 
-          trend={metrics.actionable > 0 ? 'down' : 'neutral'}
-          trendData={[5, 8, 4, 10, 7, 12, metrics.actionable]}
         />
         <MetricTile 
           label="Finalized" 
           value={metrics.locked} 
+          subValue="Approved and locked"
           icon={Lock} 
-          trend={metrics.locked > (metrics.total / 2) ? 'up' : 'neutral'}
-          trendData={[0, 2, 5, 10, 15, 20, metrics.locked]}
         />
         <MetricTile 
           label="Awaiting HOD" 
           value={metrics.awaitingHod} 
+          subValue="Submitted or in HOD review"
           icon={Users} 
-          trendData={[10, 12, 11, 15, 13, 16, metrics.awaitingHod]}
         />
         <MetricTile 
           label="Compliance" 
           value={metrics.total ? `${Math.round((metrics.locked / metrics.total) * 100)}%` : "0%"} 
+          subValue="Of faculty records finalized"
           icon={BarChart3} 
-          className="h-full"
         />
       </div>
 
@@ -281,24 +253,25 @@ export default function DeanDashboard() {
         {/* Faculty Registry */}
         <div className="xl:col-span-12">
           <AppraisalForm
-            title="MIT-ADT Faculty Appraisal Registry"
+            title="Faculty appraisal registry"
             onRowClick={(f) => setSelectedFaculty(f)}
-            subtitle="Official School Register for Performance Audits"
+            subtitle={`${filteredFaculty.length} faculty records matching the current view`}
+            density="compact"
             className={cn(selectedFaculty && "border-academic-gold/50 shadow-md")}
             actionItem={
-              <div className="flex items-center gap-6">
-                <div className="relative flex items-center group">
+              <div className="flex flex-wrap items-center gap-3 xl:flex-nowrap">
+                <div className="relative flex min-w-[220px] flex-1 items-center group xl:max-w-[270px]">
                   <Search className="absolute left-3 w-3.5 h-3.5 text-academic-slate/40 group-focus-within:text-academic-dark transition-colors" />
                   <input
                     type="text"
                     placeholder="Search by ID or Name..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 pr-4 py-2 text-xs bg-academic-paper/50 border border-academic-border rounded-sm outline-none focus:border-academic-dark focus:bg-white w-72 font-medium transition-all"
+                    className="w-full rounded-sm border border-academic-border bg-academic-paper/50 py-2 pl-9 pr-4 text-xs font-medium outline-none transition-all focus:border-academic-dark focus:bg-white"
                   />
                 </div>
 
-                <div className="flex items-center gap-3">
+                <label className="flex items-center gap-2">
                   <span className="text-[10px] uppercase font-black text-academic-slate/60 tracking-widest">Filter</span>
                   <select
                     value={designationFilter}
@@ -310,17 +283,17 @@ export default function DeanDashboard() {
                     <option value="AssociateProfessor">Associate Professor</option>
                     <option value="AssistantProfessor">Assistant Professor</option>
                   </select>
-                </div>
+                </label>
 
                 <Button 
                   onClick={handleDownloadCSV}
-                  className="h-9 px-6 bg-orange-gradient text-white font-black text-[10px] uppercase tracking-[0.2em] rounded-sm shadow-lg shadow-orange-600/20 hover:scale-[1.02] transition-all"
+                  className="h-9 px-5 bg-orange-gradient text-white font-black text-[10px] uppercase tracking-[0.16em] rounded-sm shadow-md shadow-orange-600/15 transition-shadow hover:shadow-lg"
                 >
                   <Download size={14} className="mr-2" />
                   Export CSV
                 </Button>
 
-                 <div className="flex items-center gap-3">
+                 <label className="flex items-center gap-2">
                   <span className="text-[10px] uppercase font-black text-academic-slate/60 tracking-widest">Sort</span>
                   <select
                     value={sortField}
@@ -335,7 +308,7 @@ export default function DeanDashboard() {
                     <option value="s4Weighted">S4: UNIVERSITY</option>
                     <option value="s5Weighted">S5: PROFESSIONAL</option>
                   </select>
-                </div>
+                </label>
               </div>
             }
             data={paginatedFaculty}
@@ -368,34 +341,34 @@ export default function DeanDashboard() {
               },
               {
                header: 'S1',
-               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s1Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-semibold tabular-nums text-academic-dark/80">{f.appraisals?.[0] ? (f.appraisals[0].s1Weighted ?? 0) : '—'}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S2',
-               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s2Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-semibold tabular-nums text-academic-dark/80">{f.appraisals?.[0] ? (f.appraisals[0].s2Weighted ?? 0) : '—'}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S3',
-               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s3Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-semibold tabular-nums text-academic-dark/80">{f.appraisals?.[0] ? (f.appraisals[0].s3Weighted ?? 0) : '—'}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S4',
-               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s4Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-semibold tabular-nums text-academic-dark/80">{f.appraisals?.[0] ? (f.appraisals[0].s4Weighted ?? 0) : '—'}</span>,
                className: "w-[8%]"
               },
               {
                header: 'S5',
-               accessor: (f) => <span className="font-sans font-black text-academic-dark/80">{f.appraisals?.[0]?.s5Weighted || 0}</span>,
+               accessor: (f) => <span className="font-sans font-semibold tabular-nums text-academic-dark/80">{f.appraisals?.[0] ? (f.appraisals[0].s5Weighted ?? 0) : '—'}</span>,
                className: "w-[8%]"
               },
               {
                 header: 'Score',
                 accessor: (f) => (
                   <div className="flex flex-col">
-                    <span className="font-sans font-black text-academic-dark text-base">{f.appraisals?.[0]?.grandTotal || 0}</span>
+                    <span className="font-sans font-black tabular-nums text-academic-dark text-base">{f.appraisals?.[0] ? (f.appraisals[0].grandTotal ?? 0) : '—'}</span>
                     {f.appraisals?.[0]?.percentage > 0 && (
                       <div className="w-12 h-1 bg-academic-border rounded-full mt-1 overflow-hidden">
                         <div className="h-full bg-mit-gradient" style={{ width: `${f.appraisals[0].percentage}%` }}></div>
@@ -426,7 +399,7 @@ export default function DeanDashboard() {
                 className: "w-[15%]"
               },
               {
-                header: 'Audit Action',
+                header: 'Review Action',
                 accessor: (f) => {
                   const appraisalId = f.appraisals?.[0]?.id;
                   const status = f.appraisals?.[0]?.status;

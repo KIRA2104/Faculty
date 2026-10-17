@@ -120,8 +120,8 @@ export const KPI_DATA = [
     code: '2.4',
     section: 2,
     title: 'Consultancy / Corporate Training',
-    description: 'Revenue from consulting or corporate training for external organisations',
-    formulaDesc: 'Revenue ≥ ₹25,000 = 50 | Revenue > ₹0 but < ₹25,000 = 25 | No revenue = 0',
+    description: 'Consultancy and corporate training contributions recorded through the university',
+    formulaDesc: 'The appraisal score reflects the value of consultancy contributions recorded through the university.',
     max: 50,
     type: 'THRESHOLD'
   },

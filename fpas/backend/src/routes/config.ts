@@ -14,11 +14,20 @@ router.get('/kpis', authenticate, async (req: AuthRequest, res) => {
     
     const faculty = await prisma.faculty.findUnique({
       where: { id: targetId },
-      select: { designation: true }
+      select: { designation: true, departmentId: true }
     });
 
     if (!faculty) {
       return res.status(404).json({ error: 'Faculty not found' });
+    }
+
+    if (targetId !== req.user!.id && req.user!.role !== 'ADMIN') {
+      const canReview = req.user!.role === 'HOD'
+        ? await prisma.department.findFirst({ where: { hodFacultyId: req.user!.id, id: faculty.departmentId }, select: { id: true } })
+        : req.user!.role === 'DEAN'
+          ? await prisma.school.findFirst({ where: { deanFacultyId: req.user!.id, departments: { some: { id: faculty.departmentId } } }, select: { id: true } })
+          : null;
+      if (!canReview) return res.status(403).json({ error: 'You cannot view KPI configuration for this faculty member' });
     }
 
     const kpis = await prisma.kpiMaster.findMany({

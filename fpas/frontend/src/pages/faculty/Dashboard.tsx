@@ -433,7 +433,7 @@ export default function FacultyDashboard() {
                       className="h-10 px-6 bg-white border border-academic-border text-academic-dark rounded-sm text-[10px] font-bold uppercase tracking-widest shadow-sm flex items-center justify-center gap-2 hover:bg-academic-paper transition-all group"
                     >
                       <Upload size={14} className="text-academic-gold group-hover:scale-110 transition-transform" />
-                      Bulk Evidence Ledger
+                      Evidence Library
                     </button>
                     <button
                       onClick={handleRequestSubmit}

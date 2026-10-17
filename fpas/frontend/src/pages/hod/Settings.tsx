@@ -28,7 +28,7 @@ export default function HodSettings() {
           <p className="text-xs text-academic-dark font-black uppercase tracking-[0.2em] mb-4">Implementation Pending</p>
           <p className="text-sm text-academic-slate leading-relaxed font-medium">
             Department-level metric overrides and policy tuning modules are currently being synchronized with the institutional framework. 
-            All departmental records are currently being managed via the central Administrative Registry.
+            Departmental appraisal records are managed through the central administration workspace.
           </p>
           <div className="mt-8 pt-8 border-t border-academic-border flex items-center gap-3">
             <div className="w-2 h-2 rounded-full bg-emerald-500"></div>

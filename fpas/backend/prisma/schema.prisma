@@ -120,6 +120,8 @@ model EvidenceFile {
   filePath   String
   fileType   String
   fileSizeKb Int
+  aiVerification Json?
+  aiVerifiedAt DateTime?
   uploadedAt DateTime @default(now())
   kpiScore   KpiScore @relation(fields: [kpiScoreId], references: [id])
 }

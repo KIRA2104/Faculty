@@ -9,13 +9,15 @@ interface BulkEvidenceModalProps {
   onClose: () => void;
   appraisal: any;
   onOpenKpiEvidence: (kpiCode: KpiCode) => void;
+  isReadOnly?: boolean;
 }
 
 export function BulkEvidenceModal({
   isOpen,
   onClose,
   appraisal,
-  onOpenKpiEvidence
+  onOpenKpiEvidence,
+  isReadOnly = false,
 }: BulkEvidenceModalProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
 
@@ -42,7 +44,7 @@ export function BulkEvidenceModal({
         {/* Header */}
         <div className="p-6 border-b border-academic-border bg-white flex justify-between items-center">
           <div>
-            <h2 className="font-serif text-2xl font-bold text-academic-dark">Evidence Ledger</h2>
+            <h2 className="font-serif text-2xl font-bold text-academic-dark">Evidence Library</h2>
             <p className="text-[10px] text-academic-slate uppercase font-bold tracking-[0.2em] mt-1">
               Centralized Proof Repository · All KPI Units
             </p>
@@ -128,7 +130,7 @@ export function BulkEvidenceModal({
                             </div>
                             
                             <button className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-academic-slate group-hover:text-academic-gold transition-colors pl-4 shrink-0">
-                                {fileCount > 0 ? 'Manage' : 'Upload'}
+                                {isReadOnly ? 'View' : fileCount > 0 ? 'Manage' : 'Upload'}
                                 <ChevronRight size={12} />
                             </button>
                           </div>
@@ -147,7 +149,7 @@ export function BulkEvidenceModal({
             onClick={onClose}
             className="px-8 py-3 bg-academic-dark text-white text-xs font-bold uppercase tracking-widest hover:bg-academic-slate transition-all shadow-md active:scale-95"
           >
-            Close Ledger
+            Close Evidence Library
           </button>
         </div>
       </div>

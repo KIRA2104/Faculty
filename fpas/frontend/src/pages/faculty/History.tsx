@@ -48,7 +48,7 @@ export default function FacultyHistory() {
         <h1 className="font-sans text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none text-academic-dark mb-6">Appraisal History</h1>
         <p className="text-sm text-academic-slate max-w-2xl font-medium leading-relaxed">
           Access your finalized academic performance records from historical appraisal cycles.
-          These records are maintained in the central university registry for institutional review and promotion reference.
+          These records are kept in the university appraisal archive for institutional review and promotion reference.
         </p>
       </div>
 
@@ -95,7 +95,7 @@ export default function FacultyHistory() {
 
                 <div className="flex justify-between items-center pb-4 border-b border-academic-border">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-[10px] font-black text-academic-slate/60 uppercase tracking-widest">Registry Date</span>
+                    <span className="text-[10px] font-black text-academic-slate/60 uppercase tracking-widest">Finalized On</span>
                     <span className="text-[12px] font-bold text-academic-dark uppercase tracking-tight">
                       {new Date(app.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                     </span>
@@ -111,7 +111,7 @@ export default function FacultyHistory() {
                         app.performanceBand === 'Very Good' ? 'bg-blue-50 text-blue-700 border-blue-100' :
                           'bg-orange-50 text-orange-700 border-orange-100'
                   )}>
-                    Band: {app.performanceBand || 'Audited'}
+                    Performance Band: {app.performanceBand || 'Reviewed'}
                   </div>
                 </div>
               </div>
@@ -121,7 +121,7 @@ export default function FacultyHistory() {
                 onClick={() => navigate(`/faculty/archive/${app.id}`)}
                 className="w-full bg-academic-dark hover:bg-mit-gradient text-white p-5 text-[10px] font-black uppercase tracking-[0.25em] transition-all flex items-center justify-center gap-3 border-t border-academic-border group/btn"
               >
-                Inspect Registry Record 
+                View Appraisal Record
                 <ChevronRight size={16} className="group-hover/btn:translate-x-1 transition-transform" />
               </button>
             </div>

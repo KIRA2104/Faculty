@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
+import { BulkEvidenceModal } from '@/components/dashboard/BulkEvidenceModal';
+import { EvidenceUploadModal } from '@/components/dashboard/EvidenceUploadModal';
+import { KPI_DATA } from '@/data/kpiDefinitions';
+import { KpiCode } from '@/components/kpi-forms/types';
 import {
   Activity,
   LayoutDashboard,
@@ -22,8 +26,8 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 
 const DEAN_NAV = [
-  { label: 'Faculty Registry', href: '/dean/dashboard', icon: LayoutDashboard },
-  { label: 'Audit Trail', href: '/dean/audit', icon: Activity },
+  { label: 'Faculty Appraisals', href: '/dean/dashboard', icon: LayoutDashboard },
+  { label: 'Appraisal Reports', href: '/dean/audit', icon: Activity },
   { label: 'Finalized Marks', href: '/dean/marks', icon: FileCheck },
 ];
 
@@ -44,13 +48,15 @@ export default function AuditTrail() {
   
   const isDean = user?.role === 'DEAN';
   const isAdmin = user?.role === 'ADMIN';
-  const apiBase = (isDean || isAdmin) ? '/api/dean' : '/api/hod';
+  const apiBase = isAdmin ? '/api/admin' : isDean ? '/api/dean' : '/api/hod';
   const navItems = isAdmin ? ADMIN_NAV : isDean ? DEAN_NAV : HOD_NAV;
 
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const [evidenceLibraryOpen, setEvidenceLibraryOpen] = useState(false);
+  const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
 
   useEffect(() => {
     const fetchReports = async () => {
@@ -115,7 +121,7 @@ export default function AuditTrail() {
     if (!win) return;
     win.document.write(`
       <!DOCTYPE html><html><head>
-      <title>Audit Report – ${report.faculty.fullName}</title>
+      <title>Faculty Appraisal Report – ${report.faculty.fullName}</title>
       <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: Arial, sans-serif; color: #1a2744; background: white; }
@@ -126,7 +132,7 @@ export default function AuditTrail() {
       <!-- Header -->
       <div style="background:#1a2744;color:white;padding:24px 32px;margin-bottom:0">
         <div style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#b8933f;margin-bottom:6px">MIT-ADT University · Faculty Performance Appraisal System</div>
-        <h1 style="font-size:24px;font-style:italic;font-family:serif;margin-bottom:4px">AI Performance Audit Report</h1>
+        <h1 style="font-size:24px;font-style:italic;font-family:serif;margin-bottom:4px">Faculty Performance Report</h1>
         <p style="font-size:11px;color:rgba(255,255,255,0.7);letter-spacing:0.1em">${report.faculty.fullName} — ${report.faculty.employeeId} | AY ${report.cycle?.academicYear || 'Current'}</p>
       </div>
 
@@ -161,7 +167,7 @@ export default function AuditTrail() {
 
       <!-- Footer -->
       <div style="padding:12px 32px;border-top:1px solid #e8e0d4;text-align:center;font-size:9px;color:#999;text-transform:uppercase;letter-spacing:0.1em">
-        MIT-ADT University · Faculty Appraisal System · Confidential · Registry ID: ${report.id}
+        MIT-ADT University · Faculty Appraisal System · Confidential · Appraisal Record ID: ${report.id}
       </div>
 
       <div class="no-print" style="text-align:center;padding:20px">
@@ -172,7 +178,7 @@ export default function AuditTrail() {
     setTimeout(() => win.print(), 500);
   };
 
-  if (loading) return <div className="h-screen flex items-center justify-center font-sans font-bold uppercase tracking-widest text-academic-dark">Retrieving Intelligence Audit Logs...</div>;
+  if (loading) return <div className="h-screen flex items-center justify-center font-sans font-bold uppercase tracking-widest text-academic-dark">Loading faculty review records...</div>;
 
   return (
     <DashboardLayout navItems={navItems}>
@@ -186,7 +192,7 @@ export default function AuditTrail() {
               className="mb-6 group text-academic-slate hover:text-academic-dark p-0 relative z-10"
             >
               <ArrowLeft size={16} className="mr-2 group-hover:-translate-x-1 transition-transform" />
-              Return to Audit Log
+              Return to Reports
             </Button>
           </div>
 
@@ -194,17 +200,25 @@ export default function AuditTrail() {
             <div className="bg-mit-gradient p-8 border-b border-white/10">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                  <h1 className="text-3xl font-sans font-black text-white uppercase tracking-tighter leading-none">Institutional Performance Audit</h1>
+                  <h1 className="text-3xl font-sans font-black text-white uppercase tracking-tighter leading-none">Faculty Appraisal Review</h1>
                   <p className="text-white/60 text-xs font-bold uppercase tracking-[0.2em] mt-3">
                     {selectedReport.faculty.fullName} — {selectedReport.faculty.employeeId}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
+                  {isDean && (
+                    <Button
+                      onClick={() => setEvidenceLibraryOpen(true)}
+                      className="bg-white/10 text-white hover:bg-white/20 font-black text-[10px] uppercase tracking-widest border border-white/20 h-10 px-5"
+                    >
+                      <FileCheck size={14} className="mr-2" /> Review Evidence
+                    </Button>
+                  )}
                   <Button
                     onClick={() => printReport(selectedReport)}
                     className="bg-orange-gradient text-white hover:opacity-90 font-black text-[10px] uppercase tracking-widest border-none h-10 px-6 shadow-lg"
                   >
-                    <Download size={14} className="mr-2" /> Download Dossier
+                    <Download size={14} className="mr-2" /> Download Report
                   </Button>
                   <div className="flex items-center gap-3 bg-white/5 p-3 rounded-sm border border-white/10">
                     <Calendar size={18} className="text-academic-gold" />
@@ -360,9 +374,9 @@ export default function AuditTrail() {
             </div>
 
             <div className="bg-academic-paper p-6 border-t border-academic-border flex justify-between items-center italic text-[10px] text-academic-slate uppercase tracking-widest">
-              <span>Registry ID: {selectedReport.id}</span>
+              <span>Appraisal Record ID: {selectedReport.id}</span>
               <span className="flex items-center gap-2">
-                <ShieldCheck size={14} className="text-academic-gold" /> Certified Auditor Logic V2.5
+                <ShieldCheck size={14} className="text-academic-gold" /> Appraisal Review Framework V2.5
               </span>
             </div>
           </div>
@@ -371,7 +385,7 @@ export default function AuditTrail() {
         <div className="relative overflow-hidden">
           {/* Watermark removed */}
           <AppraisalForm
-            title="Consolidated Audit Trail"
+            title={isAdmin ? 'System Activity Log' : 'Faculty Appraisal Reports'}
             subtitle="Real-time performance intelligence and AI-generated faculty analysis."
             data={reports}
             keyExtractor={(r) => r.id}
@@ -395,7 +409,7 @@ export default function AuditTrail() {
                 className: "w-1/3"
               },
               {
-                header: 'Audit Year',
+                header: 'Appraisal Year',
                 accessor: (r) => (
                   <div className="flex items-center gap-2 text-academic-slate text-xs italic">
                     <Calendar size={14} /> {r.cycle?.academicYear}
@@ -408,7 +422,7 @@ export default function AuditTrail() {
                   <div className="flex items-center gap-2">
                     <TrendingUp size={14} className="text-academic-gold" />
                     <span className="text-[10px] font-bold uppercase tracking-widest text-academic-dark">
-                      {r.performanceBand || 'Pending Audit'}
+                      {r.performanceBand || 'Pending Review'}
                     </span>
                   </div>
                 )
@@ -455,6 +469,31 @@ export default function AuditTrail() {
             ]}
           />
         </div>
+      )}
+      {isDean && selectedReport && (
+        <>
+          <BulkEvidenceModal
+            isOpen={evidenceLibraryOpen}
+            onClose={() => setEvidenceLibraryOpen(false)}
+            appraisal={selectedReport}
+            isReadOnly
+            onOpenKpiEvidence={(code) => {
+              setActiveEvidenceKpi(code);
+              setEvidenceLibraryOpen(false);
+            }}
+          />
+          {activeEvidenceKpi && (
+            <EvidenceUploadModal
+              isOpen
+              onClose={() => setActiveEvidenceKpi(null)}
+              kpiCode={activeEvidenceKpi}
+              kpiTitle={KPI_DATA.find((kpi) => kpi.code === activeEvidenceKpi)?.title || ''}
+              appraisalId={selectedReport.id}
+              existingFiles={selectedReport.kpiScores?.find((score: any) => score.kpiCode === activeEvidenceKpi)?.evidenceFiles || []}
+              isReadOnly
+            />
+          )}
+        </>
       )}
     </DashboardLayout>
   );
