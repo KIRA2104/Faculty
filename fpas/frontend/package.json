@@ -21,6 +21,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "date-fns": "^4.1.0",
+    "framer-motion": "^14.8.0",
     "lucide-react": "^0.378.0",
     "react": "^18.2.0",
     "react-chartjs-2": "^5.2.0",
