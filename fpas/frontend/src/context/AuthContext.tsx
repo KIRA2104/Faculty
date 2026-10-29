@@ -21,6 +21,11 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
+// Configure API base URL if specified in environment (production deployment)
+if (import.meta.env.VITE_API_URL) {
+  axios.defaults.baseURL = import.meta.env.VITE_API_URL.replace(/\/$/, '');
+}
+
 // Global axios interceptor for token
 axios.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
