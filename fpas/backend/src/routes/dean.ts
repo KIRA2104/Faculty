@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { handleRouteError } from '../lib/httpErrors';
 import prisma from '../lib/prisma';
 
 import { authenticate, requireRole } from '../middleware/auth';
-import { generateAiReport, getGrowthInsights } from '../services/aiReportService';
+import { tryGenerateAiReport, tryGetGrowthInsights } from '../services/aiReportService';
 import { recalculateAppraisalTotals } from '../services/scoringEngine';
+import { readEvidence } from '../services/evidenceStorage';
 
 const router = Router();
 
@@ -65,7 +67,7 @@ router.get('/school/appraisals', async (req: any, res) => {
 
     res.json({ faculty });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -99,7 +101,7 @@ router.post('/remind-hods', async (req: any, res) => {
     res.json({ message: `Verification reminders sent to ${hodIds.length} Department Heads.` });
   } catch (error: any) {
     console.error('Remind HODs Error:', error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -151,7 +153,7 @@ router.get('/audit/reports', async (req: any, res) => {
     res.json({ appraisals });
   } catch (error: any) {
     console.error('Audit Reports Error:', error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -165,7 +167,7 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
     }
     res.json({ appraisal });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -216,7 +218,7 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
     res.json({ message: 'Dean score updated and totals recalculated' });
   } catch (error: any) {
     console.error("Dean Update Error:", error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -233,7 +235,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
       where: { designation: appraisal.faculty.designation }
     }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
-    const aiText = await generateAiReport(
+    const aiText = await tryGenerateAiReport(
       appraisal.faculty, 
       appraisal, 
       appraisal.kpiScores,
@@ -246,10 +248,10 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
       data: { aiReportText: aiText, aiGeneratedAt: new Date() }
     });
 
-    res.json({ appraisal: updated });
+    res.json({ appraisal: updated, aiReportUnavailable: !aiText });
   } catch (error: any) {
     console.error("Report Generation Error:", error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -263,16 +265,17 @@ router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
 
     // Insights allowed for all statuses to enable proactive review
 
-    const insights = await getGrowthInsights(
+    const insights = await tryGetGrowthInsights(
       appraisal.faculty,
       appraisal,
       appraisal.kpiScores
     );
+    if (!insights) return res.status(503).json({ error: 'AI growth insights are currently unavailable. Please try again later.' });
 
     res.json(insights);
   } catch (error: any) {
     console.error("Insights Error:", error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -301,7 +304,7 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
     }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     // 2. Trigger Final Metric-Dense AI Report
-    const aiText = await generateAiReport(
+    const aiText = await tryGenerateAiReport(
       appraisal.faculty, 
       appraisal, 
       appraisal.kpiScores,
@@ -312,14 +315,18 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
     // 3. Save Final AI Text to DB
     const lockResult = await prisma.appraisal.updateMany({
       where: { id: appraisalId, status: 'DEAN_REVIEW' },
-      data: { status: 'LOCKED', aiReportText: aiText, aiGeneratedAt: new Date() }
+      data: {
+        status: 'LOCKED',
+        aiReportText: aiText ?? undefined,
+        aiGeneratedAt: aiText ? new Date() : undefined
+      }
     });
     if (lockResult.count !== 1) return res.status(409).json({ error: 'Appraisal state changed during approval. Refresh and review it again.' });
     const finalAppraisal = await prisma.appraisal.findUnique({ where: { id: appraisalId } });
 
-    res.json({ appraisal: finalAppraisal });
+    res.json({ appraisal: finalAppraisal, aiReportUnavailable: !aiText });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -342,7 +349,7 @@ router.post('/appraisal/:appraisalId/reset', async (req: any, res) => {
 
     res.json({ message: 'Appraisal reset to DRAFT by Dean', appraisal: updated });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 
@@ -368,9 +375,9 @@ router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
       'Content-Type': evidence.fileType,
       'Content-Disposition': 'inline'
     });
-    res.sendFile(evidence.filePath);
+    res.send(await readEvidence(evidence.filePath));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'dean route');
   }
 });
 

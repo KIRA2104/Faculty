@@ -5,6 +5,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Faculty {
@@ -24,7 +25,7 @@ model Faculty {
   metadata       Json?        @default("{}")
   isActive       Boolean      @default(true)
   passwordHash   String?
-  passwordResetToken String?   @unique
+  passwordResetTokenHash String? @unique @map("passwordResetToken")
   passwordResetExpiresAt DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -156,6 +157,14 @@ model ImportLog {
   failureCount  Int
   errors        Json?       // Per-row error details
   createdAt     DateTime    @default(now())
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }
 
 model SystemAdmin {

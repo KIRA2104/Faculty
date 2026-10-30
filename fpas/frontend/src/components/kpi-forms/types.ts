@@ -29,6 +29,8 @@ export interface BaseGridProps<T = any> {
   onPrevious?: () => void;
   /** Trigger evidence upload modal */
   onEvidence?: () => void;
+  /** Count of persisted proof files attached to this KPI. */
+  evidenceCount?: number;
   /** Read-only mode for HOD/Dean review */
   isReadOnly?: boolean;
   /** Schema for bulk import mapping */

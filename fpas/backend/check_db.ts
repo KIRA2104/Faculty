@@ -9,16 +9,12 @@ async function checkAppraisals() {
   });
   console.log('Appraisal Status Counts:', counts);
 
-  const samples = await prisma.appraisal.findMany({
-    take: 5,
-    include: { faculty: { include: { department: true } } }
-  });
-  console.log('Sample Appraisals:', JSON.stringify(samples, null, 2));
-
-  const schools = await prisma.school.findMany({
-    include: { departments: true }
-  });
-  console.log('Schools and Departments:', JSON.stringify(schools, null, 2));
+  const [facultyCount, schoolCount, departmentCount] = await Promise.all([
+    prisma.faculty.count(),
+    prisma.school.count(),
+    prisma.department.count()
+  ]);
+  console.log('Registry counts:', { facultyCount, schoolCount, departmentCount });
 }
 
 checkAppraisals()

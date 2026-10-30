@@ -76,11 +76,15 @@ export default function AuditTrail() {
   const generateReport = async (appraisalId: string) => {
     setGeneratingId(appraisalId);
     try {
-      await axios.post(`${apiBase}/appraisal/${appraisalId}/generate-report`);
+      const reportResult = await axios.post(`${apiBase}/appraisal/${appraisalId}/generate-report`);
       const res = await axios.get(`${apiBase}/audit/reports`);
       setReports(res.data.appraisals || []);
+      if (reportResult.data.aiReportUnavailable) {
+        window.alert('The appraisal is unchanged. The AI report service is unavailable; try again later.');
+      }
     } catch (err) {
       console.error('Report generation failed', err);
+      window.alert('Could not generate the AI report. Please try again later.');
     } finally {
       setGeneratingId(null);
     }

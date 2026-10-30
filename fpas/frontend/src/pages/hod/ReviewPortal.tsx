@@ -142,21 +142,31 @@ export default function AuditorReviewPortal() {
     };
     if (id) fetchData();
 
-    // BACKGROUND POLLING: Update appraisal totals every 5s for "simultaneous" feel
-    const pollInterval = setInterval(async () => {
+    // Poll periodically while healthy; back off when the API/database is unavailable.
+    let stopped = false;
+    let retryDelay = 30000;
+    let pollTimeout: ReturnType<typeof setTimeout>;
+    const poll = async () => {
       try {
         const res = await axios.get(`${apiBase}/appraisal/${id}`);
+        retryDelay = 30000;
         if (res.data.appraisal) {
           setAppraisal(res.data.appraisal);
-          // We don't overwrite localScores/localRemarks here to avoid wiping 
-          // out the HOD's unsaved audit edits.
         }
       } catch (err) {
-        console.warn('Poll failed', err);
+        retryDelay = Math.min(retryDelay * 2, 120000);
+        console.warn(`Appraisal refresh failed; retrying in ${Math.round(retryDelay / 1000)}s.`, err);
       }
-    }, 5000);
+      if (!stopped) {
+        pollTimeout = setTimeout(poll, retryDelay);
+      }
+    };
+    if (id) pollTimeout = setTimeout(poll, retryDelay);
 
-    return () => clearInterval(pollInterval);
+    return () => {
+      stopped = true;
+      if (pollTimeout) clearTimeout(pollTimeout);
+    };
   }, [id, apiBase, isDeanMode]);
 
 
@@ -193,9 +203,14 @@ export default function AuditorReviewPortal() {
       setAiGenerating(true);
       const res = await axios.post(`${apiBase}/appraisal/${id}/generate-report`);
       setAppraisal(res.data.appraisal);
+      if (res.data.aiReportUnavailable) {
+        window.alert('The appraisal review is saved. The AI report service is unavailable; you can continue reviewing and try again later.');
+        return;
+      }
       setShowAiReport(true);
     } catch (err) {
       console.error("Failed to generate AI report", err);
+      window.alert('Could not generate the AI report. Your appraisal data is unchanged.');
     } finally {
       setAiGenerating(false);
     }
@@ -205,8 +220,13 @@ export default function AuditorReviewPortal() {
     setModalState('submitting');
     try {
       const endpoint = isDeanMode ? `${apiBase}/appraisal/${id}/approve` : `${apiBase}/appraisal/${id}/forward`;
-      await axios.post(endpoint);
+      const result = await axios.post(endpoint);
       setModalState('success');
+      if (result.data.aiReportUnavailable) {
+        window.alert(isDeanMode
+          ? 'The appraisal was approved and locked. The AI report service is unavailable, so no report was added.'
+          : 'The appraisal was forwarded successfully. The AI report service is unavailable; the Dean can continue without an AI report.');
+      }
     } catch (e: any) {
       setErrorMessage(e.response?.data?.error || "Workflow transition failed.");
       setModalState('error');
@@ -643,6 +663,7 @@ export default function AuditorReviewPortal() {
               <KpiModalWrapper
                 kpiCode={selectedKpiForLedger.code}
                 initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === selectedKpiForLedger.code)?.dataInput}
+                evidenceCount={appraisal?.kpiScores?.find((s: any) => s.kpiCode === selectedKpiForLedger.code)?.evidenceFiles?.length || 0}
                 isReadOnly={!(isEditable && selectedKpiForLedger.code.startsWith('5.'))}
                 onClose={() => setSelectedKpiForLedger(null)}
                 onNext={handleNextKpi}

@@ -78,6 +78,7 @@ interface KpiModalWrapperProps {
   onNext?: () => void;
   onPrevious?: () => void;
   onEvidence?: () => void;
+  evidenceCount?: number;
   isReadOnly?: boolean;
 }
 
@@ -94,6 +95,7 @@ export const KpiModalWrapper: React.FC<KpiModalWrapperProps> = ({
   onNext,
   onPrevious,
   onEvidence,
+  evidenceCount = 0,
   isReadOnly,
 }) => {
   const GridComponent = KPI_COMPONENTS[kpiCode];
@@ -129,6 +131,7 @@ export const KpiModalWrapper: React.FC<KpiModalWrapperProps> = ({
         onNext={onNext}
         onPrevious={onPrevious}
         onEvidence={onEvidence}
+        evidenceCount={evidenceCount}
         isReadOnly={isReadOnly}
       />
     </div>

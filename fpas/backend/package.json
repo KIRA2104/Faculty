@@ -2,13 +2,20 @@
   "name": "fpas-backend",
   "version": "1.0.0",
   "main": "dist/index.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "ts-node src/index.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/index.js",
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "ts-node prisma/seed.ts",
+    "db:migrate": "ts-node prisma/deploy-migrations.ts",
+    "migrate:evidence": "ts-node prisma/migrate-evidence-to-object-storage.ts",
+    "test": "node --test -r ts-node/register src/services/scoringEngine.test.ts src/services/aiReportService.test.ts src/lib/corsOrigins.test.ts src/lib/resetToken.test.ts src/lib/httpErrors.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1160.0",
     "@prisma/client": "^5.22.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",
@@ -17,22 +24,22 @@
     "@types/jsonwebtoken": "^9.0.6",
     "@types/multer": "^1.4.11",
     "@types/node": "^20.19.39",
-    "@types/nodemailer": "^8.0.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
-    "csv-parse": "^6.2.1",
+    "csv-parse": "^7.0.3",
     "dotenv": "^17.4.1",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
-    "nodemailer": "^8.0.5",
     "prisma": "^5.22.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.4.5",
     "zod": "^4.3.6"
   },
-  "devDependencies": {},
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
+  },
+  "overrides": {
+    "qs": "^6.16.2"
   }
 }

@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { handleRouteError } from '../lib/httpErrors';
 import prisma from '../lib/prisma';
 
 import { authenticate, requireRole } from '../middleware/auth';
 import { recalculateAppraisalTotals } from '../services/scoringEngine';
-import { generateAiReport, getGrowthInsights } from '../services/aiReportService';
+import { tryGenerateAiReport, tryGetGrowthInsights } from '../services/aiReportService';
+import { readEvidence } from '../services/evidenceStorage';
 
 const router = Router();
 
@@ -70,7 +72,7 @@ router.get('/department/faculty', async (req: any, res) => {
 
     res.json({ faculty });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'hod route');
   }
 });
 
@@ -85,7 +87,7 @@ router.get('/appraisal/:appraisalId', async (req: any, res) => {
 
     res.json({ appraisal });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'hod route');
   }
 });
 
@@ -97,7 +99,8 @@ router.get('/appraisal/:appraisalId/insights', async (req: any, res) => {
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
 
-    const insights = await getGrowthInsights(appraisal.faculty, appraisal, appraisal.kpiScores);
+    const insights = await tryGetGrowthInsights(appraisal.faculty, appraisal, appraisal.kpiScores);
+    if (!insights) return res.status(503).json({ error: 'AI growth insights are currently unavailable. Please try again later.' });
     res.json(insights);
   } catch (error: any) {
     console.error('Insights generation error:', error);
@@ -152,7 +155,7 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
     res.json({ message: 'Score updated and totals recalculated' });
   } catch (error: any) {
     console.error("HOD Update Error:", error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'hod route');
   }
 });
 
@@ -160,15 +163,17 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
 router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
-    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your department' });
-    if (!['SUBMITTED', 'HOD_REVIEW'].includes(appraisal.status)) {
+    const initialAppraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
+    if (!initialAppraisal) return res.status(404).json({ error: 'Appraisal not found in your department' });
+    if (!['SUBMITTED', 'HOD_REVIEW'].includes(initialAppraisal.status)) {
       return res.status(400).json({ error: 'Only submitted appraisals can be forwarded to the Dean' });
     }
-    if (new Date() > appraisal.cycle.hodDeadline) return res.status(403).json({ error: 'The HoD review deadline has passed' });
+    if (new Date() > initialAppraisal.cycle.hodDeadline) return res.status(403).json({ error: 'The HoD review deadline has passed' });
 
-    // 1. Sync totals
+    // Recalculate, then reload so the report uses the persisted totals and scores.
     await recalculateAppraisalTotals(appraisalId);
+    const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your department' });
 
     // 3. Robust weight lookup
     const weights = await prisma.designationWeight.findUnique({
@@ -176,7 +181,7 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
     // 4. Generate Metric-Dense AI Audit Report
-    const aiText = await generateAiReport(
+    const aiText = await tryGenerateAiReport(
       appraisal.faculty, 
       appraisal, 
       appraisal.kpiScores,
@@ -190,14 +195,14 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
       data: {
         status: 'DEAN_REVIEW',
         aiReportText: aiText,
-        aiGeneratedAt: new Date()
+        aiGeneratedAt: aiText ? new Date() : undefined
       }
     });
 
-    res.json({ appraisal: updated });
+    res.json({ appraisal: updated, aiReportUnavailable: !aiText });
   } catch (error: any) {
     console.error("HOD Forward Error:", error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'hod route');
   }
 });
 
@@ -225,7 +230,7 @@ router.get('/audit/reports', async (req: any, res) => {
 
     res.json({ appraisals });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'hod route');
   }
 });
 
@@ -241,7 +246,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
       where: { designation: appraisal.faculty.designation }
     }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
 
-    const aiText = await generateAiReport(
+    const aiText = await tryGenerateAiReport(
       appraisal.faculty, 
       appraisal, 
       appraisal.kpiScores,
@@ -253,14 +258,14 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
       where: { id: appraisalId },
       data: {
         aiReportText: aiText,
-        aiGeneratedAt: new Date()
+        aiGeneratedAt: aiText ? new Date() : undefined
       }
     });
 
-    res.json({ appraisal: updated });
+    res.json({ appraisal: updated, aiReportUnavailable: !aiText });
   } catch (error: any) {
     console.error("AI Report Generation Error:", error);
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'hod route');
   }
 });
 
@@ -291,9 +296,9 @@ router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
       'Content-Type': evidence.fileType,
       'Content-Disposition': 'inline'
     });
-    res.sendFile(evidence.filePath);
+    res.send(await readEvidence(evidence.filePath));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'hod route');
   }
 });
 

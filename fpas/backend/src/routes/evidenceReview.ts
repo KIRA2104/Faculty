@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import fs from 'fs';
 import prisma from '../lib/prisma';
 import { authenticate, requireRole } from '../middleware/auth';
 import { reviewEvidenceDocument } from '../services/evidenceVerificationService';
+import { readEvidence } from '../services/evidenceStorage';
 
 const router = Router();
 router.use(authenticate, requireRole(['HOD', 'DEAN']));
@@ -36,9 +36,8 @@ router.post('/:fileId/analyze', async (req: any, res) => {
     if (!['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'].includes(evidence.fileType)) {
       return res.status(415).json({ error: 'AI review supports PDF, JPEG, and PNG evidence only.' });
     }
-    if (!fs.existsSync(evidence.filePath)) return res.status(404).json({ error: 'Evidence file is not available on the server.' });
-
-    const result = await reviewEvidenceDocument(evidence.filePath, evidence.fileType, {
+    const fileContents = await readEvidence(evidence.filePath);
+    const result = await reviewEvidenceDocument(fileContents, evidence.fileType, {
       kpiCode: evidence.kpiScore.kpiCode,
       facultyName: evidence.kpiScore.appraisal.faculty.fullName,
       appraisalYear: evidence.kpiScore.appraisal.cycle.academicYear,

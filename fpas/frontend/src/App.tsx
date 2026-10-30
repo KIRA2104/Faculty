@@ -1,22 +1,23 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import InstitutionalCredits from '@/components/layout/InstitutionalCredits';
-import Login from './pages/Login';
-import FacultyDashboard from './pages/faculty/Dashboard';
-import FacultyHistory from './pages/faculty/History';
-import FacultyGuidelines from './pages/faculty/Guidelines';
-import ArchivePortal from './pages/faculty/ArchivePortal';
-import HodDashboard from './pages/hod/Dashboard';
-import HodReviewPortal from './pages/hod/ReviewPortal';
-import DeanDashboard from './pages/dean/Dashboard';
-import AuditTrail from './pages/dean/AuditTrail';
-import AdminDashboard from './pages/admin/Dashboard';
-import PersonnelRegistry from './pages/admin/PersonnelRegistry';
-import KpiConfiguration from './pages/admin/KpiConfiguration';
-import CycleRegistry from './pages/admin/CycleRegistry';
-import SetPassword from './pages/SetPassword';
-import HodSettings from './pages/hod/Settings';
-import DeanMarks from './pages/dean/Marks';
+const Login = lazy(() => import('./pages/Login'));
+const FacultyDashboard = lazy(() => import('./pages/faculty/Dashboard'));
+const FacultyHistory = lazy(() => import('./pages/faculty/History'));
+const FacultyGuidelines = lazy(() => import('./pages/faculty/Guidelines'));
+const ArchivePortal = lazy(() => import('./pages/faculty/ArchivePortal'));
+const HodDashboard = lazy(() => import('./pages/hod/Dashboard'));
+const HodReviewPortal = lazy(() => import('./pages/hod/ReviewPortal'));
+const DeanDashboard = lazy(() => import('./pages/dean/Dashboard'));
+const AuditTrail = lazy(() => import('./pages/dean/AuditTrail'));
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const PersonnelRegistry = lazy(() => import('./pages/admin/PersonnelRegistry'));
+const KpiConfiguration = lazy(() => import('./pages/admin/KpiConfiguration'));
+const CycleRegistry = lazy(() => import('./pages/admin/CycleRegistry'));
+const SetPassword = lazy(() => import('./pages/SetPassword'));
+const HodSettings = lazy(() => import('./pages/hod/Settings'));
+const DeanMarks = lazy(() => import('./pages/dean/Marks'));
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: JSX.Element, allowedRoles?: string[] }) => {
   const { isAuthenticated, user, loading } = useAuth();
@@ -49,6 +50,7 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <InstitutionalCredits />
+        <Suspense fallback={<div className="h-screen w-full flex items-center justify-center bg-white"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-academic-gold" /></div>}>
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
@@ -75,6 +77,7 @@ function App() {
           <Route path="/admin/audit" element={<ProtectedRoute allowedRoles={['admin']}><AuditTrail /></ProtectedRoute>} />
           <Route path="/admin/kpi-master" element={<ProtectedRoute allowedRoles={['admin']}><KpiConfiguration /></ProtectedRoute>} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

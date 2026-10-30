@@ -53,10 +53,12 @@ export default function DeanDashboard() {
   }, []);
 
   const approveAndLock = async (appraisalId: string) => {
-    if (!window.confirm("Approve & Lock? This will trigger the AI Report Generator.")) return;
+    if (!window.confirm("Approve and lock this appraisal? An AI report will be added if the report service is available.")) return;
     try {
-      await axios.post(`/api/dean/appraisal/${appraisalId}/approve`);
-      alert("Appraisal final lock and AI Report initialized.");
+      const result = await axios.post(`/api/dean/appraisal/${appraisalId}/approve`);
+      alert(result.data.aiReportUnavailable
+        ? "Appraisal approved and locked. The AI report service is unavailable, so no report was added."
+        : "Appraisal approved and locked with its AI report.");
       setFacultyList(prev => prev.map(f => {
         if (f.appraisals?.[0]?.id === appraisalId) {
           return { ...f, appraisals: [{ ...f.appraisals[0], status: 'LOCKED' }] };

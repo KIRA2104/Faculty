@@ -31,7 +31,7 @@ The Faculty Performance Appraisal System (FPAS) is tailored for higher education
 
 Here's why FPAS is different:
 * **Workflow Constraints:** Strict progression matrix. An appraisal goes `DRAFT` ➔ `SUBMITTED` ➔ `HOD_REVIEW` ➔ `DEAN_REVIEW` ➔ `LOCKED`.
-* **Local AI Audit:** Uses a local Ollama instance (`gemma3:1b`) for appraisal summaries and growth insights. Appraisal data stays with the configured local Ollama service.
+* **AI-Assisted Review:** Uses Google Gemini for appraisal summaries, growth insights, and evidence review. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` on the backend.
 * **Auto-Calculated KPIs:** 20+ precise parameters spread across 5 Academic Sections (Teaching, Research, Outreach, Institutional Service, Competencies) calculated instantly via smart weighing algorithms.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -44,7 +44,7 @@ This project enforces a decoupled Client-Server architecture mapped internally t
 * [![Node][Node.js]][Node-url]
 * [![PostgreSQL][PostgreSQL.com]][PostgreSQL-url]
 * [![TailwindCSS][TailwindCSS.com]][TailwindCSS-url]
-* [![Ollama][Ollama.com]][Ollama-url] 
+* [Google Gemini API](https://ai.google.dev/gemini-api/docs)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -56,9 +56,8 @@ Follow these instructions to get a local copy up and running for development and
 ### Prerequisites
 
 Ensure you have the following installed on your machine:
-* [Node.js](https://nodejs.org/) (v18+)
+* [Node.js](https://nodejs.org/) (v20+)
 * [PostgreSQL](https://postgresql.org/) (Running on port `5432` locally)
-* [Ollama](https://ollama.com/) (For local AI)
 * npm
   ```sh
   npm install npm@latest -g
@@ -82,13 +81,12 @@ Ensure you have the following installed on your machine:
    FRONTEND_URL="http://localhost:5180"
    DATABASE_URL="postgresql://username:password@localhost:5432/fpas_db?schema=public"
 
-   OLLAMA_API_URL="http://127.0.0.1:11434/api/generate"
-   OLLAMA_MODEL="gemma3:1b"
-   OLLAMA_TIMEOUT_MS="120000"
+   GEMINI_API_KEY="your-gemini-api-key"
+   GEMINI_MODEL="gemini-3.1-flash-lite"
    ```
-4. Push the schema and seed the database with testing accounts
+4. Set `DIRECT_URL` to the direct/unpooled database URL, apply the tracked migrations, and seed the database with testing accounts
    ```sh
-   npx prisma db push
+   npm run db:migrate
    npx prisma db seed
    ```
 5. Install Frontend dependencies
@@ -96,10 +94,7 @@ Ensure you have the following installed on your machine:
    cd ../frontend
    npm install
    ```
-6. Spin up the background AI engine in a new terminal tab
-   ```sh
-   ollama run gemma3:1b
-   ```
+6. AI features use the configured Gemini API key. Without it, AI report generation and evidence review return a configuration error; appraisal review and approval remain available when report generation is unavailable.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -135,7 +130,7 @@ _For a deep-dive into the codebase and routes, please refer to the [Architecture
 - [x] Configure Stateless JWT Auth
 - [x] Deploy 5-Section Academic Ledger Form
 - [x] Establish HoD Audit Interface
-- [x] Build Local Ollama Connectivity & Prompt Engineering
+- [x] Integrate Gemini for appraisal reports and growth insights
 - [ ] Implement Automated Emailing (NodeMailer)
 - [ ] Integrate Production Cloud Render Support
 
@@ -183,7 +178,7 @@ Helpful tools and components utilized during the engineering of FPAS.
 * [Lucide React Icons](https://lucide.dev/)
 * [TailwindCSS Components](https://tailwindcss.com/docs)
 * [Recharts (For Radar Maps)](https://recharts.org/)
-* [Ollama Runtime](https://github.com/ollama/ollama)
+* [Google Gemini API](https://ai.google.dev/gemini-api/docs)
 * [Prisma ORM Guide](https://www.prisma.io/docs/)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -197,7 +192,5 @@ Helpful tools and components utilized during the engineering of FPAS.
 [PostgreSQL-url]: https://www.postgresql.org/
 [TailwindCSS.com]: https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white
 [TailwindCSS-url]: https://tailwindcss.com/
-[Ollama.com]: https://img.shields.io/badge/Ollama-Black?style=for-the-badge&logo=ollama&logoColor=white
-[Ollama-url]: https://ollama.com/
 [Twitter.com]: https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white
 [Twitter-url]: https://twitter.com/

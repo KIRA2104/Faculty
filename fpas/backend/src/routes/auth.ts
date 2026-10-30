@@ -59,7 +59,7 @@ router.post('/login', async (req, res) => {
 
     if (!faculty.passwordHash) {
       const setupIssued =
-        !!faculty.passwordResetToken &&
+        !!faculty.passwordResetTokenHash &&
         !!faculty.passwordResetExpiresAt &&
         faculty.passwordResetExpiresAt > new Date();
 

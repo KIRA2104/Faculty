@@ -61,7 +61,7 @@ export function FacultyIntelligenceCard({
       setInsights(res.data.insights || res.data);
     } catch (err) {
       console.error('Failed to fetch AI insights', err);
-      setError('Intelligence engine is warming up. Please try again in a moment.');
+      setError('AI insights are unavailable right now. Your appraisal is unchanged; please try again later.');
     } finally {
       setLoading(false);
     }

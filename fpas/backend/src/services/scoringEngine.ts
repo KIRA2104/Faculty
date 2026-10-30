@@ -1,7 +1,7 @@
 import { KpiMaster } from '@prisma/client';
 import prisma from '../lib/prisma';
 
-export function computeKpiScore(kpi: KpiMaster, input: any): number {
+export function computeKpiScore(kpi: KpiMaster, input: any, evidenceCount = 0): number {
   const config = kpi.formulaConfig as any;
   const rows: any[] = Array.isArray(input?.rows) ? input.rows.filter((row: any) => row && typeof row === 'object' && !Array.isArray(row)) : [];
   const number = (value: any) => {
@@ -64,11 +64,13 @@ export function computeKpiScore(kpi: KpiMaster, input: any): number {
       return capped(Number((marks.reduce((a, b) => a + b, 0) / marks.length).toFixed(2)));
     }
     case '1.10': return capped(rows.filter((row) => row.achieved === 'Yes').length * 2.5);
-    case '2.1': return capped(Math.min(50, rows.reduce((sum, row) => {
-      if (!hasText(row.paperTitle) || row.mitAdtAffiliation === 'No' || row.predatoryCheck === 'Flag') return sum;
-      const indexingScore = String(row.indexing).includes('WoS') ? 40 : ['Scopus', 'UGC-CARE II'].includes(row.indexing) ? 20 : row.indexing === 'UGC-CARE I' ? 10 : 0;
-      return sum + indexingScore;
-    }, 0)));
+    case '2.1': {
+      const authorMarks: Record<string, number> = { '1st': 25, '2nd': 25, '3rd': 15, '4th': 15, '5th+': 10 };
+      const eligibleIndexing = new Set(['Scopus', 'WoS (SSCI)', 'WoS (SCIE)', 'UGC-CARE I', 'UGC-CARE II']);
+      const eligibleRows = rows.filter((row) => hasText(row.paperTitle) && hasText(row.doi) && row.mitAdtAffiliation === 'Yes' && row.predatoryCheck === 'Clean' && eligibleIndexing.has(row.indexing) && Boolean(authorMarks[row.authorPosition]));
+      if (eligibleRows.length === 0 || evidenceCount < eligibleRows.length) return 0;
+      return capped(Math.min(50, eligibleRows.reduce((sum, row) => sum + authorMarks[row.authorPosition], 0)));
+    }
     case '2.2': return capped(Math.min(50, rows.reduce((sum, row) => {
       if (!hasText(row.title)) return sum;
       return sum + (row.publicationType === 'Book (Sole/1st Author)' ? 25 : ['Book Chapter', 'Edited Volume'].includes(row.publicationType) ? 15 : row.publicationType === 'Funded Conf Paper' ? 20 : 0);
@@ -222,7 +224,7 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
   const appraisal = await prisma.appraisal.findUnique({
     where: { id: appraisalId },
     include: { 
-      kpiScores: true,
+      kpiScores: { include: { evidenceFiles: true } },
       faculty: true
     }
   });
@@ -261,9 +263,15 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
       continue;
     }
 
+    const eligibleForKpi = kpiMeta.targetDesignations.includes(appraisal.faculty.designation);
+    if (!eligibleForKpi) {
+      score.selfScore = 0;
+      continue;
+    }
+
     // RECOMPUTE: If dataInput exists, redo the marks calculation to ensure logic parity
     if (score.dataInput && typeof score.dataInput === 'object' && Object.keys(score.dataInput).length > 0) {
-      score.selfScore = computeKpiScore(kpiMeta, score.dataInput);
+      score.selfScore = computeKpiScore(kpiMeta, score.dataInput, score.kpiCode === '2.1' ? score.evidenceFiles.length : 0);
     }
 
     let finalVal = score.selfScore || 0;
@@ -304,6 +312,10 @@ export async function recalculateAppraisalTotals(appraisalId: string) {
   const updatePromises = appraisal.kpiScores.map(async (score) => {
     const kpiMeta = kpis.find(k => k.kpiCode === score.kpiCode);
     if (!kpiMeta) return;
+
+    if (!kpiMeta.targetDesignations.includes(appraisal.faculty.designation)) {
+      return prisma.kpiScore.update({ where: { id: score.id }, data: { selfScore: 0, computedScore: 0 } });
+    }
 
     let finalVal = score.selfScore || 0;
     if (score.hodScore !== null && score.hodScore !== undefined) finalVal = score.hodScore;

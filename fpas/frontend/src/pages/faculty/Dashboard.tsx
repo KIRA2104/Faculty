@@ -459,6 +459,7 @@ export default function FacultyDashboard() {
           <KpiModalWrapper
             kpiCode={expandedKpi}
             initialData={appraisal?.kpiScores?.find((s: any) => s.kpiCode === expandedKpi)?.dataInput}
+            evidenceCount={appraisal?.kpiScores?.find((s: any) => s.kpiCode === expandedKpi)?.evidenceFiles?.length || 0}
             onDataChange={(data: any) => {
               // Update local state for real-time preview (formulas are frontend source of truth)
               const kpi = kpis.find(k => k.code === expandedKpi);

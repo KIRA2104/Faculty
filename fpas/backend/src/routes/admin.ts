@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import nodemailer from 'nodemailer';
+import { handleRouteError } from '../lib/httpErrors';
 import prisma from '../lib/prisma';
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth';
 import multer from 'multer';
@@ -8,8 +8,12 @@ import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
 import { Response } from 'express';
 
-import { randomUUID } from 'crypto';
-import { generateAiReport } from '../services/aiReportService';
+import { randomBytes } from 'crypto';
+import { tryGenerateAiReport } from '../services/aiReportService';
+import { escapeEmailHtml, sendEmail } from '../services/emailService';
+import { deleteEvidence } from '../services/evidenceStorage';
+import { recalculateAppraisalTotals } from '../services/scoringEngine';
+import { hashResetToken } from '../lib/resetToken';
 
 const router = Router();
 const upload = multer({ dest: 'uploads/csv/', limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
@@ -42,7 +46,7 @@ router.get('/departments', async (req, res) => {
     });
     res.json(departments);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    return handleRouteError(res, err, 'admin route');
   }
 });
 
@@ -55,7 +59,7 @@ router.get('/schools', async (req, res) => {
     });
     res.json(schools);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    return handleRouteError(res, err, 'admin route');
   }
 });
 
@@ -138,7 +142,7 @@ router.post('/faculty/import-preview', upload.single('file'), async (req: any, r
     res.json({ rows: previewRows });
   } catch (error: any) {
     if (req.file) fs.unlinkSync(req.file.path);
-    res.status(500).json({ error: `Preview failed: ${error.message}` });
+    return handleRouteError(res, error, 'faculty import preview', 'Import preview failed.');
   }
 });
 
@@ -218,7 +222,13 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
         successCount++;
       } catch (err: any) {
         failureCount++;
-        errors.push({ employeeId: record.row?.employeeId, error: err.message });
+        console.error('Faculty import row failed:', err);
+        errors.push({
+          employeeId: record.row?.employeeId,
+          error: err?.code === 'P2002'
+            ? 'Employee ID or email already exists.'
+            : 'This row could not be imported because of a server error.'
+        });
       }
     }
 
@@ -269,7 +279,7 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
       errors
     });
   } catch (error: any) {
-    res.status(500).json({ error: `Batch failure: ${error.message}` });
+    return handleRouteError(res, error, 'faculty import confirmation', 'Faculty import failed.');
   }
 });
 
@@ -278,14 +288,6 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
 // POST /api/admin/send-setup-emails
 router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
   const { target, employeeId } = req.body;
-
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.GMAIL_USER,
-      pass: process.env.GMAIL_APP_PASSWORD
-    }
-  });
 
   const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5180';
 
@@ -307,52 +309,59 @@ router.post('/send-setup-emails', async (req: AuthRequest, res: Response) => {
     }
 
     let sentCount = 0;
+    let failedCount = 0;
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     for (const faculty of targetFaculty) {
-      const token = randomUUID();
+      const token = randomBytes(32).toString('hex');
 
       await prisma.faculty.update({
         where: { id: faculty.id },
         data: {
-          passwordResetToken: token,
+          passwordResetTokenHash: hashResetToken(token),
           passwordResetExpiresAt: expiresAt
         }
       });
 
       const setupLink = `${frontendUrl}/set-password?token=${token}`;
+      const safeName = escapeEmailHtml(faculty.fullName);
+      const safeEmployeeId = escapeEmailHtml(faculty.employeeId);
+      const safeSetupLink = escapeEmailHtml(setupLink);
 
       try {
-        await transporter.sendMail({
-          from: `"FPAS System" <${process.env.GMAIL_USER}>`,
+        await sendEmail({
           to: faculty.email,
           subject: 'Account Setup: University Personnel Portal',
+          text: `Welcome to the Faculty Appraisal System, ${faculty.fullName}. Set your password using this link (expires in 24 hours): ${setupLink}`,
           html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 40px; color: #1e293b;">
-              <h2 style="color: #0f172a; font-size: 24px; margin-bottom: 20px;">Welcome to the Faculty Appraisal System, ${faculty.fullName}</h2>
+              <h2 style="color: #0f172a; font-size: 24px; margin-bottom: 20px;">Welcome to the Faculty Appraisal System, ${safeName}</h2>
               <p style="font-size: 16px; line-height: 1.6; margin-bottom: 24px;">Your faculty appraisal account has been created. Click the button below to set your password:</p>
-              <a href="${setupLink}" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Set Up My Password</a>
+              <a href="${safeSetupLink}" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Set Up My Password</a>
               <p style="font-size: 13px; color: #64748b; margin-top: 32px;">This link expires in 24 hours.</p>
               <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 32px 0;" />
-              <p style="font-size: 12px; color: #94a3b8;">Employee ID: ${faculty.employeeId}</p>
+              <p style="font-size: 12px; color: #94a3b8;">Employee ID: ${safeEmployeeId}</p>
             </div>
           `
         });
-        console.log(`✅ Email sent to ${faculty.email}`);
         sentCount++;
       } catch (emailErr: any) {
-        console.error(`❌ Failed to send to ${faculty.email}:`, emailErr.message);
+        failedCount++;
+        await prisma.faculty.update({
+          where: { id: faculty.id },
+          data: { passwordResetTokenHash: null, passwordResetExpiresAt: null }
+        });
+        console.error('Setup email delivery failed for a faculty record:', emailErr);
       }
     }
 
-    res.json({ 
-      message: target === 'single' 
-        ? `Successfully sent setup email to ${targetFaculty[0].fullName}` 
-        : `Successfully sent setup emails to ${sentCount} faculty members`, 
-      sentCount 
+    res.status(failedCount === targetFaculty.length ? 502 : 200).json({
+      message: `Sent ${sentCount} setup email(s); ${failedCount} failed.`,
+      sentCount,
+      failedCount
     });
   } catch (error: any) {
-    res.status(500).json({ error: `Email dispatch failed: ${error.message}` });
+    return handleRouteError(res, error, 'setup email dispatch', 'Email dispatch failed.');
   }
 });
 
@@ -376,7 +385,7 @@ router.put('/faculty/:id', async (req, res) => {
     });
     res.json(updated);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    return handleRouteError(res, err, 'admin route');
   }
 });
 
@@ -392,7 +401,7 @@ router.patch('/faculty/:id/status', async (req, res) => {
     });
     res.json(updated);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    return handleRouteError(res, err, 'admin route');
   }
 });
 
@@ -411,23 +420,31 @@ router.delete('/faculty/:id', async (req, res) => {
       });
     }
 
-    // Cascade delete manually (Prisma doesn't have it enabled in schema)
-    const appraisals = await prisma.appraisal.findMany({ where: { facultyId: id } });
-    for (const appraisal of appraisals) {
-      const kpiScores = await prisma.kpiScore.findMany({ where: { appraisalId: appraisal.id } });
-      for (const score of kpiScores) {
-        await prisma.evidenceFile.deleteMany({ where: { kpiScoreId: score.id } });
-      }
-      await prisma.kpiScore.deleteMany({ where: { appraisalId: appraisal.id } });
-    }
-    await prisma.appraisal.deleteMany({ where: { facultyId: id } });
-    await prisma.notification.deleteMany({ where: { userId: id } });
+    const appraisals = await prisma.appraisal.findMany({
+      where: { facultyId: id },
+      include: { kpiScores: { include: { evidenceFiles: { select: { id: true, filePath: true } } } } }
+    });
+    const evidenceFiles = appraisals.flatMap((appraisal) => appraisal.kpiScores.flatMap((score) => score.evidenceFiles));
 
-    await prisma.faculty.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      for (const appraisal of appraisals) {
+        for (const score of appraisal.kpiScores) {
+          await tx.evidenceFile.deleteMany({ where: { kpiScoreId: score.id } });
+        }
+        await tx.kpiScore.deleteMany({ where: { appraisalId: appraisal.id } });
+      }
+      await tx.appraisal.deleteMany({ where: { facultyId: id } });
+      await tx.notification.deleteMany({ where: { userId: id } });
+      await tx.faculty.delete({ where: { id } });
+    });
+
+    await Promise.all(evidenceFiles.map((evidence) => deleteEvidence(evidence.filePath).catch((error) => {
+      console.error(`Evidence cleanup failed for ${evidence.id}:`, error);
+    })));
     
     res.json({ message: 'Personnel record purged successfully' });
   } catch (err: any) {
-    res.status(500).json({ error: `Deletion failed: ${err.message}` });
+    return handleRouteError(res, err, 'faculty deletion', 'Faculty deletion failed.');
   }
 });
 
@@ -492,7 +509,7 @@ router.get('/faculty', async (req: any, res: Response) => {
       totalPages: Math.ceil(total / limit)
     });
   } catch (error: any) {
-    res.status(500).json({ error: `Fetch failed: ${error.message}` });
+    return handleRouteError(res, error, 'faculty fetch', 'Faculty records could not be loaded.');
   }
 });
 
@@ -584,7 +601,7 @@ router.get('/analytics', async (req: any, res: Response) => {
       recentAppraisals
     });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'admin route');
   }
 });
 
@@ -598,7 +615,7 @@ router.get('/cycles', async (req, res) => {
     });
     res.json({ cycles });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'admin route');
   }
 });
 
@@ -620,7 +637,7 @@ router.patch('/cycles/:id/status', async (req, res) => {
     }, { isolationLevel: 'Serializable' });
     res.json({ cycle: updated });
   } catch (error: any) {
-    res.status(error.statusCode || 500).json({ error: error.message });
+    return handleRouteError(res, error, 'appraisal cycle status update', 'Cycle status could not be updated.');
   }
 });
 
@@ -676,7 +693,7 @@ router.post('/cycles', async (req: any, res: Response) => {
     }, { isolationLevel: 'Serializable' });
     res.json({ cycle });
   } catch (error: any) {
-    res.status(error.statusCode || 500).json({ error: error.message });
+    return handleRouteError(res, error, 'appraisal cycle creation', 'Appraisal cycle could not be created.');
   }
 });
 
@@ -685,28 +702,36 @@ router.get('/kpi-master', async (req: any, res: Response) => {
     const kpis = await prisma.kpiMaster.findMany();
     res.json({ kpis });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'admin route');
   }
 });
 
 router.put('/kpi-master/:kpiCode', async (req: any, res: Response) => {
   const { kpiCode } = req.params;
-  const { maxMarks, formulaConfig, name, description, isActive, targetDesignations } = req.body;
+  const { maxMarks, name, description, isActive, targetDesignations } = req.body;
+  const allowedDesignations = new Set(['Professor', 'AssociateProfessor', 'AssistantProfessor']);
+  if (maxMarks !== undefined && (!Number.isFinite(Number(maxMarks)) || Number(maxMarks) < 0 || Number(maxMarks) > 300)) {
+    return res.status(400).json({ error: 'Maximum marks must be a number between 0 and 300.' });
+  }
+  if (targetDesignations !== undefined && (!Array.isArray(targetDesignations) || targetDesignations.some((value: unknown) => typeof value !== 'string' || !allowedDesignations.has(value)))) {
+    return res.status(400).json({ error: 'Target designations contain an unsupported value.' });
+  }
   try {
     const kpi = await prisma.kpiMaster.update({
       where: { kpiCode },
       data: { 
-        maxMarks, 
-        formulaConfig,
+        maxMarks: maxMarks === undefined ? undefined : Number(maxMarks),
         name,
         description,
         isActive,
         targetDesignations
       }
     });
+    const affectedScores = await prisma.kpiScore.findMany({ where: { kpiCode }, select: { appraisalId: true }, distinct: ['appraisalId'] });
+    await Promise.all(affectedScores.map(({ appraisalId }) => recalculateAppraisalTotals(appraisalId)));
     res.json({ kpi });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'admin route');
   }
 });
 
@@ -723,7 +748,7 @@ router.post('/appraisal/:appraisalId/reset', async (req: any, res: Response) => 
     });
     res.json({ message: 'Appraisal reset to DRAFT status', appraisal });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'admin route');
   }
 });
 
@@ -735,7 +760,7 @@ router.get('/logs', async (req: any, res: Response) => {
     });
     res.json({ logs });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'admin route');
   }
 });
 
@@ -748,7 +773,7 @@ router.get('/audit/reports', async (_req: any, res: Response) => {
     });
     res.json({ appraisals });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'admin route');
   }
 });
 
@@ -760,11 +785,13 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res: Res
     });
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
     const weights = await prisma.designationWeight.findUnique({ where: { designation: appraisal.faculty.designation } });
-    const report = await generateAiReport(appraisal.faculty, appraisal, appraisal.kpiScores, appraisal.faculty.appraisals, weights);
+    const report = await tryGenerateAiReport(appraisal.faculty, appraisal, appraisal.kpiScores, appraisal.faculty.appraisals, weights);
+    if (!report) return res.status(503).json({ error: 'AI report generation is currently unavailable. Please try again later.' });
     const updated = await prisma.appraisal.update({ where: { id: appraisal.id }, data: { aiReportText: report, aiGeneratedAt: new Date() } });
     res.json({ appraisal: updated });
   } catch (error: any) {
-    res.status(502).json({ error: `Local report generation failed: ${error.message}` });
+    console.error('Gemini report persistence failed:', error);
+    res.status(500).json({ error: 'The AI report could not be saved. Please try again later.' });
   }
 });
 

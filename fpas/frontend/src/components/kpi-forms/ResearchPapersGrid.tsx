@@ -37,6 +37,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
   onNext,
   onPrevious,
   onEvidence,
+  evidenceCount = 0,
   isReadOnly
 }) => {
   const [rows, setRows] = useState<ResearchPaperRow[]>(() => {
@@ -67,21 +68,14 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
   const [saving, setSaving] = useState(false);
 
   // Scoring Logic based on Excel Formula
+  const eligibleRows = rows.filter((row) => Boolean(row.paperTitle.trim() && row.doi.trim() && row.mitAdtAffiliation === 'Yes' && row.predatoryCheck === 'Clean' && ['Scopus', 'WoS (SSCI)', 'WoS (SCIE)', 'UGC-CARE I', 'UGC-CARE II'].includes(row.indexing) && row.authorPosition));
+  const evidenceReady = evidenceCount >= eligibleRows.length;
   const calculateRowMarks = (row: ResearchPaperRow): number => {
-    if (row.paperTitle.trim() === '') return 0;
-    if (row.mitAdtAffiliation === 'No' || row.predatoryCheck === 'Flag') return 0;
-    
-    // Marks based on Indexing levels (Spreadsheet Alignment)
-    if (row.indexing.includes('WoS') || row.indexing.includes('SSCI') || row.indexing.includes('SCIE')) {
-      return 40;
-    }
-    if (row.indexing === 'Scopus' || row.indexing === 'UGC-CARE II') {
-      return 20;
-    }
-    if (row.indexing === 'UGC-CARE I') {
-      return 10;
-    }
-    return 0;
+    if (!evidenceReady) return 0;
+    if (!row.paperTitle.trim() || !row.doi.trim() || row.proofUploaded !== 'Yes') return 0;
+    if (row.mitAdtAffiliation !== 'Yes' || row.predatoryCheck !== 'Clean') return 0;
+    if (!['Scopus', 'WoS (SSCI)', 'WoS (SCIE)', 'UGC-CARE I', 'UGC-CARE II'].includes(row.indexing)) return 0;
+    return ({ '1st': 25, '2nd': 25, '3rd': 15, '4th': 15, '5th+': 10 } as Record<string, number>)[row.authorPosition] || 0;
   };
 
   const scores = rows.map(calculateRowMarks);
@@ -90,7 +84,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
 
   useEffect(() => {
     onDataChange({ rows, calculatedScore, totalPapers: rows.filter(r => r.paperTitle.trim() !== '').length });
-  }, [rows, calculatedScore]);
+  }, [rows, calculatedScore, evidenceCount]);
 
   const addRow = () => {
     if (isReadOnly) return;
@@ -174,12 +168,17 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
       <div className="bg-[#0d47a1] text-white px-4 py-2 flex flex-col gap-1 text-[9px] tracking-widest font-bold uppercase shadow-sm">
         <div className="flex justify-between items-center opacity-80 text-academic-gold">
           
-          <span>SCI/WoS/A* = 40 | Scopus/UGC II = 20 | UGC-CARE I = 10</span>
+          <span>1st/2nd author = 25 | 3rd/4th = 15 | 5th+ = 10 (per indexed paper)</span>
         </div>
         <div className="flex justify-between items-center text-academic-paper">
           <span className="text-emerald-400 font-bold">Predatory/Clone journal = ZERO | MIT-ADT affiliation mandatory | 'Accepted in press' = 0</span>
           <span>Sum CAPPED at 50 Marks</span>
         </div>
+        {eligibleRows.length > evidenceCount && (
+          <p className="normal-case tracking-normal font-medium text-white/90">
+            Upload proof for each eligible paper ({evidenceCount}/{eligibleRows.length} file{eligibleRows.length === 1 ? '' : 's'} attached) to include its marks.
+          </p>
+        )}
       </div>
 
       {/* Grid */}

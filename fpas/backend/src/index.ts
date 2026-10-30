@@ -1,31 +1,37 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import crypto from 'crypto';
 import { getJwtSecret } from './middleware/auth';
+import prisma from './lib/prisma';
+import { buildAllowedOrigins } from './lib/corsOrigins';
 
 dotenv.config();
+dotenv.config({ path: '.env.neon-storage' });
 getJwtSecret();
 
 const app = express();
 app.disable('x-powered-by');
 
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (Number.isInteger(proxyHops) && proxyHops >= 0) app.set('trust proxy', proxyHops);
+
 const configuredOrigins = (process.env.FRONTEND_URL || 'http://localhost:5180,http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
+const allowedOrigins = buildAllowedOrigins(configuredOrigins, process.env.NODE_ENV);
 
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
     const normalized = origin.replace(/\/$/, '');
-    if (
-      configuredOrigins.includes(normalized) ||
-      configuredOrigins.includes('*') ||
-      normalized.endsWith('.vercel.app')
-    ) {
+    if (allowedOrigins.has(normalized)) {
       return callback(null, true);
     }
-    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    const error = new Error(`Origin ${origin} not allowed by CORS`);
+    error.name = 'CorsOriginError';
+    return callback(error);
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -40,26 +46,36 @@ app.use((_req, res, next) => {
 app.use(express.json({ limit: '1mb' }));
 
 const rateLimit = (windowMs: number, max: number) => {
-  const hits = new Map<string, { count: number; resetAt: number }>();
-  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const now = Date.now();
-    const key = req.ip;
-    let bucket = hits.get(key);
-    if (!bucket || bucket.resetAt <= now) {
-      bucket = { count: 0, resetAt: now + windowMs };
-      hits.set(key, bucket);
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const key = crypto.createHash('sha256').update(`${req.ip}:${req.baseUrl}`).digest('hex');
+    try {
+      const [bucket] = await prisma.$queryRaw<Array<{ count: number; resetAt: Date }>>`
+        INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
+        VALUES (${key}, 1, NOW() + (${windowMs} * INTERVAL '1 millisecond'))
+        ON CONFLICT ("key") DO UPDATE SET
+          "count" = CASE WHEN "RateLimitBucket"."resetAt" <= NOW() THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
+          "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= NOW()
+            THEN NOW() + (${windowMs} * INTERVAL '1 millisecond')
+            ELSE "RateLimitBucket"."resetAt" END
+        RETURNING "count", "resetAt"
+      `;
+      if (bucket.count > max) {
+        res.setHeader('Retry-After', Math.max(1, Math.ceil((new Date(bucket.resetAt).getTime() - Date.now()) / 1000)));
+        return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+      }
+      next();
+    } catch (error) {
+      console.error('Rate limiter storage unavailable:', error);
+      return res.status(503).json({ error: 'Authentication is temporarily unavailable. Please try again shortly.' });
     }
-    bucket.count++;
-    if (bucket.count > max) {
-      res.setHeader('Retry-After', Math.ceil((bucket.resetAt - now) / 1000));
-      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
-    }
-    if (hits.size > 10000) {
-      for (const [ip, value] of hits) if (value.resetAt <= now) hits.delete(ip);
-    }
-    next();
   };
 };
+
+const rateLimitCleanup = setInterval(() => {
+  prisma.$executeRaw`DELETE FROM "RateLimitBucket" WHERE "resetAt" < NOW() - INTERVAL '1 hour'`
+    .catch((error) => console.error('Rate limiter cleanup failed:', error));
+}, 15 * 60 * 1000);
+rateLimitCleanup.unref();
 app.use('/api/auth/login', rateLimit(15 * 60 * 1000, 10));
 app.use('/api/auth/set-password', rateLimit(15 * 60 * 1000, 10));
 app.use('/api/auth/forgot-password', rateLimit(15 * 60 * 1000, 5));
@@ -89,10 +105,23 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', time: new Date() });
 });
 
+app.get('/api/ready', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'ready' });
+  } catch (error) {
+    console.error('Readiness check failed:', error);
+    res.status(503).json({ status: 'not_ready' });
+  }
+});
+
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  const status = err?.code === 'LIMIT_FILE_SIZE' ? 413 : err?.name === 'MulterError' || err?.message?.startsWith('Invalid file type') ? 400 : 500;
+  const status = err?.name === 'CorsOriginError' ? 403
+    : err?.code === 'LIMIT_FILE_SIZE' ? 413
+      : err?.name === 'MulterError' || err?.message?.startsWith('Invalid file type') ? 400 : 500;
   if (status === 500) console.error('Unhandled request error:', err);
-  res.status(status).json({ error: status === 413 ? 'Uploaded file exceeds the size limit' : status === 400 ? err.message : 'Internal server error' });
+  if (status === 403) console.warn('Rejected request from an unconfigured CORS origin.');
+  res.status(status).json({ error: status === 413 ? 'Uploaded file exceeds the size limit' : status === 400 ? err.message : status === 403 ? 'Origin is not allowed' : 'Internal server error' });
 });
 
 const PORT = process.env.PORT || 3000;

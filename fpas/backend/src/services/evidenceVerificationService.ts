@@ -1,5 +1,3 @@
-import fs from 'fs/promises';
-
 type ExtractedPublication = {
   documentType: string;
   title: string | null;
@@ -24,13 +22,12 @@ async function fetchWithTimeout(url: string, init: RequestInit) {
   }
 }
 
-async function extractPublication(filePath: string, mimeType: string, claim: unknown): Promise<ExtractedPublication> {
+async function extractPublication(file: Buffer, mimeType: string, claim: unknown): Promise<ExtractedPublication> {
   const apiKey = process.env.GEMINI_API_KEY;
   const model = process.env.GEMINI_MODEL;
   if (!apiKey) throw new Error('AI evidence review is not configured. Add GEMINI_API_KEY on the backend.');
   if (!model) throw new Error('AI evidence review is not configured. Add GEMINI_MODEL on the backend.');
 
-  const file = await fs.readFile(filePath);
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const response = await fetchWithTimeout(endpoint, {
     method: 'POST',
@@ -120,8 +117,8 @@ async function checkDoiMetadata(doi: string, title: string | null, authors: stri
   );
 }
 
-export async function reviewEvidenceDocument(filePath: string, mimeType: string, claim: unknown) {
-  const extracted = await extractPublication(filePath, mimeType, claim);
+export async function reviewEvidenceDocument(file: Buffer, mimeType: string, claim: unknown) {
+  const extracted = await extractPublication(file, mimeType, claim);
   const externalCheck = extracted.doi
     ? await checkDoiMetadata(extracted.doi, extracted.title, extracted.authors)
     : { source: 'Crossref + DataCite', status: 'NOT_CHECKED', message: 'No DOI was extracted; publication metadata could not be checked against a DOI registry.' };

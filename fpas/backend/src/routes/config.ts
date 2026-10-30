@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { handleRouteError } from '../lib/httpErrors';
 import prisma from '../lib/prisma';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
@@ -54,7 +55,7 @@ router.get('/kpis', authenticate, async (req: AuthRequest, res) => {
 
     res.json(sortedKpis);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    return handleRouteError(res, error, 'config route');
   }
 });
 

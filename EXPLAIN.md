@@ -35,7 +35,7 @@ At the absolute core of the codebase lies the `Appraisal` model's `status` field
     - `hod.ts`: Protected routes that pull faculty in the HoD's department.
     - `dean.ts`: Pulls all data across the university.
   - `services/`
-    - `aiReportService.ts`: **The AI Brain.** This file is responsible for taking the massive nested JSON of an appraisal, condensing the metrics, and sending it to a local Ollama HTTP endpoint with a strict system prompt to ensure professional tone.
+    - `aiReportService.ts`: Generates appraisal reports and growth insights through the Google Gemini API. It condenses KPI and appraisal metrics into prompts and requests JSON for structured insights.
     - `scoringEngine.ts`: The calculator. Calculates final points based on complex weightings (e.g. converting 10 teaching hours into 5 score points).
 
 ### `frontend/`
@@ -60,12 +60,11 @@ FPAS uses **Stateless JWT Authentication**.
 5. For every subsequent API call (like fetching an appraisal), the frontend attaches the token in the `Authorization: Bearer <token>` header.
 6. The `auth.ts` middleware intercepts the request, decrypts the token, and attaches the user's details to the `req` object. If a Faculty tries to hit an HoD endpoint, the middleware immediately throws a `403 Forbidden`.
 
-## 4. The Local AI Integration (Ollama)
-Unlike typical apps that use heavily metered/paid cloud AI APIs (like OpenAI or AWS Bedrock), FPAS was engineered to run the AI matrix locally to protect extreme data privacy and cut costs to absolute zero.
+## 4. The AI Integration (Google Gemini)
+FPAS uses Google Gemini for appraisal reports, growth insights, and reviewer-triggered evidence analysis. The backend requires `GEMINI_API_KEY` and `GEMINI_MODEL`; keep the API key in backend environment settings and never expose it in frontend code.
 
 **Flow:**
-In `backend/src/services/aiReportService.ts`, when an appraisal hits the `LOCKED` state, the method `generateAppraisalReport()` is triggered. 
-It formats the database output into an engineered prompt: `[SYSTEM: You are an objective university dean... Write a 3 paragraph qualitative summary...]` and fires an internal HTTP request to `localhost:11434` (the default Ollama port). Ollama computes the text using the lightweight `gemma3:1b` model, streams the response back to Express, and updates the `aiReport` column in Postgres. 
+The backend sends a factual summary of KPI scores and appraisal data to Gemini. Generated text enriches the human review process; it does not replace reviewer decisions. When Gemini is unavailable, review and approval workflows can proceed without an AI report, and the affected response indicates that AI generation was unavailable.
 
 ## 5. UI Philosophy & CSS
 The frontend relies completely on **Tailwind CSS**. Custom colors are registered in `tailwind.config.cjs` (e.g., `academic-dark`, `academic-gold`, `academic-paper`) to maintain a strict, official aesthetic. SVG icons are pulled from the `lucide-react` library. Forms are entirely react-controlled components using native state arrays.
