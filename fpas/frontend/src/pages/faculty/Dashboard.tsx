@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import axios, { AxiosError } from 'axios';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { KPI_DATA } from '../../data/kpiDefinitions';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
@@ -60,6 +61,7 @@ interface SectionMax {
 
 export default function FacultyDashboard() {
   const [appraisal, setAppraisal] = useState<any>(null);
+  const [noActiveCycle, setNoActiveCycle] = useState(false);
   const [sectionMax, setSectionMax] = useState<SectionMax | null>(null);
   const [loading, setLoading] = useState(true);
   const [kpis, setKpis] = useState<any[]>([]);
@@ -88,11 +90,19 @@ export default function FacultyDashboard() {
 
   useEffect(() => {
     const fetchData = async () => {
+      let appraisalRequestCompleted = false;
       try {
-        const [appraisalRes, kpisRes] = await Promise.all([
-          axios.get('/api/faculty/appraisal'),
-          axios.get('/api/config/kpis')
-        ]);
+        const appraisalRes = await axios.get('/api/faculty/appraisal');
+        appraisalRequestCompleted = true;
+        if (!appraisalRes.data.appraisal) {
+          setNoActiveCycle(true);
+          return;
+        }
+        setNoActiveCycle(false);
+        setAppraisal(appraisalRes.data.appraisal);
+        if (appraisalRes.data.sectionMax) setSectionMax(appraisalRes.data.sectionMax);
+
+        const kpisRes = await axios.get('/api/config/kpis');
 
         const mergedKpis = kpisRes.data.map((bk: any) => {
           const localDef = KPI_DATA.find(lk => lk.code === bk.kpiCode);
@@ -107,10 +117,6 @@ export default function FacultyDashboard() {
         });
         setKpis(mergedKpis.filter((k: any) => k.section <= 4));
 
-        setAppraisal(appraisalRes.data.appraisal);
-        if (appraisalRes.data.sectionMax) {
-          setSectionMax(appraisalRes.data.sectionMax);
-        }
         if (appraisalRes.data.appraisal?.kpiScores) {
           const lScores: Record<string, number> = {};
           const lInputs: Record<string, string> = {};
@@ -126,6 +132,11 @@ export default function FacultyDashboard() {
           setRemarks(lRemarks);
         }
       } catch (err) {
+        if (!appraisalRequestCompleted && axios.isAxiosError(err) && err.response?.status === 404) {
+          setAppraisal(null);
+          setNoActiveCycle(true);
+          return;
+        }
         console.error('Failed to fetch dashboard data', err);
       } finally {
         setLoading(false);
@@ -278,6 +289,7 @@ export default function FacultyDashboard() {
   };
 
   if (loading) return <div className="h-screen flex items-center justify-center font-serif italic text-academic-dark">Accessing Registry...</div>;
+  if (noActiveCycle) return <Navigate to="/faculty/history" replace />;
 
   const isDraft = appraisal?.status === 'DRAFT';
   const sectionKpis = kpis.filter(k => k.section === activeSection);

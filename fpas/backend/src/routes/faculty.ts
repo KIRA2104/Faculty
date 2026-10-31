@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { handleRouteError } from '../lib/httpErrors';
+import { isCycleDeadlinePassed } from '../lib/cycleDates';
 import prisma from '../lib/prisma';
 import { authenticate, requireRole } from '../middleware/auth';
 import multer from 'multer';
@@ -213,7 +214,7 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
     if (appraisal.status !== 'DRAFT') {
       return res.status(403).json({ error: 'Appraisal is not in DRAFT state' });
     }
-    if (new Date() > appraisal.cycle.selfDeadline) return res.status(403).json({ error: 'The self-appraisal deadline has passed' });
+    if (isCycleDeadlinePassed(appraisal.cycle.selfDeadline)) return res.status(403).json({ error: 'The self-appraisal deadline has passed' });
 
     const validatedData = validation.data as Record<string, any>;
     const existingKpiScore = await prisma.kpiScore.findUnique({
@@ -280,7 +281,7 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
     if (appraisal.status !== 'DRAFT') {
       return rejectUpload(403, 'Evidence can only be uploaded while the appraisal is in DRAFT');
     }
-    if (new Date() > appraisal.cycle.selfDeadline) return rejectUpload(403, 'The self-appraisal deadline has passed');
+    if (isCycleDeadlinePassed(appraisal.cycle.selfDeadline)) return rejectUpload(403, 'The self-appraisal deadline has passed');
 
     // Ensure KPI score record exists (create lazily if not yet saved)
     const kpiScore = await prisma.kpiScore.upsert({
@@ -395,7 +396,7 @@ router.post('/appraisal/submit', async (req: any, res) => {
     if (!appraisal || appraisal.status !== 'DRAFT') {
       return res.status(400).json({ error: 'Appraisal cannot be submitted' });
     }
-    if (new Date() > appraisal.cycle.selfDeadline) return res.status(403).json({ error: 'The self-appraisal deadline has passed' });
+    if (isCycleDeadlinePassed(appraisal.cycle.selfDeadline)) return res.status(403).json({ error: 'The self-appraisal deadline has passed' });
 
     const updated = await prisma.appraisal.update({
       where: { id: appraisal.id },

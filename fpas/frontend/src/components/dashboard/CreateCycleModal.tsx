@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,11 +9,23 @@ interface CreateCycleModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  cycle?: {
+    id: string;
+    academicYear: string;
+    startDate: string;
+    selfDeadline: string;
+    hodDeadline: string;
+    deanDeadline: string;
+    status: 'OPEN' | 'REVIEW' | 'CLOSED' | 'LOCKED';
+  } | null;
 }
 
-export function CreateCycleModal({ isOpen, onClose, onSuccess }: CreateCycleModalProps) {
+const dateInputValue = (value?: string) => value ? new Date(value).toISOString().slice(0, 10) : '';
+
+export function CreateCycleModal({ isOpen, onClose, onSuccess, cycle = null }: CreateCycleModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmCloseCycle, setConfirmCloseCycle] = useState(false);
   const [formData, setFormData] = useState({
     academicYear: '',
     startDate: '',
@@ -21,6 +33,19 @@ export function CreateCycleModal({ isOpen, onClose, onSuccess }: CreateCycleModa
     hodDeadline: '',
     deanDeadline: ''
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    setConfirmCloseCycle(false);
+    setFormData(cycle ? {
+      academicYear: cycle.academicYear,
+      startDate: dateInputValue(cycle.startDate),
+      selfDeadline: dateInputValue(cycle.selfDeadline),
+      hodDeadline: dateInputValue(cycle.hodDeadline),
+      deanDeadline: dateInputValue(cycle.deanDeadline)
+    } : { academicYear: '', startDate: '', selfDeadline: '', hodDeadline: '', deanDeadline: '' });
+  }, [isOpen, cycle]);
 
   if (!isOpen) return null;
 
@@ -30,11 +55,27 @@ export function CreateCycleModal({ isOpen, onClose, onSuccess }: CreateCycleModa
     setError(null);
 
     try {
-      await axios.post('/api/admin/cycles', formData);
+      if (cycle) await axios.patch(`/api/admin/cycles/${cycle.id}`, formData);
+      else await axios.post('/api/admin/cycles', formData);
       onSuccess();
       onClose();
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to create cycle');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCloseCycle = async () => {
+    if (!cycle) return;
+    setLoading(true);
+    setError(null);
+    try {
+      await axios.patch(`/api/admin/cycles/${cycle.id}/status`, { status: 'CLOSED' });
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to close cycle');
     } finally {
       setLoading(false);
     }
@@ -47,7 +88,7 @@ export function CreateCycleModal({ isOpen, onClose, onSuccess }: CreateCycleModa
         <div className="p-8 border-b border-academic-border flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Calendar className="text-academic-gold" size={20} />
-            <h2 className="text-sm font-black uppercase tracking-[0.2em] text-academic-dark">Establish New Cycle</h2>
+            <h2 className="text-sm font-black uppercase tracking-[0.2em] text-academic-dark">{cycle ? 'Edit Cycle Configuration' : 'Establish New Cycle'}</h2>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-academic-paper rounded-full transition-colors">
             <X size={18} className="text-academic-slate" />
@@ -118,7 +159,7 @@ export function CreateCycleModal({ isOpen, onClose, onSuccess }: CreateCycleModa
             </div>
           </div>
 
-          <div className="pt-4 flex gap-4">
+          <div className="pt-4 flex flex-wrap gap-4">
             <Button 
               type="button" 
               variant="outline" 
@@ -127,15 +168,62 @@ export function CreateCycleModal({ isOpen, onClose, onSuccess }: CreateCycleModa
             >
               Cancel
             </Button>
+            {cycle && !['CLOSED', 'LOCKED'].includes(cycle.status) && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={() => setConfirmCloseCycle(true)}
+                className="flex-1 rounded-none border-red-200 text-red-700 hover:bg-red-50 text-[10px] font-black uppercase tracking-widest h-12"
+              >
+                Close Cycle
+              </Button>
+            )}
             <Button 
               type="submit" 
               disabled={loading}
               className="flex-1 rounded-none bg-academic-dark hover:bg-black text-white text-[10px] font-black uppercase tracking-widest h-12 shadow-xl"
             >
-              {loading ? <Loader2 className="animate-spin" size={18} /> : 'Initialize Cycle'}
+              {loading ? <Loader2 className="animate-spin" size={18} /> : cycle ? 'Save Configuration' : 'Initialize Cycle'}
             </Button>
           </div>
         </form>
+        {confirmCloseCycle && cycle && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-academic-dark/55 p-5" role="presentation">
+            <section
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="close-cycle-title"
+              aria-describedby="close-cycle-description"
+              className="w-full max-w-md border border-academic-border bg-white p-7 shadow-2xl animate-in zoom-in-95 duration-150"
+            >
+              <div className="mb-2 text-[9px] font-black uppercase tracking-[0.22em] text-red-700">Close appraisal cycle</div>
+              <h3 id="close-cycle-title" className="text-xl font-black text-academic-dark">Close {cycle.academicYear}?</h3>
+              <p id="close-cycle-description" className="mt-3 text-sm leading-relaxed text-academic-slate">
+                Faculty and reviewers will no longer be able to update appraisals in this cycle. This action cannot be undone from this page.
+              </p>
+              <div className="mt-7 flex justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={loading}
+                  onClick={() => setConfirmCloseCycle(false)}
+                  className="rounded-none border-academic-border px-5 text-[10px] font-black uppercase tracking-widest"
+                >
+                  Keep cycle open
+                </Button>
+                <Button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void handleCloseCycle()}
+                  className="rounded-none bg-red-700 px-5 text-white hover:bg-red-800 text-[10px] font-black uppercase tracking-widest"
+                >
+                  {loading ? <Loader2 className="animate-spin" size={16} /> : 'Close cycle'}
+                </Button>
+              </div>
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );

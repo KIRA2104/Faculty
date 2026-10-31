@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { handleRouteError } from '../lib/httpErrors';
+import { isCycleDeadlinePassed } from '../lib/cycleDates';
 import prisma from '../lib/prisma';
 
 import { authenticate, requireRole } from '../middleware/auth';
@@ -121,7 +122,7 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
     if (!['SUBMITTED', 'HOD_REVIEW'].includes(appraisal.status)) {
       return res.status(403).json({ error: 'HoD scoring is allowed only during the HoD review stage' });
     }
-    if (new Date() > appraisal.cycle.hodDeadline) return res.status(403).json({ error: 'The HoD review deadline has passed' });
+    if (isCycleDeadlinePassed(appraisal.cycle.hodDeadline)) return res.status(403).json({ error: 'The HoD review deadline has passed' });
 
     const parsedScore = (hodScore !== undefined && hodScore !== null && hodScore !== "") ? parseFloat(hodScore) : undefined;
 
@@ -168,7 +169,7 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     if (!['SUBMITTED', 'HOD_REVIEW'].includes(initialAppraisal.status)) {
       return res.status(400).json({ error: 'Only submitted appraisals can be forwarded to the Dean' });
     }
-    if (new Date() > initialAppraisal.cycle.hodDeadline) return res.status(403).json({ error: 'The HoD review deadline has passed' });
+    if (isCycleDeadlinePassed(initialAppraisal.cycle.hodDeadline)) return res.status(403).json({ error: 'The HoD review deadline has passed' });
 
     // Recalculate, then reload so the report uses the persisted totals and scores.
     await recalculateAppraisalTotals(appraisalId);
@@ -214,8 +215,22 @@ router.get('/audit/reports', async (req: any, res) => {
     });
     if (!dept) return res.status(404).json({ error: 'Not an HOD' });
 
+    const [activeCycle, cycles] = await Promise.all([prisma.appraisalCycle.findFirst({
+      where: { status: 'OPEN' },
+      orderBy: { startDate: 'desc' },
+      select: { id: true, academicYear: true }
+    }), prisma.appraisalCycle.findMany({
+      orderBy: { startDate: 'desc' },
+      select: { id: true, academicYear: true }
+    })]);
+    const requestedCycleId = typeof req.query.cycleId === 'string' ? req.query.cycleId : activeCycle?.id;
+    const selectedCycle = cycles.find((cycle) => cycle.id === requestedCycleId) || null;
+    if (req.query.cycleId && !selectedCycle) return res.status(400).json({ error: 'Invalid appraisal cycle' });
+    if (!selectedCycle) return res.json({ appraisals: [], activeCycle, selectedCycle: null, cycles });
+
     const appraisals = await prisma.appraisal.findMany({
       where: { 
+        cycleId: selectedCycle.id,
         faculty: { 
           departmentId: dept.id
         },
@@ -228,7 +243,7 @@ router.get('/audit/reports', async (req: any, res) => {
       orderBy: { createdAt: 'desc' }
     });
 
-    res.json({ appraisals });
+    res.json({ appraisals, activeCycle, selectedCycle, cycles });
   } catch (error: any) {
     return handleRouteError(res, error, 'hod route');
   }

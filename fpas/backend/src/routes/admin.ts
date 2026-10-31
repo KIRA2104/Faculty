@@ -18,6 +18,16 @@ import { hashResetToken } from '../lib/resetToken';
 const router = Router();
 const upload = multer({ dest: 'uploads/csv/', limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
 
+function parseCycleDate(value: unknown, endOfDay = false): Date | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = endOfDay
+    ? new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999))
+    : new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date;
+}
+
 // Zod Schema for Row Validation
 const FacultyImportRowSchema = z.object({
   employeeId: z.string().min(1, "Employee ID is required"),
@@ -641,24 +651,73 @@ router.patch('/cycles/:id/status', async (req, res) => {
   }
 });
 
+router.patch('/cycles/:id', async (req, res) => {
+  const { id } = req.params;
+  const { academicYear, startDate, selfDeadline, hodDeadline, deanDeadline } = req.body;
+  const dates = {
+    startDate: parseCycleDate(startDate),
+    selfDeadline: parseCycleDate(selfDeadline, true),
+    hodDeadline: parseCycleDate(hodDeadline, true),
+    deanDeadline: parseCycleDate(deanDeadline, true)
+  };
+
+  if (typeof academicYear !== 'string' || !academicYear.trim()) {
+    return res.status(400).json({ error: 'Academic year is required' });
+  }
+  if (Object.values(dates).some((date) => !date)) {
+    return res.status(400).json({ error: 'Enter valid cycle dates' });
+  }
+  const [parsedStart, parsedSelf, parsedHod, parsedDean] = [dates.startDate!, dates.selfDeadline!, dates.hodDeadline!, dates.deanDeadline!];
+  const cycleDates = {
+    startDate: parsedStart,
+    selfDeadline: parsedSelf,
+    hodDeadline: parsedHod,
+    deanDeadline: parsedDean
+  };
+  if (!(parsedStart <= parsedSelf && parsedSelf <= parsedHod && parsedHod <= parsedDean)) {
+    return res.status(400).json({ error: 'Cycle dates must be in chronological order' });
+  }
+
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      const cycle = await tx.appraisalCycle.findUnique({ where: { id } });
+      if (!cycle) throw Object.assign(new Error('Cycle not found'), { statusCode: 404 });
+      const duplicateYear = await tx.appraisalCycle.findFirst({
+        where: { academicYear: academicYear.trim(), id: { not: id } }
+      });
+      if (duplicateYear) throw Object.assign(new Error(`Academic year ${academicYear.trim()} already exists.`), { statusCode: 409 });
+      return tx.appraisalCycle.update({
+        where: { id },
+        data: { academicYear: academicYear.trim(), ...cycleDates }
+      });
+    }, { isolationLevel: 'Serializable' });
+    res.json({ cycle: updated });
+  } catch (error: any) {
+    return handleRouteError(res, error, 'appraisal cycle configuration update', 'Cycle configuration could not be updated.');
+  }
+});
+
 router.post('/cycles', async (req: any, res: Response) => {
   try {
     const { academicYear, startDate, selfDeadline, hodDeadline, deanDeadline } = req.body;
 
-    const parsedStartDate = new Date(startDate);
-    const parsedSelfDeadline = new Date(selfDeadline);
-    const parsedHodDeadline = new Date(hodDeadline);
-    const parsedDeanDeadline = new Date(deanDeadline);
+    const parsedStartDate = parseCycleDate(startDate);
+    const parsedSelfDeadline = parseCycleDate(selfDeadline, true);
+    const parsedHodDeadline = parseCycleDate(hodDeadline, true);
+    const parsedDeanDeadline = parseCycleDate(deanDeadline, true);
 
     if (
-      [parsedStartDate, parsedSelfDeadline, parsedHodDeadline, parsedDeanDeadline].some(
-        (date) => Number.isNaN(date.getTime())
-      )
+      [parsedStartDate, parsedSelfDeadline, parsedHodDeadline, parsedDeanDeadline].some((date) => !date)
     ) {
       return res.status(400).json({ error: 'All cycle dates must be valid dates' });
     }
 
-    if (!(parsedStartDate <= parsedSelfDeadline && parsedSelfDeadline <= parsedHodDeadline && parsedHodDeadline <= parsedDeanDeadline)) {
+    const validStartDate = parsedStartDate!;
+    const validSelfDeadline = parsedSelfDeadline!;
+    const validHodDeadline = parsedHodDeadline!;
+    const validDeanDeadline = parsedDeanDeadline!;
+
+    if (!(validStartDate <= validSelfDeadline && validSelfDeadline <= validHodDeadline && validHodDeadline <= validDeanDeadline)) {
       return res.status(400).json({ error: 'Cycle dates must be in chronological order' });
     }
 
@@ -683,10 +742,10 @@ router.post('/cycles', async (req: any, res: Response) => {
       return tx.appraisalCycle.create({
       data: {
         academicYear,
-        startDate: parsedStartDate,
-        selfDeadline: parsedSelfDeadline,
-        hodDeadline: parsedHodDeadline,
-        deanDeadline: parsedDeanDeadline,
+        startDate: validStartDate,
+        selfDeadline: validSelfDeadline,
+        hodDeadline: validHodDeadline,
+        deanDeadline: validDeanDeadline,
         status: 'OPEN'
       }
       });

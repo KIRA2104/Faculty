@@ -10,8 +10,6 @@ import {
   AlertCircle,
   Edit3,
   CheckCircle2,
-  Lock,
-  Unlock,
   Database
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
@@ -35,6 +33,7 @@ export default function CycleRegistry() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [cycleToEdit, setCycleToEdit] = useState<Cycle | null>(null);
 
   const fetchCycles = useCallback(async () => {
     try {
@@ -52,28 +51,14 @@ export default function CycleRegistry() {
     fetchCycles();
   }, [fetchCycles]);
 
-  const handleUpdateStatus = async (id: string, newStatus: string) => {
-    try {
-      await axios.patch(`/api/admin/cycles/${id}/status`, { status: newStatus });
-      setCycles(prev => prev.map(c => c.id === id ? { ...c, status: newStatus as any } : c));
-    } catch (err) {
-      alert("Failed to update cycle status");
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'OPEN': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'REVIEW': return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'CLOSED': return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'LOCKED': return 'bg-slate-50 text-slate-700 border-slate-200';
-      default: return 'bg-slate-50 text-slate-700 border-slate-200';
-    }
-  };
-
   const filteredCycles = cycles.filter(c => 
     c.academicYear.toLowerCase().includes(search.toLowerCase())
   );
+  const isDeadlinePassed = (value: string) => {
+    const deadline = new Date(value);
+    const endOfDayUtc = Date.UTC(deadline.getUTCFullYear(), deadline.getUTCMonth(), deadline.getUTCDate(), 23, 59, 59, 999);
+    return Date.now() > endOfDayUtc;
+  };
 
   return (
     <DashboardLayout navItems={ADMIN_NAV_ITEMS}>
@@ -133,14 +118,12 @@ export default function CycleRegistry() {
                   <div className="p-8 lg:w-1/4 border-b lg:border-b-0 lg:border-r border-academic-border bg-academic-paper/20 group-hover:bg-white transition-colors">
                     <div className="text-[10px] font-black uppercase tracking-widest text-academic-slate/60 mb-2">Academic Year</div>
                     <div className="text-3xl font-black text-academic-dark uppercase tracking-tighter mb-4">{cycle.academicYear}</div>
-                    <div className={cn(
-                      "inline-flex items-center gap-2 px-3 py-1.5 border rounded-sm text-[10px] font-black uppercase tracking-[0.2em]",
-                      getStatusColor(cycle.status)
-                    )}>
-                      {cycle.status === 'OPEN' && <Unlock size={12} />}
-                      {cycle.status === 'CLOSED' && <Lock size={12} />}
-                      {cycle.status}
-                    </div>
+                    {!['CLOSED', 'LOCKED'].includes(cycle.status) && isDeadlinePassed(cycle.selfDeadline) && (
+                      <div className="mt-3 flex items-start gap-2 text-[10px] font-bold leading-relaxed text-amber-800">
+                        <AlertCircle size={13} className="mt-0.5 shrink-0" />
+                        Faculty submissions closed · deadline passed
+                      </div>
+                    )}
                   </div>
 
                   {/* Middle Section: Deadlines */}
@@ -155,7 +138,7 @@ export default function CycleRegistry() {
                       <div className="text-[9px] font-black uppercase tracking-widest text-academic-slate/60 flex items-center gap-2">
                         <AlertCircle size={10} className="text-academic-gold" /> SELF-APPRAISAL
                       </div>
-                      <div className="text-sm font-black text-academic-dark">{format(new Date(cycle.selfDeadline), 'dd MMM yyyy')}</div>
+                      <div className={cn('text-sm font-black', isDeadlinePassed(cycle.selfDeadline) ? 'text-amber-800' : 'text-academic-dark')}>{format(new Date(cycle.selfDeadline), 'dd MMM yyyy')}</div>
                     </div>
                     <div className="space-y-1">
                       <div className="text-[9px] font-black uppercase tracking-widest text-academic-slate/60 flex items-center gap-2">
@@ -172,19 +155,13 @@ export default function CycleRegistry() {
                   </div>
 
                   {/* Right Section: Control */}
-                  <div className="p-8 lg:w-1/5 border-t lg:border-t-0 lg:border-l border-academic-border bg-academic-paper/10 flex flex-col justify-center gap-3">
-                    <select 
-                      value={cycle.status}
-                      onChange={(e) => handleUpdateStatus(cycle.id, e.target.value)}
-                      className="w-full bg-white border border-academic-border px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-academic-dark focus:outline-none focus:border-academic-dark transition-all cursor-pointer shadow-sm"
+                  <div className="p-8 lg:w-1/5 border-t lg:border-t-0 lg:border-l border-academic-border bg-academic-paper/10 flex flex-col justify-center">
+                    <button
+                      disabled={['CLOSED', 'LOCKED'].includes(cycle.status)}
+                      title={['CLOSED', 'LOCKED'].includes(cycle.status) ? 'Configuration is locked after cycle closure' : undefined}
+                      onClick={() => { setCycleToEdit(cycle); setIsModalOpen(true); }}
+                      className="flex items-center justify-center gap-2 w-full py-2.5 border border-academic-border text-[9px] font-black uppercase tracking-widest text-academic-slate hover:text-academic-dark hover:bg-white transition-all disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-academic-slate"
                     >
-                      <option value="OPEN">Mark as Open</option>
-                      <option value="REVIEW">Under Review</option>
-                      <option value="CLOSED">Mark as Closed</option>
-                      <option value="LOCKED">Lock Archives</option>
-                    </select>
-                    
-                    <button className="flex items-center justify-center gap-2 w-full py-2.5 border border-academic-border text-[9px] font-black uppercase tracking-widest text-academic-slate hover:text-academic-dark hover:bg-white transition-all">
                       <Edit3 size={12} /> Edit Configuration
                     </button>
                   </div>
@@ -197,8 +174,9 @@ export default function CycleRegistry() {
 
       <CreateCycleModal 
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={fetchCycles}
+        cycle={cycleToEdit}
+        onClose={() => { setIsModalOpen(false); setCycleToEdit(null); }}
+        onSuccess={() => { setCycleToEdit(null); void fetchCycles(); }}
       />
     </DashboardLayout>
   );

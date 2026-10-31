@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { handleRouteError } from '../lib/httpErrors';
+import { isCycleDeadlinePassed } from '../lib/cycleDates';
 import prisma from '../lib/prisma';
 
 import { authenticate, requireRole } from '../middleware/auth';
@@ -137,8 +138,22 @@ router.get('/audit/reports', async (req: any, res) => {
       };
     }
 
+    const [activeCycle, cycles] = await Promise.all([prisma.appraisalCycle.findFirst({
+      where: { status: 'OPEN' },
+      orderBy: { startDate: 'desc' },
+      select: { id: true, academicYear: true }
+    }), prisma.appraisalCycle.findMany({
+      orderBy: { startDate: 'desc' },
+      select: { id: true, academicYear: true }
+    })]);
+    const requestedCycleId = typeof req.query.cycleId === 'string' ? req.query.cycleId : activeCycle?.id;
+    const selectedCycle = cycles.find((cycle) => cycle.id === requestedCycleId) || null;
+    if (req.query.cycleId && !selectedCycle) return res.status(400).json({ error: 'Invalid appraisal cycle' });
+    if (!selectedCycle) return res.json({ appraisals: [], activeCycle, selectedCycle: null, cycles });
+
     const appraisals = await prisma.appraisal.findMany({
       where: {
+        cycleId: selectedCycle.id,
         status: baseStatus,
         faculty: facultyFilter
       },
@@ -150,7 +165,7 @@ router.get('/audit/reports', async (req: any, res) => {
       orderBy: { updatedAt: 'desc' }
     });
 
-    res.json({ appraisals });
+    res.json({ appraisals, activeCycle, selectedCycle, cycles });
   } catch (error: any) {
     console.error('Audit Reports Error:', error);
     return handleRouteError(res, error, 'dean route');
@@ -185,7 +200,7 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
     if (appraisal.status !== 'DEAN_REVIEW') {
       return res.status(403).json({ error: 'Dean scoring is allowed only during Dean review' });
     }
-    if (new Date() > appraisal.cycle.deanDeadline) return res.status(403).json({ error: 'The Dean review deadline has passed' });
+    if (isCycleDeadlinePassed(appraisal.cycle.deanDeadline)) return res.status(403).json({ error: 'The Dean review deadline has passed' });
 
     const parsedScore = (deanScore !== undefined && deanScore !== null && deanScore !== "") ? parseFloat(deanScore) : undefined;
 
@@ -229,7 +244,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
     const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your school' });
-    if (new Date() > appraisal.cycle.deanDeadline) return res.status(403).json({ error: 'The Dean review deadline has passed' });
+    if (isCycleDeadlinePassed(appraisal.cycle.deanDeadline)) return res.status(403).json({ error: 'The Dean review deadline has passed' });
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
@@ -290,7 +305,7 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
     if (appraisalContext.status !== 'DEAN_REVIEW') {
       return res.status(400).json({ error: 'Only appraisals in DEAN_REVIEW can be approved' });
     }
-    if (new Date() > appraisalContext.cycle.deanDeadline) return res.status(403).json({ error: 'The Dean review deadline has passed' });
+    if (isCycleDeadlinePassed(appraisalContext.cycle.deanDeadline)) return res.status(403).json({ error: 'The Dean review deadline has passed' });
 
     // 0. Final sync
     await recalculateAppraisalTotals(appraisalId);

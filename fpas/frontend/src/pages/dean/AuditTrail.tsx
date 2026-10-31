@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
@@ -52,33 +52,39 @@ export default function AuditTrail() {
   const navItems = isAdmin ? ADMIN_NAV : isDean ? DEAN_NAV : HOD_NAV;
 
   const [reports, setReports] = useState<any[]>([]);
+  const [activeCycleYear, setActiveCycleYear] = useState<string | null>(null);
+  const [cycles, setCycles] = useState<Array<{ id: string; academicYear: string }>>([]);
+  const [selectedCycleId, setSelectedCycleId] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [evidenceLibraryOpen, setEvidenceLibraryOpen] = useState(false);
   const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
 
+  const fetchReports = useCallback(async (cycleId?: string) => {
+    try {
+      setLoading(true);
+      const res = await axios.get(`${apiBase}/audit/reports`, { params: cycleId ? { cycleId } : undefined });
+      setReports(res.data.appraisals || []);
+      setCycles(res.data.cycles || []);
+      setActiveCycleYear(res.data.activeCycle?.academicYear || null);
+      setSelectedCycleId(res.data.selectedCycle?.id || '');
+    } catch (err) {
+      console.error('Failed to fetch audit reports', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [apiBase]);
+
   useEffect(() => {
-    const fetchReports = async () => {
-      try {
-        setLoading(true);
-        const res = await axios.get(`${apiBase}/audit/reports`);
-        setReports(res.data.appraisals || []);
-      } catch (err) {
-        console.error('Failed to fetch audit reports', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchReports();
-  }, []);
+    void fetchReports();
+  }, [fetchReports]);
 
   const generateReport = async (appraisalId: string) => {
     setGeneratingId(appraisalId);
     try {
       const reportResult = await axios.post(`${apiBase}/appraisal/${appraisalId}/generate-report`);
-      const res = await axios.get(`${apiBase}/audit/reports`);
-      setReports(res.data.appraisals || []);
+      await fetchReports(selectedCycleId || undefined);
       if (reportResult.data.aiReportUnavailable) {
         window.alert('The appraisal is unchanged. The AI report service is unavailable; try again later.');
       }
@@ -89,6 +95,8 @@ export default function AuditTrail() {
       setGeneratingId(null);
     }
   };
+
+  const selectedCycleYear = cycles.find((cycle) => cycle.id === selectedCycleId)?.academicYear || activeCycleYear;
 
   const printReport = (report: any) => {
     const sections = [
@@ -390,7 +398,28 @@ export default function AuditTrail() {
           {/* Watermark removed */}
           <AppraisalForm
             title={isAdmin ? 'System Activity Log' : 'Faculty Appraisal Reports'}
-            subtitle="Real-time performance intelligence and AI-generated faculty analysis."
+            subtitle={isAdmin
+              ? 'System-wide performance intelligence and AI-generated faculty analysis.'
+              : selectedCycleYear
+                ? `Showing appraisal records for the ${selectedCycleId === cycles.find((cycle) => cycle.academicYear === activeCycleYear)?.id ? 'active ' : ''}${selectedCycleYear} cycle. New-cycle records appear after faculty submit their appraisals.`
+                : 'There is no active appraisal cycle. Historical reports are available in finalized appraisal records.'}
+            actionItem={!isAdmin && cycles.length > 0 ? (
+              <label className="flex items-center gap-3 text-[9px] font-black uppercase tracking-[0.18em] text-academic-slate">
+                Report cycle
+                <select
+                  value={selectedCycleId}
+                  disabled={loading}
+                  onChange={(event) => void fetchReports(event.target.value || undefined)}
+                  className="min-w-36 border border-academic-border bg-white px-3 py-2 text-[10px] font-bold tracking-normal text-academic-dark focus:border-academic-dark focus:outline-none"
+                >
+                  {cycles.map((cycle) => (
+                    <option key={cycle.id} value={cycle.id}>
+                      {cycle.academicYear}{cycle.id === cycles.find((item) => item.academicYear === activeCycleYear)?.id ? ' (Active)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : undefined}
             data={reports}
             keyExtractor={(r) => r.id}
             columns={[
