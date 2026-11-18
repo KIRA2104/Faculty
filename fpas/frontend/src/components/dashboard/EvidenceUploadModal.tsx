@@ -3,7 +3,6 @@ import axios from 'axios';
 import { X, Upload, FileText, Trash2, Loader2, AlertCircle, CheckCircle2, Eye, ScanSearch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocation } from 'react-router-dom';
-import { useAuth } from '@/context/AuthContext';
 
 interface EvidenceFile {
   id: string;
@@ -36,7 +35,6 @@ export function EvidenceUploadModal({
   isReadOnly = false,
   onUploadSuccess
 }: EvidenceUploadModalProps) {
-  const { token } = useAuth();
   const location = useLocation();
   const isDean = location.pathname.startsWith('/dean');
   const isHod = location.pathname.startsWith('/hod');
@@ -224,7 +222,8 @@ export function EvidenceUploadModal({
             ) : (
               <div className="max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
                 {files.map(file => {
-                  const viewUrl = `/api/${apiPrefix}/appraisal/evidence/${file.id}?token=${token}`;
+                  const apiBaseUrl = String(axios.defaults.baseURL || '').replace(/\/$/, '');
+                  const viewUrl = `${apiBaseUrl}/api/${apiPrefix}/appraisal/evidence/${file.id}`;
                   const review = file.aiVerification;
                   const canRunAiReview = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'].includes(file.fileType);
                   return (
