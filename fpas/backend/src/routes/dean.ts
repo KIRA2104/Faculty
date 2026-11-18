@@ -7,6 +7,8 @@ import { authenticate, requireRole } from '../middleware/auth';
 import { tryGenerateAiReport, tryGetGrowthInsights } from '../services/aiReportService';
 import { recalculateAppraisalTotals } from '../services/scoringEngine';
 import { readEvidence } from '../services/evidenceStorage';
+import { writeAppraisalAudit } from '../services/appraisalAudit';
+import { validateKpiData } from '../schemas/kpiSchemas';
 
 const router = Router();
 
@@ -26,10 +28,11 @@ const getScopedDeanAppraisal = async (appraisalId: string, deanId: string) => {
       }
     },
     include: {
-      kpiScores: { include: { evidenceFiles: true } },
+      kpiScores: { include: { evidenceFiles: { select: { id: true, fileName: true, fileType: true, fileSizeKb: true, uploadedAt: true, aiVerification: true, aiVerifiedAt: true } } } },
       faculty: {
-        include: {
-          department: { include: { school: true } },
+        select: {
+          id: true, employeeId: true, fullName: true, email: true, designation: true, departmentId: true,
+          department: { select: { id: true, name: true, schoolId: true, school: { select: { id: true, name: true } } } },
           appraisals: {
             where: { status: 'LOCKED', NOT: { id: appraisalId } },
             orderBy: { createdAt: 'desc' },
@@ -48,6 +51,8 @@ router.get('/school/appraisals', async (req: any, res) => {
     const school = await prisma.school.findFirst({ where: { deanFacultyId: req.user.id } });
     if (!school) return res.status(404).json({ error: 'Not a DEAN of any school' });
 
+    const activeCycle = await prisma.appraisalCycle.findFirst({ where: { status: 'OPEN' }, orderBy: { startDate: 'desc' }, select: { id: true, academicYear: true } });
+
     const departments = await prisma.department.findMany({ where: { schoolId: school.id } });
     const deptIds = departments.map((d: any) => d.id);
 
@@ -57,16 +62,19 @@ router.get('/school/appraisals', async (req: any, res) => {
         id: { not: req.user.id }, // Exclude the logged-in Dean
         isActive: true
       },
-      include: { 
-        department: true,
-        hodDepartments: true,
+      select: {
+        id: true, employeeId: true, fullName: true, email: true, designation: true, departmentId: true, isActive: true,
+        department: { select: { id: true, name: true, schoolId: true } },
+        hodDepartments: { select: { id: true } },
         appraisals: {
-          include: { kpiScores: true }
+          where: { cycleId: activeCycle?.id || '__no_active_cycle__' },
+          orderBy: { createdAt: 'desc' },
+          include: { kpiScores: true, cycle: true }
         }
       }
     });
 
-    res.json({ faculty });
+    res.json({ faculty, activeCycle });
   } catch (error: any) {
     return handleRouteError(res, error, 'dean route');
   }
@@ -158,9 +166,9 @@ router.get('/audit/reports', async (req: any, res) => {
         faculty: facultyFilter
       },
       include: {
-        faculty: { include: { department: true } },
+        faculty: { select: { id: true, employeeId: true, fullName: true, email: true, designation: true, department: { select: { id: true, name: true } } } },
         cycle: true,
-        kpiScores: { include: { evidenceFiles: true } }
+        kpiScores: { include: { evidenceFiles: { select: { id: true, fileName: true, fileType: true, fileSizeKb: true, uploadedAt: true, aiVerification: true, aiVerifiedAt: true } } } }
       },
       orderBy: { updatedAt: 'desc' }
     });
@@ -200,9 +208,20 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
     if (appraisal.status !== 'DEAN_REVIEW') {
       return res.status(403).json({ error: 'Dean scoring is allowed only during Dean review' });
     }
+    if (['CLOSED', 'LOCKED'].includes(appraisal.cycle.status)) return res.status(403).json({ error: 'This appraisal cycle is closed and cannot be changed.' });
     if (isCycleDeadlinePassed(appraisal.cycle.deanDeadline)) return res.status(403).json({ error: 'The Dean review deadline has passed' });
+    if (dataInput !== undefined && !kpiCode.startsWith('5.')) return res.status(400).json({ error: 'Reviewer changes to faculty KPI claims are not allowed.' });
+    if (dataInput !== undefined) {
+      const validation = validateKpiData(kpiCode, dataInput);
+      if (validation.success === false) return res.status(400).json({ error: 'Invalid reviewer rating data.', details: validation.errors });
+    }
 
-    const parsedScore = (deanScore !== undefined && deanScore !== null && deanScore !== "") ? parseFloat(deanScore) : undefined;
+    const hasScore = deanScore !== undefined && deanScore !== null && deanScore !== '';
+    const parsedScore = hasScore ? Number(deanScore) : undefined;
+    if (hasScore && (typeof deanScore !== 'number' && typeof deanScore !== 'string' || typeof deanScore === 'string' && !/^(?:\d+\.?\d*|\.\d+)$/.test(deanScore.trim()))) {
+      return res.status(400).json({ error: 'Score must be a valid number.' });
+    }
+    if (remarks !== undefined && (typeof remarks !== 'string' || remarks.length > 4000)) return res.status(400).json({ error: 'Remarks must be text no longer than 4,000 characters.' });
 
     if (parsedScore !== undefined) {
       const kpi = await prisma.kpiMaster.findUnique({ where: { kpiCode } });
@@ -211,23 +230,23 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
       }
     }
 
-    await prisma.kpiScore.upsert({
-      where: { 
-        appraisalId_kpiCode: { appraisalId, kpiCode } 
-      },
-      update: { 
-        deanScore: parsedScore,
-        remarks,
-        dataInput: dataInput || undefined
-      },
-      create: {
-        appraisalId,
-        kpiCode,
-        deanScore: parsedScore,
-        remarks,
-        dataInput: dataInput || {}
-      }
-    });
+    const prior = appraisal.kpiScores.find((score: any) => score.kpiCode === kpiCode);
+    await prisma.$transaction(async (tx) => {
+      const live = await tx.appraisal.findUnique({ where: { id: appraisalId }, select: { status: true, cycleId: true } });
+      const cycle = live ? await tx.appraisalCycle.findUnique({ where: { id: live.cycleId }, select: { status: true } }) : null;
+      if (!live || live.status !== 'DEAN_REVIEW') throw Object.assign(new Error('Appraisal state changed. Refresh and review it again.'), { statusCode: 409 });
+      if (!cycle || ['CLOSED', 'LOCKED'].includes(cycle.status)) throw Object.assign(new Error('This appraisal cycle is closed and cannot be changed.'), { statusCode: 403 });
+      const saved = await tx.kpiScore.upsert({
+        where: { appraisalId_kpiCode: { appraisalId, kpiCode } },
+        update: { deanScore: parsedScore, remarks, dataInput: dataInput === undefined ? undefined : dataInput },
+        create: { appraisalId, kpiCode, deanScore: parsedScore, remarks, dataInput: dataInput || {} }
+      });
+      await writeAppraisalAudit({
+        appraisalId, actorId: req.user.id, actorRole: 'DEAN', action: 'KPI_REVIEW_UPDATED', kpiCode,
+        oldValue: prior ? { score: prior.deanScore, remarks: prior.remarks, ...(kpiCode.startsWith('5.') ? { dataInput: prior.dataInput } : {}) } : null,
+        newValue: { score: saved.deanScore, remarks: saved.remarks, ...(kpiCode.startsWith('5.') ? { dataInput: saved.dataInput } : {}) }
+      }, tx);
+    }, { isolationLevel: 'Serializable' });
 
     await recalculateAppraisalTotals(appraisalId);
     res.json({ message: 'Dean score updated and totals recalculated' });
@@ -244,8 +263,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
     const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your school' });
-    if (isCycleDeadlinePassed(appraisal.cycle.deanDeadline)) return res.status(403).json({ error: 'The Dean review deadline has passed' });
-
+    if (appraisal.status === 'DRAFT') return res.status(403).json({ error: 'Reports are available after the faculty submits the appraisal.' });
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
     }) || { s1Max: 125, s2Max: 50, s3Max: 50, s4Max: 30, s5Max: 45 };
@@ -258,9 +276,12 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
       weights
     );
 
-    const updated = await prisma.appraisal.update({
-      where: { id: appraisalId },
-      data: { aiReportText: aiText, aiGeneratedAt: new Date() }
+    if (!aiText) return res.json({ appraisal, aiReportUnavailable: true });
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.appraisal.update({ where: { id: appraisalId }, data: { aiReportText: aiText, aiGeneratedAt: new Date() } });
+      await writeAppraisalAudit({ appraisalId, actorId: req.user.id, actorRole: 'DEAN', action: 'AI_REPORT_GENERATED', oldValue: { aiGeneratedAt: appraisal.aiGeneratedAt }, newValue: { aiGeneratedAt: result.aiGeneratedAt } }, tx);
+      return result;
     });
 
     res.json({ appraisal: updated, aiReportUnavailable: !aiText });
@@ -305,6 +326,7 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
     if (appraisalContext.status !== 'DEAN_REVIEW') {
       return res.status(400).json({ error: 'Only appraisals in DEAN_REVIEW can be approved' });
     }
+    if (['CLOSED', 'LOCKED'].includes(appraisalContext.cycle.status)) return res.status(403).json({ error: 'This appraisal cycle is closed and cannot be changed.' });
     if (isCycleDeadlinePassed(appraisalContext.cycle.deanDeadline)) return res.status(403).json({ error: 'The Dean review deadline has passed' });
 
     // 0. Final sync
@@ -328,16 +350,14 @@ router.post('/appraisal/:appraisalId/approve', async (req: any, res) => {
     );
     
     // 3. Save Final AI Text to DB
-    const lockResult = await prisma.appraisal.updateMany({
-      where: { id: appraisalId, status: 'DEAN_REVIEW' },
-      data: {
-        status: 'LOCKED',
-        aiReportText: aiText ?? undefined,
-        aiGeneratedAt: aiText ? new Date() : undefined
-      }
-    });
-    if (lockResult.count !== 1) return res.status(409).json({ error: 'Appraisal state changed during approval. Refresh and review it again.' });
-    const finalAppraisal = await prisma.appraisal.findUnique({ where: { id: appraisalId } });
+    const finalAppraisal = await prisma.$transaction(async (tx) => {
+      const cycle = await tx.appraisalCycle.findUnique({ where: { id: appraisal.cycleId }, select: { status: true } });
+      if (!cycle || ['CLOSED', 'LOCKED'].includes(cycle.status)) throw Object.assign(new Error('This appraisal cycle is closed and cannot be changed.'), { statusCode: 403 });
+      const lockResult = await tx.appraisal.updateMany({ where: { id: appraisalId, status: 'DEAN_REVIEW' }, data: { status: 'LOCKED', aiReportText: aiText ?? undefined, aiGeneratedAt: aiText ? new Date() : undefined } });
+      if (lockResult.count !== 1) throw Object.assign(new Error('Appraisal state changed during approval. Refresh and review it again.'), { statusCode: 409 });
+      await writeAppraisalAudit({ appraisalId, actorId: req.user.id, actorRole: 'DEAN', action: 'APPROVED_AND_LOCKED', oldValue: { status: 'DEAN_REVIEW' }, newValue: { status: 'LOCKED' } }, tx);
+      return tx.appraisal.findUnique({ where: { id: appraisalId } });
+    }, { isolationLevel: 'Serializable' });
 
     res.json({ appraisal: finalAppraisal, aiReportUnavailable: !aiText });
   } catch (error: any) {
@@ -352,15 +372,14 @@ router.post('/appraisal/:appraisalId/reset', async (req: any, res) => {
     const appraisal = await getScopedDeanAppraisal(appraisalId, req.user.id);
     if (!appraisal) return res.status(403).json({ error: 'Unauthorized: Appraisal not in your school domain' });
     if (appraisal.status !== 'DEAN_REVIEW') return res.status(400).json({ error: 'Only an appraisal in Dean review can be returned to draft' });
+    if (['CLOSED', 'LOCKED'].includes(appraisal.cycle.status)) return res.status(403).json({ error: 'This appraisal cycle is closed and cannot be changed.' });
 
-    const updated = await prisma.appraisal.update({
-      where: { id: appraisalId },
-      data: { 
-        status: 'DRAFT',
-        aiReportText: null,
-        aiGeneratedAt: null
-      }
-    });
+    const updated = await prisma.$transaction(async (tx) => {
+      const changed = await tx.appraisal.updateMany({ where: { id: appraisalId, status: 'DEAN_REVIEW', cycle: { status: { notIn: ['CLOSED', 'LOCKED'] } } }, data: { status: 'DRAFT', aiReportText: null, aiGeneratedAt: null } });
+      if (changed.count !== 1) throw Object.assign(new Error('Appraisal state changed or its cycle was closed.'), { statusCode: 409 });
+      await writeAppraisalAudit({ appraisalId, actorId: req.user.id, actorRole: 'DEAN', action: 'RETURNED_TO_DRAFT', oldValue: { status: 'DEAN_REVIEW' }, newValue: { status: 'DRAFT' } }, tx);
+      return tx.appraisal.findUniqueOrThrow({ where: { id: appraisalId } });
+    }, { isolationLevel: 'Serializable' });
 
     res.json({ message: 'Appraisal reset to DRAFT by Dean', appraisal: updated });
   } catch (error: any) {
@@ -386,9 +405,11 @@ router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
       return res.status(403).json({ error: 'Unauthorized: Not in your school' });
     }
 
+    const isSpreadsheet = ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(evidence.fileType);
     res.set({
       'Content-Type': evidence.fileType,
-      'Content-Disposition': 'inline'
+      'Content-Disposition': isSpreadsheet ? `attachment; filename*=UTF-8''${encodeURIComponent(evidence.fileName)}` : 'inline',
+      'X-Content-Type-Options': 'nosniff'
     });
     res.send(await readEvidence(evidence.filePath));
   } catch (error: any) {

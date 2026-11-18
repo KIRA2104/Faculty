@@ -12,6 +12,7 @@ export interface AuthRequest extends Request {
     fullName?: string;
     email?: string;
     role: 'FACULTY' | 'HOD' | 'DEAN' | 'ADMIN';
+    tokenVersion?: number;
   };
 }
 
@@ -30,6 +31,13 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
   if (authHeader && authHeader.startsWith('Bearer ')) {
     token = authHeader.split(' ')[1];
   }
+  if (!token) {
+    const sessionCookie = req.headers.cookie?.split(';').map((item) => item.trim()).find((item) => item.startsWith('fpas_session='));
+    if (sessionCookie) {
+      try { token = decodeURIComponent(sessionCookie.slice('fpas_session='.length)); }
+      catch { token = ''; }
+    }
+  }
 
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized: No token provided' });
@@ -47,14 +55,16 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
 
   try {
     if (decoded.role === 'ADMIN') {
-      const admin = await prisma.systemAdmin.findUnique({ where: { id: decoded.id }, select: { id: true } });
+      const admin = await prisma.systemAdmin.findUnique({ where: { id: decoded.id }, select: { id: true, tokenVersion: true } });
       if (!admin) return res.status(401).json({ error: 'Unauthorized: Account no longer exists' });
+      if ((decoded.tokenVersion ?? 0) !== admin.tokenVersion) return res.status(401).json({ error: 'Unauthorized: Session expired. Please sign in again.' });
     } else {
       const faculty = await prisma.faculty.findUnique({
         where: { id: decoded.id },
-        select: { id: true, employeeId: true, departmentId: true, designation: true, fullName: true, email: true, isActive: true, hodDepartments: true, deanSchools: true }
+        select: { id: true, employeeId: true, departmentId: true, designation: true, fullName: true, email: true, isActive: true, tokenVersion: true, hodDepartments: true, deanSchools: true }
       });
       if (!faculty || !faculty.isActive) return res.status(401).json({ error: 'Unauthorized: Account is inactive or no longer exists' });
+      if ((decoded.tokenVersion ?? 0) !== faculty.tokenVersion) return res.status(401).json({ error: 'Unauthorized: Session expired. Please sign in again.' });
       decoded.employeeId = faculty.employeeId;
       decoded.departmentId = faculty.departmentId;
       decoded.designation = faculty.designation;

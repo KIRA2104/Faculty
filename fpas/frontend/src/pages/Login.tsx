@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Login() {
   const [employeeId, setEmployeeId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loginLoading, setLoginLoading] = useState(false);
   const [error, setError] = useState('');
   const [resetMessage, setResetMessage] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
@@ -20,11 +21,13 @@ export default function Login() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loginLoading) return;
+    setError('');
+    setLoginLoading(true);
     try {
       const response = await axios.post('/api/auth/login', { employeeId, password });
-      const { token, user } = response.data;
-      
-      login(token, user);
+      const { user } = response.data;
+      login(user);
       
       // Redirect based on role
       if (user.role === 'FACULTY') navigate('/faculty/dashboard');
@@ -34,6 +37,8 @@ export default function Login() {
 
     } catch (err: any) {
       setError(err.response?.data?.error || 'Login failed');
+    } finally {
+      setLoginLoading(false);
     }
   };
 
@@ -71,7 +76,7 @@ export default function Login() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} className="space-y-4" aria-busy={loginLoading}>
             <div className="space-y-2">
               <Label htmlFor="employeeId">Employee ID</Label>
               <Input
@@ -109,8 +114,10 @@ export default function Login() {
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
             {resetMessage && <p role="status" className="text-sm text-academic-slate">{resetMessage}</p>}
-            <Button type="submit" className="w-full">
-              Sign In
+            <Button type="submit" className="w-full" disabled={loginLoading}>
+              {loginLoading ? (
+                <><LoaderCircle size={16} className="mr-2 animate-spin" aria-hidden="true" /> Signing in…</>
+              ) : 'Sign In'}
             </Button>
           </form>
         </CardContent>

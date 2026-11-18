@@ -15,6 +15,7 @@ export interface ResearchPaperRow {
   authorPosition: '1st' | '2nd' | '3rd' | '4th' | '5th+';
   totalAuthors: number | '';
   doi: string;
+  paperUrl: string;
   pubDate: string;
   volumeIssue: string;
   mitAdtAffiliation: 'Yes' | 'No';
@@ -56,6 +57,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
       authorPosition: '1st',
       totalAuthors: '',
       doi: '',
+      paperUrl: '',
       pubDate: '',
       volumeIssue: '',
       mitAdtAffiliation: 'Yes',
@@ -99,6 +101,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
       authorPosition: '1st',
       totalAuthors: '',
       doi: '',
+      paperUrl: '',
       pubDate: '',
       volumeIssue: '',
       mitAdtAffiliation: 'Yes',
@@ -183,7 +186,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
 
       {/* Grid */}
       <div className="overflow-x-auto academic-grid">
-        <table className="w-full text-left border-collapse table-fixed min-w-[1800px]">
+        <table className="w-full text-left border-collapse table-fixed min-w-[2050px]">
           <thead>
             <tr className="bg-academic-paper/50 backdrop-blur-sm border-b border-academic-border shadow-sm">
               <th className="px-1 py-3 w-8 text-center text-[9px] font-bold text-academic-slate uppercase border-r border-academic-border">Sr.</th>
@@ -196,6 +199,7 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
               <th className="px-2 py-3 w-24 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Author Position<br/>(1st/2nd/3rd...)</th>
               <th className="px-2 py-3 w-16 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Total<br/>Authors</th>
               <th className="px-2 py-3 w-28 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">DOI</th>
+              <th className="px-2 py-3 w-56 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Paper / Publisher Link <span className="normal-case font-medium">(optional)</span></th>
               <th className="px-2 py-3 w-20 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Pub. Date<br/>(Month-Year)</th>
               <th className="px-2 py-3 w-16 text-[9px] font-bold text-academic-slate border-r border-academic-border text-center">Volume /<br/>Issue</th>
               <th className="px-2 py-3 w-20 text-[9px] font-bold text-academic-dark bg-academic-gold/10 border-r border-academic-border text-center">MIT-ADT<br/>Affiliation</th>
@@ -312,6 +316,18 @@ const ResearchPapersGrid: React.FC<BaseGridProps> = ({
                       placeholder="10.1234/..."
                       onChange={(e) => updateRow(row.id, 'doi', e.target.value)}
                       className="w-full bg-transparent p-2.5 text-[9px] text-center font-mono focus:outline-none focus:bg-academic-paper text-blue-600 underline disabled:text-academic-slate"
+                    />
+                  </td>
+
+                  <td className="border-r border-academic-border p-0">
+                    <input
+                      disabled={isReadOnly}
+                      type="url"
+                      value={row.paperUrl || ''}
+                      placeholder="https://publisher.org/paper..."
+                      onChange={(e) => updateRow(row.id, 'paperUrl', e.target.value)}
+                      className="w-full bg-transparent p-2.5 text-[9px] text-center font-mono focus:outline-none focus:bg-academic-paper text-blue-600 disabled:text-academic-slate"
+                      aria-label={`Optional paper or publisher link for ${row.paperTitle || `paper ${index + 1}`}`}
                     />
                   </td>
 

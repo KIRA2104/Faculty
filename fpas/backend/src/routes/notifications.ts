@@ -18,7 +18,10 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
 
     // 1. Fetch persistent messages specifically for the user
     let clearedAt = new Date(0);
-    if (req.user?.role === 'FACULTY') {
+    if (role === 'ADMIN') {
+      const admin = await prisma.systemAdmin.findUnique({ where: { id: userId }, select: { notificationsClearedAt: true } });
+      clearedAt = admin?.notificationsClearedAt || new Date(0);
+    } else {
       const user = await prisma.faculty.findUnique({
         where: { id: userId },
         select: { notificationsClearedAt: true }
@@ -157,7 +160,9 @@ router.post('/clear', authenticate, async (req: AuthRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Auth required' });
 
-    if (req.user?.role === 'FACULTY') {
+    if (req.user.role === 'ADMIN') {
+      await prisma.systemAdmin.update({ where: { id: userId }, data: { notificationsClearedAt: new Date() } });
+    } else {
       await prisma.faculty.update({
         where: { id: userId },
         data: { notificationsClearedAt: new Date() }

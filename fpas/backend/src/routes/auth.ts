@@ -5,6 +5,19 @@ import jwt from 'jsonwebtoken';
 import { authenticate, getJwtSecret } from '../middleware/auth';
 
 const router = Router();
+const sessionCookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
+  path: '/',
+  maxAge: 24 * 60 * 60 * 1000
+});
+const sessionCookieClearOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
+  path: '/'
+});
 // POST /api/auth/login — Employee ID + password -> JWT
 router.post('/login', async (req, res) => {
   const { employeeId, password } = req.body;
@@ -20,10 +33,11 @@ router.post('/login', async (req, res) => {
 
     if (admin) {
       const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
-      if (!adminPasswordHash) {
+      const configuredHash = admin.passwordHash || adminPasswordHash;
+      if (!configuredHash) {
         return res.status(503).json({ error: 'Admin login is not configured. Set ADMIN_PASSWORD_HASH.' });
       }
-      const match = await bcrypt.compare(password, adminPasswordHash);
+      const match = await bcrypt.compare(password, configuredHash);
       if (!match) {
         return res.status(401).json({ error: 'Invalid password' });
       }
@@ -32,12 +46,14 @@ router.post('/login', async (req, res) => {
         employeeId: admin.username,
         fullName: admin.fullName,
         email: admin.email,
-        role: 'ADMIN'
+        role: 'ADMIN',
+        tokenVersion: admin.tokenVersion
       };
       const token = jwt.sign(payload, getJwtSecret(), {
         expiresIn: 86400
       });
-      return res.json({ token, user: payload });
+      res.cookie('fpas_session', token, sessionCookieOptions());
+      return res.json({ user: payload });
     }
 
     // 2. Check Faculty table
@@ -87,17 +103,66 @@ router.post('/login', async (req, res) => {
       designation: faculty.designation,
       email: faculty.email,
       departmentId: faculty.departmentId,
-      role
+      role,
+      tokenVersion: faculty.tokenVersion
     };
 
     const token = jwt.sign(payload, getJwtSecret(), {
       expiresIn: 86400
     });
 
-    res.json({ token, user: payload });
+    res.cookie('fpas_session', token, sessionCookieOptions());
+    res.json({ user: payload });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Server error during login' });
+  }
+});
+
+router.post('/logout', authenticate, async (req: any, res) => {
+  try {
+    if (req.user.role === 'ADMIN') {
+      await prisma.systemAdmin.update({ where: { id: req.user.id }, data: { tokenVersion: { increment: 1 } } });
+    } else {
+      await prisma.faculty.update({ where: { id: req.user.id }, data: { tokenVersion: { increment: 1 } } });
+    }
+    res.clearCookie('fpas_session', sessionCookieClearOptions());
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('Logout failed:', error);
+    res.clearCookie('fpas_session', sessionCookieClearOptions());
+    return res.status(500).json({ error: 'Could not end the session cleanly.' });
+  }
+});
+
+// Change the current admin's password. The legacy shared hash is accepted only
+// until this account has established its own hash.
+router.post('/admin/change-password', authenticate, async (req: any, res) => {
+  if (req.user?.role !== 'ADMIN') return res.status(403).json({ error: 'Admin access required' });
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+    return res.status(400).json({ error: 'Current and new passwords are required.' });
+  }
+  if (newPassword.length < 12 || Buffer.byteLength(newPassword, 'utf8') > 72) {
+    return res.status(400).json({ error: 'New password must be at least 12 characters and no more than 72 UTF-8 bytes.' });
+  }
+  try {
+    const admin = await prisma.systemAdmin.findUnique({ where: { id: req.user.id } });
+    if (!admin) return res.status(401).json({ error: 'Admin account no longer exists.' });
+    const currentHash = admin.passwordHash || process.env.ADMIN_PASSWORD_HASH;
+    if (!currentHash || !(await bcrypt.compare(currentPassword, currentHash))) {
+      return res.status(403).json({ error: 'Current password is incorrect.' });
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await prisma.systemAdmin.update({
+      where: { id: admin.id },
+      data: { passwordHash, tokenVersion: { increment: 1 } }
+    });
+    res.clearCookie('fpas_session', sessionCookieClearOptions());
+    return res.json({ success: true, message: 'Password updated. Sign in again with the new password.' });
+  } catch (error) {
+    console.error('Admin password update failed:', error);
+    return res.status(500).json({ error: 'Password could not be updated. Please try again later.' });
   }
 });
 
@@ -105,8 +170,9 @@ router.post('/login', async (req, res) => {
 router.get('/me', authenticate, async (req: any, res) => {
   try {
     if (req.user.role === 'ADMIN') {
-      const admin = await (prisma as any).systemAdmin.findUnique({
-        where: { id: req.user.id }
+      const admin = await prisma.systemAdmin.findUnique({
+        where: { id: req.user.id },
+        select: { id: true, username: true, fullName: true, email: true, createdAt: true }
       });
       return res.json({ user: admin, role: req.user.role });
     }

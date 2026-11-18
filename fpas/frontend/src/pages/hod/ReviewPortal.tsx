@@ -28,6 +28,7 @@ import { KpiModalWrapper } from '@/components/kpi-forms/KpiModalWrapper';
 import { getNextKpiCode, getPreviousKpiCode, KpiCode } from '@/components/kpi-forms/types';
 import { EvidenceUploadModal } from '@/components/dashboard/EvidenceUploadModal';
 import { BulkEvidenceModal } from '@/components/dashboard/BulkEvidenceModal';
+import { SimpleNoticeModal } from '@/components/ui/SimpleNoticeModal';
 
 export default function AuditorReviewPortal() {
   const { id } = useParams();
@@ -65,6 +66,7 @@ export default function AuditorReviewPortal() {
   const [bulkEvidenceOpen, setBulkEvidenceOpen] = useState(false);
   const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
   const [aiGenerating, setAiGenerating] = useState(false);
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
 
   const handleNextKpi = () => {
     if (selectedKpiForLedger) {
@@ -204,13 +206,22 @@ export default function AuditorReviewPortal() {
       const res = await axios.post(`${apiBase}/appraisal/${id}/generate-report`);
       setAppraisal(res.data.appraisal);
       if (res.data.aiReportUnavailable) {
-        window.alert('The appraisal review is saved. The AI report service is unavailable; you can continue reviewing and try again later.');
+        setNotice({
+          title: 'AI Report Unavailable',
+          message: 'The appraisal review is saved, but the AI report service is currently unavailable. You can continue reviewing and try again later.'
+        });
         return;
       }
       setShowAiReport(true);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to generate AI report", err);
-      window.alert('Could not generate the AI report. Your appraisal data is unchanged.');
+      const serverError = err?.response?.data?.error;
+      setNotice({
+        title: 'Could Not Generate AI Report',
+        message: serverError
+          ? `${serverError} Your appraisal data is unchanged.`
+          : 'Could not generate the AI report. Your appraisal data is unchanged.'
+      });
     } finally {
       setAiGenerating(false);
     }
@@ -223,9 +234,12 @@ export default function AuditorReviewPortal() {
       const result = await axios.post(endpoint);
       setModalState('success');
       if (result.data.aiReportUnavailable) {
-        window.alert(isDeanMode
-          ? 'The appraisal was approved and locked. The AI report service is unavailable, so no report was added.'
-          : 'The appraisal was forwarded successfully. The AI report service is unavailable; the Dean can continue without an AI report.');
+        setNotice({
+          title: 'AI Report Unavailable',
+          message: isDeanMode
+            ? 'The appraisal was approved and locked. The AI report service is unavailable, so no report was added.'
+            : 'The appraisal was forwarded successfully. The AI report service is unavailable; the Dean can continue without an AI report.'
+        });
       }
     } catch (e: any) {
       setErrorMessage(e.response?.data?.error || "Workflow transition failed.");
@@ -281,8 +295,8 @@ export default function AuditorReviewPortal() {
       <div className="bg-mit-gradient text-white p-10 shadow-[0_0_50px_rgba(99,25,118,0.3)] mb-10 relative overflow-hidden group">
         {/* Logo removed */}
         <div className="absolute top-0 right-0 w-1/2 h-full bg-white/5 skew-x-[-20deg] translate-x-20 group-hover:translate-x-16 transition-transform duration-1000"></div>
-        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
-          <div>
+        <div className="relative z-10 flex flex-wrap justify-between items-center gap-6">
+          <div className="max-w-full">
             <div className="flex items-center gap-3 mb-6">
               <span className="bg-white/10 backdrop-blur-md border border-white/20 text-white px-3 py-1 text-[9px] font-black uppercase tracking-[0.2em] shadow-xl">
                 {roleLabel} Review
@@ -294,7 +308,7 @@ export default function AuditorReviewPortal() {
                 </span>
               </div>
             </div>
-            <h1 className="font-sans text-5xl md:text-7xl font-black uppercase tracking-tighter leading-none mb-4">{faculty?.fullName}</h1>
+            <h1 className="font-sans text-4xl md:text-6xl font-black uppercase tracking-tighter leading-none mb-4 break-words">{faculty?.fullName}</h1>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <span className="text-academic-gold font-black text-[11px] uppercase tracking-[0.2em]">{faculty?.designation}</span>
               <span className="text-white/40 font-black text-[11px] uppercase tracking-[0.2em]">{faculty?.employeeId}</span>
@@ -302,26 +316,26 @@ export default function AuditorReviewPortal() {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center gap-4 bg-black/20 p-2 rounded-sm border border-white/10 backdrop-blur-md">
-            <div className="px-6 py-2 border-r border-white/10 text-right">
+          <div className="flex flex-wrap items-center gap-4 bg-black/20 p-2 rounded-sm border border-white/10 backdrop-blur-md max-w-full">
+            <div className="px-5 py-2 sm:border-r border-white/10 text-right whitespace-nowrap">
               <span className="text-white/60 text-[8px] font-black uppercase tracking-[0.2em] block mb-1">Current Appraisal Score</span>
               <span className="text-4xl font-sans font-black text-white tracking-tighter">
                 {appraisal?.grandTotal}
                 <span className="text-sm font-normal text-white/40 ml-1">/ 300</span>
               </span>
             </div>
-            <div className="flex items-center gap-3 px-4">
+            <div className="flex flex-wrap items-center gap-3 px-2">
               <button
                 onClick={() => setBulkEvidenceOpen(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-white/10 border border-white/20 text-white hover:bg-white hover:text-academic-dark transition-all font-bold uppercase tracking-widest text-[10px] rounded-sm group"
+                className="h-10 flex items-center gap-2 px-5 bg-white/10 border border-white/20 text-white hover:bg-white hover:text-academic-dark transition-all font-bold uppercase tracking-widest text-[10px] rounded-sm whitespace-nowrap shrink-0 group"
               >
-                <ClipboardCheck size={14} className="text-academic-gold" />
+                <ClipboardCheck size={14} className="text-academic-gold shrink-0" />
                 Evidence
               </button>
               <button
                   disabled={aiGenerating}
                   className={cn(
-                    "relative flex items-center gap-2 px-5 py-2.5 transition-all font-bold uppercase tracking-widest text-[10px] rounded-sm group overflow-hidden",
+                    "relative h-10 flex items-center gap-2 px-5 transition-all font-bold uppercase tracking-widest text-[10px] rounded-sm whitespace-nowrap shrink-0 group overflow-hidden",
                     appraisal?.aiReportText 
                       ? "bg-white text-academic-dark border border-academic-gold/30 hover:bg-academic-paper" 
                       : "bg-academic-gold text-white border-transparent hover:opacity-90 shadow-lg shadow-academic-gold/20"
@@ -330,12 +344,12 @@ export default function AuditorReviewPortal() {
                 >
                   {aiGenerating ? (
                     <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 border-2 border-academic-gold border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-3 h-3 border-2 border-academic-gold border-t-transparent rounded-full animate-spin shrink-0"></div>
                       Generating...
                     </div>
                   ) : (
                     <>
-                      <Wand2 size={14} className={cn("transition-transform group-hover:scale-110", appraisal?.aiReportText ? "text-academic-gold" : "text-white")} />
+                      <Wand2 size={14} className={cn("shrink-0 transition-transform group-hover:scale-110", appraisal?.aiReportText ? "text-academic-gold" : "text-white")} />
                       {appraisal?.aiReportText ? 'View Appraisal Summary' : 'Generate Appraisal Summary'}
                       {!appraisal?.aiReportText && (
                         <div className="absolute inset-0 bg-white/20 animate-pulse pointer-events-none"></div>
@@ -348,7 +362,7 @@ export default function AuditorReviewPortal() {
                   <button
                     disabled={aiGenerating}
                     onClick={handleTriggerAiAudit}
-                    className="p-2.5 bg-white/5 border border-white/10 text-white/40 hover:text-academic-gold hover:border-academic-gold/30 transition-all rounded-sm"
+                    className="h-10 w-10 flex items-center justify-center shrink-0 bg-white/5 border border-white/10 text-white/40 hover:text-academic-gold hover:border-academic-gold/30 transition-all rounded-sm"
                     title="Regenerate Report"
                   >
                     <Activity size={14} className={aiGenerating ? "animate-spin" : ""} />
@@ -356,10 +370,10 @@ export default function AuditorReviewPortal() {
                 )}
               <Button
                 disabled={!isEditable}
-                className="bg-orange-gradient text-white hover:opacity-90 font-black h-10 px-8 text-[10px] uppercase tracking-widest shadow-xl transition-all border-none rounded-sm"
+                className="bg-orange-gradient text-white hover:opacity-90 font-black h-10 px-6 text-[10px] uppercase tracking-widest shadow-xl transition-all border-none rounded-sm whitespace-nowrap shrink-0"
                 onClick={handleRequestSubmit}
               >
-                <Send size={14} className="mr-2" />
+                <Send size={14} className="mr-2 shrink-0" />
                 {isDeanMode ? 'Finalize Appraisal' : 'Forward to Dean'}
               </Button>
             </div>
@@ -732,6 +746,13 @@ export default function AuditorReviewPortal() {
           }}
         />
       )}
+
+      <SimpleNoticeModal
+        isOpen={Boolean(notice)}
+        title={notice?.title}
+        message={notice?.message || ''}
+        onClose={() => setNotice(null)}
+      />
     </DashboardLayout>
   );
 }

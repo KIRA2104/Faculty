@@ -23,6 +23,7 @@ const configuredOrigins = (process.env.FRONTEND_URL || 'http://localhost:5180,ht
 const allowedOrigins = buildAllowedOrigins(configuredOrigins, process.env.NODE_ENV);
 
 app.use(cors({
+  credentials: true,
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
     const normalized = origin.replace(/\/$/, '');
@@ -79,6 +80,7 @@ rateLimitCleanup.unref();
 app.use('/api/auth/login', rateLimit(15 * 60 * 1000, 10));
 app.use('/api/auth/set-password', rateLimit(15 * 60 * 1000, 10));
 app.use('/api/auth/forgot-password', rateLimit(15 * 60 * 1000, 5));
+app.use('/api/auth/admin/change-password', rateLimit(15 * 60 * 1000, 5));
 
 // Routes
 import authRoutes from './routes/auth';

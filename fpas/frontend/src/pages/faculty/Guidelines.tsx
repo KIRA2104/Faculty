@@ -77,7 +77,7 @@ const SECTIONS = [
 
 const GENERAL_RULES = [
   { icon: ClipboardList, title: 'Complete all mandatory fields', body: 'Every KPI row must have at least a data entry. Rows left blank will default to zero marks and cannot be updated after the submission deadline.' },
-  { icon: Upload, title: 'Upload supporting evidence', body: 'Evidence files must be in PDF, JPG, or PNG format and under 5 MB each. Files uploaded after the self-appraisal submission lock will not be accepted.' },
+  { icon: Upload, title: 'Upload supporting evidence', body: 'Evidence files must be in PDF, JPG, PNG, XLS, or XLSX format and under 5 MB each. Files uploaded after the self-appraisal submission lock will not be accepted.' },
   { icon: Scale, title: 'Accuracy & Integrity', body: 'All entries are cross-verified by the HoD against department records. Misrepresentation of data is a serious academic misconduct and may result in disciplinary action.' },
   { icon: AlertTriangle, title: 'Submission deadline is final', body: 'Once submitted, your appraisal is locked for self-editing. The HoD will then review and may adjust scores. Request corrections through your HoD in writing only.' },
   { icon: Info, title: 'Scoring methodology', body: 'Scores are weighted per your designation (Professor / Associate Professor / Assistant Professor). The same KPI activity may carry different marks for different designations — refer to the KPI master document.' },

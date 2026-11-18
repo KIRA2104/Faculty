@@ -87,7 +87,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
         <div className="p-6 border-t border-academic-border space-y-4 shrink-0">
           {/* Help Center removed per user request */}
           <button
-            onClick={logout}
+            onClick={() => logout()}
             className="flex items-center gap-4 px-4 text-[10px] font-bold uppercase tracking-widest text-rose-700 hover:text-rose-900 transition-colors whitespace-nowrap w-full"
           >
             <LogOut size={14} /> System Exit
@@ -184,7 +184,7 @@ export const DashboardLayout = ({ children, navItems }: DashboardLayoutProps) =>
                   {/* Logout */}
                   <div className="px-5 py-3 border-t border-academic-border">
                     <button
-                      onClick={logout}
+              onClick={() => logout()}
                       className="w-full flex items-center justify-center gap-2 py-2 text-[10px] font-bold uppercase tracking-widest text-rose-700 hover:bg-rose-50 rounded-sm transition-colors"
                     >
                       <LogOut size={12} /> Sign Out

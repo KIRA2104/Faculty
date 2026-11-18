@@ -69,7 +69,7 @@ async function apply() {
     const credential = credentials.find(item => item.employeeId === user.employeeId)!;
     return prisma.faculty.update({
       where: { employeeId: user.employeeId },
-      data: { passwordHash: credential.newHash, passwordResetToken: null, passwordResetExpiresAt: null }
+      data: { passwordHash: credential.newHash, tokenVersion: { increment: 1 }, passwordResetToken: null, passwordResetExpiresAt: null }
     });
   }));
 
@@ -80,7 +80,7 @@ async function apply() {
       const old = record.find(item => item.employeeId === user.employeeId)!;
       return prisma.faculty.update({
         where: { employeeId: user.employeeId },
-        data: { passwordHash: old.previousHash, passwordResetToken: old.previousResetToken, passwordResetExpiresAt: old.previousResetExpiresAt ? new Date(old.previousResetExpiresAt) : null }
+      data: { passwordHash: old.previousHash, tokenVersion: { increment: 1 }, passwordResetToken: old.previousResetToken, passwordResetExpiresAt: old.previousResetExpiresAt ? new Date(old.previousResetExpiresAt) : null }
       });
     }));
     throw error;
@@ -103,6 +103,7 @@ async function restore() {
       where: { employeeId: entry.employeeId, passwordHash: entry.temporaryHash },
       data: {
         passwordHash: entry.previousHash,
+        tokenVersion: { increment: 1 },
         passwordResetToken: entry.previousResetToken,
         passwordResetExpiresAt: entry.previousResetExpiresAt ? new Date(entry.previousResetExpiresAt) : null
       }

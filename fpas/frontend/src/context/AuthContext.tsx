@@ -13,8 +13,8 @@ interface User {
 interface AuthContextType {
   user: User | null;
   token: string | null;
-  login: (token: string, user: User) => void;
-  logout: () => void;
+  login: (user: User) => void;
+  logout: (endServerSession?: boolean) => void;
   isAuthenticated: boolean;
   loading: boolean;
 }
@@ -25,15 +25,7 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 if (import.meta.env.VITE_API_URL) {
   axios.defaults.baseURL = import.meta.env.VITE_API_URL.replace(/\/$/, '');
 }
-
-// Global axios interceptor for token
-axios.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+axios.defaults.withCredentials = true;
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -41,28 +33,36 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
-  }, []);
-
-  const login = (newToken: string, newUser: User) => {
-    setToken(newToken);
-    setUser(newUser);
-    localStorage.setItem('token', newToken);
-    localStorage.setItem('user', JSON.stringify(newUser));
-  };
-
-  const logout = () => {
-    setToken(null);
-    setUser(null);
+    let cancelled = false;
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    axios.get('/api/auth/me')
+      .then((response) => {
+        if (cancelled) return;
+        const role = response.data.role;
+        const profile = response.data.user;
+        setUser({ ...profile, employeeId: profile.employeeId || profile.username, role });
+        setToken('cookie-session');
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setUser(null);
+          setToken(null);
+        }
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const login = (newUser: User) => {
+    setToken('cookie-session');
+    setUser(newUser);
+  };
+
+  const logout = (endServerSession = true) => {
+    if (endServerSession) void axios.post('/api/auth/logout').catch((error) => console.warn('Server-side logout could not be confirmed:', error));
+    setToken(null);
+    setUser(null);
   };
 
   return (

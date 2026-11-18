@@ -18,6 +18,7 @@ const CycleRegistry = lazy(() => import('./pages/admin/CycleRegistry'));
 const SetPassword = lazy(() => import('./pages/SetPassword'));
 const HodSettings = lazy(() => import('./pages/hod/Settings'));
 const DeanMarks = lazy(() => import('./pages/dean/Marks'));
+const AdminSecuritySettings = lazy(() => import('./pages/admin/SecuritySettings'));
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: JSX.Element, allowedRoles?: string[] }) => {
   const { isAuthenticated, user, loading } = useAuth();
@@ -76,6 +77,7 @@ function App() {
           <Route path="/admin/cycles" element={<ProtectedRoute allowedRoles={['admin']}><CycleRegistry /></ProtectedRoute>} />
           <Route path="/admin/audit" element={<ProtectedRoute allowedRoles={['admin']}><AuditTrail /></ProtectedRoute>} />
           <Route path="/admin/kpi-master" element={<ProtectedRoute allowedRoles={['admin']}><KpiConfiguration /></ProtectedRoute>} />
+          <Route path="/admin/security" element={<ProtectedRoute allowedRoles={['admin']}><AdminSecuritySettings /></ProtectedRoute>} />
         </Routes>
         </Suspense>
       </BrowserRouter>

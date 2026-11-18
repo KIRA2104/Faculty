@@ -117,6 +117,7 @@ router.post('/set-password', async (req, res) => {
       where: { id: faculty.id, passwordResetTokenHash: hashResetToken(token), passwordResetExpiresAt: { gt: new Date() } },
       data: {
         passwordHash,
+        tokenVersion: { increment: 1 },
         passwordResetTokenHash: null,
         passwordResetExpiresAt: null
       }

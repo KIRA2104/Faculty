@@ -42,6 +42,7 @@ export function EvidenceUploadModal({
   const isHod = location.pathname.startsWith('/hod');
   const apiPrefix = isDean ? 'dean' : isHod ? 'hod' : 'faculty';
   const supportsPublicationReview = ['2.1', '2.2'].includes(kpiCode);
+  const canReviewEvidence = isReadOnly && (isDean || isHod);
 
   const [files, setFiles] = useState<EvidenceFile[]>(existingFiles);
   const [uploading, setUploading] = useState(false);
@@ -68,9 +69,15 @@ export function EvidenceUploadModal({
       return;
     }
 
-    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+    const allowedTypes = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
     if (!allowedTypes.includes(selectedFile.type)) {
-      setError('Invalid file type. Only PDF, JPEG, and PNG are allowed.');
+      setError('Invalid file type. Only PDF, JPEG, PNG, XLS, and XLSX are allowed.');
       return;
     }
 
@@ -179,7 +186,7 @@ export function EvidenceUploadModal({
                   className="hidden" 
                   onChange={handleFileChange}
                   disabled={uploading}
-                  accept=".pdf,.jpg,.jpeg,.png"
+                  accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx"
                 />
                 <div className={cn(
                   "border-2 border-dashed border-academic-border rounded-sm p-8 flex flex-col items-center justify-center gap-3 transition-all",
@@ -196,7 +203,7 @@ export function EvidenceUploadModal({
                       {uploading ? 'Uploading Evidence...' : 'Click to Upload Proof'}
                     </p>
                     <p className="text-[10px] text-academic-slate">
-                      PDF, JPEG, PNG (Max 5MB)
+                      PDF, JPEG, PNG, XLS, XLSX (Max 5MB)
                     </p>
                   </div>
                 </div>
@@ -219,6 +226,7 @@ export function EvidenceUploadModal({
                 {files.map(file => {
                   const viewUrl = `/api/${apiPrefix}/appraisal/evidence/${file.id}?token=${token}`;
                   const review = file.aiVerification;
+                  const canRunAiReview = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'].includes(file.fileType);
                   return (
                     <div key={file.id} className="p-3 bg-white border border-academic-border group hover:border-academic-gold transition-all mb-2">
                       <div className="flex items-center justify-between gap-3">
@@ -241,7 +249,7 @@ export function EvidenceUploadModal({
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          {isReadOnly && supportsPublicationReview && (
+                          {canReviewEvidence && supportsPublicationReview && canRunAiReview && (
                             <button
                               onClick={() => handleAiReview(file.id)}
                               disabled={verifyingFileId === file.id}
@@ -252,7 +260,7 @@ export function EvidenceUploadModal({
                               {verifyingFileId === file.id ? 'Checking' : review ? 'Recheck' : 'AI Review'}
                             </button>
                           )}
-                          <a href={viewUrl} target="_blank" rel="noopener noreferrer" className="p-1.5 text-academic-slate hover:text-academic-gold transition-colors" title="View Evidence">
+                          <a href={viewUrl} target="_blank" rel="noopener noreferrer" className="p-1.5 text-academic-slate hover:text-academic-gold transition-colors" title={file.fileType.includes('spreadsheet') || file.fileType === 'application/vnd.ms-excel' ? 'Download Evidence' : 'View Evidence'}>
                             <Eye size={14} />
                           </a>
                           {!isReadOnly && (
@@ -262,16 +270,41 @@ export function EvidenceUploadModal({
                           )}
                         </div>
                       </div>
-                      {review && (
+                      {canReviewEvidence && review && (
                         <div className="mt-3 border-t border-academic-border pt-3 text-[11px] text-academic-slate space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <strong className="uppercase tracking-wider text-academic-dark">AI-assisted review · human decision required</strong>
+                            <strong className="uppercase tracking-wider text-academic-dark">AI evidence check</strong>
                             {file.aiVerifiedAt && <span>{new Date(file.aiVerifiedAt).toLocaleString()}</span>}
                           </div>
+                          {review.groundedReview && (
+                            <div className="rounded-sm border border-academic-border bg-academic-paper/30 p-3 space-y-2">
+                              <div className="flex items-center gap-2">
+                                <b className="text-academic-dark">Assessment:</b>
+                                <span className={cn(
+                                  'px-2 py-0.5 text-[9px] font-black tracking-wider rounded-sm',
+                                  review.groundedReview.assessment === 'GOOD' ? 'bg-emerald-100 text-emerald-800' :
+                                  review.groundedReview.assessment === 'FAIR' ? 'bg-amber-100 text-amber-800' :
+                                  review.groundedReview.assessment === 'BAD' ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700'
+                                )}>{review.groundedReview.assessment}</span>
+                              </div>
+                              <p>{review.groundedReview.rationale}</p>
+                              <p><b>KPI relevance:</b> {review.groundedReview.kpiRelevance}</p>
+                              {review.submittedLinks?.length > 0 && <p><b>Faculty-supplied link:</b> {review.submittedLinks.map((url: string, index: number) => <React.Fragment key={url}>{index > 0 ? ', ' : ''}<a href={url} target="_blank" rel="noopener noreferrer" className="text-academic-gold underline break-all">{url}</a></React.Fragment>)}</p>}
+                              {review.groundedReview.authenticitySignals?.length > 0 && <ul className="list-disc pl-4 space-y-1">{review.groundedReview.authenticitySignals.map((signal: string, index: number) => <li key={index}>{signal}</li>)}</ul>}
+                              {review.groundedReview.sources?.length > 0 && <div><b>Web sources:</b><ul className="list-disc pl-4 mt-1 space-y-1">{review.groundedReview.sources.map((source: { title: string; url: string }, index: number) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noopener noreferrer" className="text-academic-gold underline">{source.title}</a></li>)}</ul></div>}
+                              {review.groundedReview.limitations?.length > 0 && <div><b>Checks to note:</b><ul className="list-disc pl-4 mt-1 space-y-1">{review.groundedReview.limitations.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
+                            </div>
+                          )}
                           <p><b>Document:</b> {review.extracted?.documentType || 'Unclear'}{review.extracted?.title ? ` · ${review.extracted.title}` : ''}</p>
                           {review.extracted?.authors?.length > 0 && <p><b>Authors:</b> {review.extracted.authors.join(', ')}</p>}
-                          <p><b>DOI lookup:</b> {review.externalCheck?.status?.replaceAll('_', ' ') || 'Not checked'} — {review.externalCheck?.message}</p>
-                          {review.externalCheck?.record?.url && <a href={review.externalCheck.record.url} target="_blank" rel="noopener noreferrer" className="text-academic-gold underline">Open DOI registry record</a>}
+                          <p><b>{review.externalCheck?.source === 'Crossref title search' ? 'Title search' : 'DOI lookup'}:</b> {review.externalCheck?.status?.replaceAll('_', ' ') || 'Not checked'} — {review.externalCheck?.message}</p>
+                          {review.externalCheck?.record?.url && (
+                            <a href={review.externalCheck.record.url} target="_blank" rel="noopener noreferrer" className="text-academic-gold underline">
+                              {review.externalCheck?.source === 'Crossref title search' && review.externalCheck?.status !== 'MATCH'
+                                ? 'Open unmatched Crossref candidate (not a verified DOI)'
+                                : `Open ${review.externalCheck?.source || 'DOI registry'} record`}
+                            </a>
+                          )}
                           {review.flags?.length > 0 && <ul className="list-disc pl-4 space-y-1">{review.flags.map((flag: string, index: number) => <li key={index}>{flag}</li>)}</ul>}
                           <p className="italic">{review.disclaimer}</p>
                         </div>
@@ -281,7 +314,7 @@ export function EvidenceUploadModal({
                 })}
               </div>
             )}
-            {isReadOnly && supportsPublicationReview && <p className="text-[10px] text-academic-slate italic">AI Review sends the selected file to Google Gemini and checks any extracted DOI with Crossref or DataCite. Free-tier submissions may be used by Google to improve its products, so use public/sample files or an institution-approved plan for real evidence. Findings are advisory; the reviewer makes the decision.</p>}
+            {canReviewEvidence && supportsPublicationReview && <p className="text-[10px] text-academic-slate italic">AI Review sends the selected file to Google Gemini and checks any extracted DOI with Crossref or DataCite. Free-tier submissions may be used by Google to improve its products, so use public/sample files or an institution-approved plan for real evidence. Findings are advisory; the reviewer makes the decision.</p>}
           </div>
         </div>
 

@@ -77,7 +77,8 @@ Ensure you have the following installed on your machine:
 3. Initialize the `.env` file in the `backend/` directory
    ```env
    PORT=3000
-   JWT_SECRET="super-secret-key-change-me"
+   JWT_SECRET="<unique-random-secret-generated-for-this-deployment>"
+   ADMIN_PASSWORD_HASH="<bcrypt-hash-for-initial-admin-password>"
    FRONTEND_URL="http://localhost:5180"
    DATABASE_URL="postgresql://username:password@localhost:5432/fpas_db?schema=public"
 
@@ -89,12 +90,15 @@ Ensure you have the following installed on your machine:
    npm run db:migrate
    npx prisma db seed
    ```
+   The migration adds session revocation fields and the appraisal change-history table. Admins can set individual passwords from **Admin → Account Security**; retain `ADMIN_PASSWORD_HASH` until each admin has configured an individual password, then remove it from the backend environment.
 5. Install Frontend dependencies
    ```sh
    cd ../frontend
    npm install
    ```
 6. AI features use the configured Gemini API key. Without it, AI report generation and evidence review return a configuration error; appraisal review and approval remain available when report generation is unavailable.
+
+The browser session uses an HttpOnly cookie. In production, set `FRONTEND_URL` to the exact frontend origin (multiple allowed origins may be comma-separated), use HTTPS for the API, and set `NODE_ENV=production` so the session cookie is Secure.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

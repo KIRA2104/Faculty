@@ -4,6 +4,7 @@ import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { AppraisalForm } from '@/components/dashboard/AppraisalForm';
 import { BulkEvidenceModal } from '@/components/dashboard/BulkEvidenceModal';
 import { EvidenceUploadModal } from '@/components/dashboard/EvidenceUploadModal';
+import { SimpleNoticeModal } from '@/components/ui/SimpleNoticeModal';
 import { KPI_DATA } from '@/data/kpiDefinitions';
 import { KpiCode } from '@/components/kpi-forms/types';
 import {
@@ -60,6 +61,7 @@ export default function AuditTrail() {
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [evidenceLibraryOpen, setEvidenceLibraryOpen] = useState(false);
   const [activeEvidenceKpi, setActiveEvidenceKpi] = useState<KpiCode | null>(null);
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
 
   const fetchReports = useCallback(async (cycleId?: string) => {
     try {
@@ -86,11 +88,18 @@ export default function AuditTrail() {
       const reportResult = await axios.post(`${apiBase}/appraisal/${appraisalId}/generate-report`);
       await fetchReports(selectedCycleId || undefined);
       if (reportResult.data.aiReportUnavailable) {
-        window.alert('The appraisal is unchanged. The AI report service is unavailable; try again later.');
+        setNotice({
+          title: 'AI Report Unavailable',
+          message: 'The appraisal is unchanged. The AI report service is currently unavailable; please try again later.'
+        });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Report generation failed', err);
-      window.alert('Could not generate the AI report. Please try again later.');
+      const serverError = err?.response?.data?.error;
+      setNotice({
+        title: 'Could Not Generate AI Report',
+        message: serverError || 'Could not generate the AI report. Please try again later.'
+      });
     } finally {
       setGeneratingId(null);
     }
@@ -99,18 +108,20 @@ export default function AuditTrail() {
   const selectedCycleYear = cycles.find((cycle) => cycle.id === selectedCycleId)?.academicYear || activeCycleYear;
 
   const printReport = (report: any) => {
+    const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
+    const safeNumber = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
     const sections = [
-      { label: 'Teaching & Learning', score: report.s1Weighted, max: 150 },
-      { label: 'Research & Publications', score: report.s2Weighted, max: 80 },
-      { label: 'Outreach & Extension', score: report.s3Weighted, max: 40 },
-      { label: 'Institutional Service', score: report.s4Weighted, max: 30 },
+      { label: 'Teaching & Learning', score: safeNumber(report.s1Weighted), max: 150 },
+      { label: 'Research & Publications', score: safeNumber(report.s2Weighted), max: 80 },
+      { label: 'Outreach & Extension', score: safeNumber(report.s3Weighted), max: 40 },
+      { label: 'Institutional Service', score: safeNumber(report.s4Weighted), max: 30 },
     ];
 
     const reportLines = (report.aiReportText || '').split('\n').map((line: string) => {
-      if (line.trim().startsWith('#')) return `<h3 style="font-family:serif;font-style:italic;font-size:16px;color:#1a2744;border-bottom:1px solid #d4b896;padding-bottom:6px;margin-top:24px">${line.replace(/#/g, '').trim()}</h3>`;
-      if (line.trim().startsWith('-') || line.trim().startsWith('*')) return `<p style="margin:4px 0 4px 16px;color:#4a5568;font-size:12px">• ${line.substring(1).trim()}</p>`;
+      if (line.trim().startsWith('#')) return `<h3 style="font-family:serif;font-style:italic;font-size:16px;color:#1a2744;border-bottom:1px solid #d4b896;padding-bottom:6px;margin-top:24px">${escapeHtml(line.replace(/#/g, '').trim())}</h3>`;
+      if (line.trim().startsWith('-') || line.trim().startsWith('*')) return `<p style="margin:4px 0 4px 16px;color:#4a5568;font-size:12px">• ${escapeHtml(line.substring(1).trim())}</p>`;
       if (!line.trim()) return '<div style="height:8px"></div>';
-      return `<p style="color:#4a5568;font-size:12px;line-height:1.7;margin-bottom:8px">${line.trim()}</p>`;
+      return `<p style="color:#4a5568;font-size:12px;line-height:1.7;margin-bottom:8px">${escapeHtml(line.trim())}</p>`;
     }).join('');
 
     const barsHtml = sections.map(s => {
@@ -127,13 +138,19 @@ export default function AuditTrail() {
         </div>`;
     }).join('');
 
-    const overallPct = Math.round((report.grandTotal / 300) * 100);
+    const grandTotal = safeNumber(report.grandTotal);
+    const overallPct = Math.max(0, Math.min(100, Math.round((grandTotal / 300) * 100)));
+    const facultyName = escapeHtml(report.faculty?.fullName);
+    const employeeId = escapeHtml(report.faculty?.employeeId);
+    const academicYear = escapeHtml(report.cycle?.academicYear || 'Current');
+    const performanceBand = escapeHtml(report.performanceBand);
+    const reportId = escapeHtml(report.id);
 
     const win = window.open('', '_blank');
     if (!win) return;
     win.document.write(`
       <!DOCTYPE html><html><head>
-      <title>Faculty Appraisal Report – ${report.faculty.fullName}</title>
+      <title>Faculty Appraisal Report – ${facultyName}</title>
       <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: Arial, sans-serif; color: #1a2744; background: white; }
@@ -145,13 +162,13 @@ export default function AuditTrail() {
       <div style="background:#1a2744;color:white;padding:24px 32px;margin-bottom:0">
         <div style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#b8933f;margin-bottom:6px">MIT-ADT University · Faculty Performance Appraisal System</div>
         <h1 style="font-size:24px;font-style:italic;font-family:serif;margin-bottom:4px">Faculty Performance Report</h1>
-        <p style="font-size:11px;color:rgba(255,255,255,0.7);letter-spacing:0.1em">${report.faculty.fullName} — ${report.faculty.employeeId} | AY ${report.cycle?.academicYear || 'Current'}</p>
+        <p style="font-size:11px;color:rgba(255,255,255,0.7);letter-spacing:0.1em">${facultyName} — ${employeeId} | AY ${academicYear}</p>
       </div>
 
       <!-- Summary strip -->
       <div style="background:#f5f0e8;padding:12px 32px;border-bottom:2px solid #d4b896;display:flex;justify-content:space-between;align-items:center">
-        <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em">Grand Total: ${report.grandTotal}/300 (${overallPct}%)</span>
-        <span style="font-size:11px;font-weight:700;color:#b8933f;text-transform:uppercase;letter-spacing:0.1em">${report.performanceBand}</span>
+        <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em">Grand Total: ${grandTotal}/300 (${overallPct}%)</span>
+        <span style="font-size:11px;font-weight:700;color:#b8933f;text-transform:uppercase;letter-spacing:0.1em">${performanceBand}</span>
         <span style="font-size:10px;color:#666">Generated: ${report.aiGeneratedAt ? new Date(report.aiGeneratedAt).toLocaleDateString() : 'N/A'}</span>
       </div>
 
@@ -163,7 +180,7 @@ export default function AuditTrail() {
         <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e8e0d4">
           <div style="display:flex;justify-content:space-between;margin-bottom:4px">
             <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Overall Performance</span>
-            <span style="font-size:11px;font-weight:700;color:#b8933f">${report.grandTotal}/300</span>
+            <span style="font-size:11px;font-weight:700;color:#b8933f">${grandTotal}/300</span>
           </div>
           <div style="height:8px;background:#e8e0d4;border-radius:4px">
             <div style="height:100%;width:${overallPct}%;background:linear-gradient(90deg,#1a2744,#b8933f);border-radius:4px"></div>
@@ -179,7 +196,7 @@ export default function AuditTrail() {
 
       <!-- Footer -->
       <div style="padding:12px 32px;border-top:1px solid #e8e0d4;text-align:center;font-size:9px;color:#999;text-transform:uppercase;letter-spacing:0.1em">
-        MIT-ADT University · Faculty Appraisal System · Confidential · Appraisal Record ID: ${report.id}
+        MIT-ADT University · Faculty Appraisal System · Confidential · Appraisal Record ID: ${reportId}
       </div>
 
       <div class="no-print" style="text-align:center;padding:20px">
@@ -528,6 +545,12 @@ export default function AuditTrail() {
           )}
         </>
       )}
+      <SimpleNoticeModal
+        isOpen={Boolean(notice)}
+        title={notice?.title}
+        message={notice?.message || ''}
+        onClose={() => setNotice(null)}
+      />
     </DashboardLayout>
   );
 }

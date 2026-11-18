@@ -43,10 +43,13 @@ router.post('/:fileId/analyze', async (req: any, res) => {
       appraisalYear: evidence.kpiScore.appraisal.cycle.academicYear,
       submittedDetails: evidence.kpiScore.dataInput
     });
-    const saved = await prisma.evidenceFile.update({
-      where: { id: evidence.id },
-      data: { aiVerification: result as any, aiVerifiedAt: new Date() },
-      select: { aiVerification: true, aiVerifiedAt: true }
+    const saved = await prisma.$transaction(async (tx) => {
+      const updated = await tx.evidenceFile.update({
+        where: { id: evidence.id },
+        data: { aiVerification: result as any, aiVerifiedAt: new Date() },
+        select: { aiVerification: true, aiVerifiedAt: true }
+      });
+      return updated;
     });
     return res.json(saved);
   } catch (error: any) {

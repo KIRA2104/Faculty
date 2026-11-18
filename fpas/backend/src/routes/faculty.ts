@@ -8,6 +8,7 @@ import { validateKpiData } from '../schemas/kpiSchemas';
 import { computeKpiScore, recalculateAppraisalTotals } from '../services/scoringEngine';
 import { tryGetGrowthInsights } from '../services/aiReportService';
 import { deleteEvidence, makeEvidenceObjectKey, readEvidence, saveEvidence } from '../services/evidenceStorage';
+import { writeAppraisalAudit } from '../services/appraisalAudit';
 
 const router = Router();
 
@@ -32,10 +33,12 @@ const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCa
     'image/jpeg',
     'image/png',
     'image/jpg',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ];
 
   if (!allowedTypes.includes(file.mimetype)) {
-    return cb(new Error('Invalid file type. Only PDF, JPEG, and PNG are allowed.'));
+    return cb(new Error('Invalid file type. Only PDF, JPEG, PNG, XLS, and XLSX are allowed.'));
   }
   cb(null, true);
 };
@@ -62,7 +65,7 @@ router.get('/appraisal', async (req: any, res) => {
         cycle: { status: 'OPEN' }
       },
       include: { 
-        kpiScores: { include: { evidenceFiles: true } },
+        kpiScores: { include: { evidenceFiles: { select: { id: true, fileName: true, fileType: true, fileSizeKb: true, uploadedAt: true } } } },
         cycle: true
       }
     });
@@ -79,7 +82,7 @@ router.get('/appraisal', async (req: any, res) => {
           status: 'DRAFT'
         },
         include: { 
-          kpiScores: { include: { evidenceFiles: true } },
+          kpiScores: { include: { evidenceFiles: { select: { id: true, fileName: true, fileType: true, fileSizeKb: true, uploadedAt: true } } } },
           cycle: true
         }
       });
@@ -161,8 +164,8 @@ router.get('/appraisal/:id', async (req: any, res) => {
         facultyId: req.user.id
       },
       include: {
-        kpiScores: { include: { evidenceFiles: true } },
-        faculty: { include: { department: true } }
+        kpiScores: { include: { evidenceFiles: { select: { id: true, fileName: true, fileType: true, fileSizeKb: true, uploadedAt: true } } } },
+        faculty: { select: { id: true, employeeId: true, fullName: true, email: true, designation: true, departmentId: true, department: { select: { id: true, name: true, schoolId: true } } } }
       }
     });
 
@@ -223,29 +226,28 @@ router.put('/appraisal/kpi/:kpiCode', async (req: any, res) => {
     });
     const computedScore = computeKpiScore(kpi, validatedData, kpiCode === '2.1' ? existingKpiScore?.evidenceFiles.length || 0 : 0);
 
-    const kpiScore = await prisma.kpiScore.upsert({
-      where: {
-        appraisalId_kpiCode: {
-          appraisalId: appraisal.id,
-          kpiCode: kpiCode
-        }
-      },
-      update: {
-        dataInput: validation.data,
-        selfScore: computedScore,
-        computedScore
-      },
-      create: {
-        appraisalId: appraisal.id,
-        kpiCode,
-        dataInput: validation.data,
-        selfScore: computedScore,
-        computedScore
-      }
-    });
+    await prisma.$transaction(async (tx) => {
+      const live = await tx.appraisal.findUnique({ where: { id: appraisal.id }, select: { status: true, cycleId: true } });
+      const cycle = live ? await tx.appraisalCycle.findUnique({ where: { id: live.cycleId }, select: { status: true, selfDeadline: true } }) : null;
+      if (!live || live.status !== 'DRAFT') throw Object.assign(new Error('Appraisal is no longer editable.'), { statusCode: 403 });
+      if (!cycle || cycle.status !== 'OPEN') throw Object.assign(new Error('This appraisal cycle is closed.'), { statusCode: 403 });
+      if (isCycleDeadlinePassed(cycle.selfDeadline)) throw Object.assign(new Error('The self-appraisal deadline has passed'), { statusCode: 403 });
+      const prior = await tx.kpiScore.findUnique({ where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } } });
+      await tx.kpiScore.upsert({
+        where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } },
+        update: { dataInput: validation.data, selfScore: computedScore, computedScore },
+        create: { appraisalId: appraisal.id, kpiCode, dataInput: validation.data, selfScore: computedScore, computedScore }
+      });
+      await writeAppraisalAudit({
+        appraisalId: appraisal.id, actorId: req.user.id, actorRole: req.user.role, action: 'FACULTY_KPI_UPDATED', kpiCode,
+        oldValue: prior ? { dataInput: prior.dataInput } : null,
+        newValue: { dataInput: validation.data }
+      }, tx);
+    }, { isolationLevel: 'Serializable' });
 
     await recalculateAppraisalTotals(appraisal.id);
 
+    const kpiScore = await prisma.kpiScore.findUnique({ where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } } });
     res.json({ kpiScore, computedScore });
   } catch (error: any) {
     console.error('KPI save error:', error);
@@ -266,8 +268,17 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
   const isPdf = signature.subarray(0, 5).toString() === '%PDF-';
   const isPng = signature.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   const isJpeg = signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff;
-  if (!((file.mimetype === 'application/pdf' && isPdf) || (file.mimetype === 'image/png' && isPng) || ((file.mimetype === 'image/jpeg' || file.mimetype === 'image/jpg') && isJpeg))) {
-    return rejectUpload(400, 'File contents do not match an allowed PDF, JPEG, or PNG type');
+  const isLegacyExcel = signature.equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+  // XLSX files are ZIP containers; verify the ZIP signature in addition to the browser MIME type.
+  const isXlsx = signature[0] === 0x50 && signature[1] === 0x4b && [0x03, 0x05, 0x07].includes(signature[2]) && [0x04, 0x06, 0x08].includes(signature[3]);
+  const isValidFile =
+    (file.mimetype === 'application/pdf' && isPdf) ||
+    (file.mimetype === 'image/png' && isPng) ||
+    ((file.mimetype === 'image/jpeg' || file.mimetype === 'image/jpg') && isJpeg) ||
+    (file.mimetype === 'application/vnd.ms-excel' && isLegacyExcel) ||
+    (file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' && isXlsx);
+  if (!isValidFile) {
+    return rejectUpload(400, 'File contents do not match an allowed PDF, JPEG, PNG, XLS, or XLSX type');
   }
 
   let storedPath: string | undefined;
@@ -282,31 +293,31 @@ router.post('/appraisal/kpi/:kpiCode/evidence', upload.single('file'), async (re
       return rejectUpload(403, 'Evidence can only be uploaded while the appraisal is in DRAFT');
     }
     if (isCycleDeadlinePassed(appraisal.cycle.selfDeadline)) return rejectUpload(403, 'The self-appraisal deadline has passed');
-
-    // Ensure KPI score record exists (create lazily if not yet saved)
-    const kpiScore = await prisma.kpiScore.upsert({
-      where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } },
-      update: {},
-      create: {
-        appraisalId: appraisal.id,
-        kpiCode,
-        dataInput: {},
-        computedScore: 0
-      }
-    });
+    const [kpi, faculty] = await Promise.all([
+      prisma.kpiMaster.findUnique({ where: { kpiCode } }),
+      prisma.faculty.findUnique({ where: { id: req.user.id }, select: { designation: true } })
+    ]);
+    if (!kpi || !kpi.isActive || !faculty || !kpi.targetDesignations.includes(faculty.designation)) return rejectUpload(400, 'This KPI is not available for your appraisal.');
 
     const objectKey = makeEvidenceObjectKey(req.user.id, file.originalname);
     storedPath = await saveEvidence(objectKey, file.buffer, file.mimetype);
 
-    const evidence = await prisma.evidenceFile.create({
-      data: {
-        kpiScoreId: kpiScore.id,
-        fileName: file.originalname,
-        filePath: storedPath,
-        fileType: file.mimetype,
-        fileSizeKb: Math.round(file.size / 1024)
-      }
-    });
+    const evidence = await prisma.$transaction(async (tx) => {
+      const live = await tx.appraisal.findUnique({ where: { id: appraisal.id }, select: { status: true, cycleId: true } });
+      const cycle = live ? await tx.appraisalCycle.findUnique({ where: { id: live.cycleId }, select: { status: true, selfDeadline: true } }) : null;
+      if (!live || live.status !== 'DRAFT' || !cycle || cycle.status !== 'OPEN') throw Object.assign(new Error('This appraisal is no longer open for evidence uploads.'), { statusCode: 403 });
+      if (isCycleDeadlinePassed(cycle.selfDeadline)) throw Object.assign(new Error('The self-appraisal deadline has passed'), { statusCode: 403 });
+      const kpiScore = await tx.kpiScore.upsert({
+        where: { appraisalId_kpiCode: { appraisalId: appraisal.id, kpiCode } },
+        update: {},
+        create: { appraisalId: appraisal.id, kpiCode, dataInput: {}, computedScore: 0 }
+      });
+      const existingEvidenceCount = await tx.evidenceFile.count({ where: { kpiScoreId: kpiScore.id } });
+      if (existingEvidenceCount >= 3) throw Object.assign(new Error('A maximum of three evidence files is allowed per KPI.'), { statusCode: 400 });
+      const created = await tx.evidenceFile.create({ data: { kpiScoreId: kpiScore.id, fileName: file.originalname, filePath: storedPath!, fileType: file.mimetype, fileSizeKb: Math.round(file.size / 1024) } });
+      await writeAppraisalAudit({ appraisalId: appraisal.id, actorId: req.user.id, actorRole: req.user.role, action: 'EVIDENCE_UPLOADED', kpiCode, newValue: { evidenceId: created.id, fileName: created.fileName, fileSizeKb: created.fileSizeKb } }, tx);
+      return created;
+    }, { isolationLevel: 'Serializable' });
 
     if (kpiCode === '2.1') await recalculateAppraisalTotals(appraisal.id);
 
@@ -324,7 +335,7 @@ router.delete('/appraisal/kpi/:kpiCode/evidence/:fileId', async (req: any, res) 
   try {
     const evidence = await prisma.evidenceFile.findUnique({
       where: { id: fileId },
-      include: { kpiScore: { include: { appraisal: true } } }
+      include: { kpiScore: { include: { appraisal: { include: { cycle: true } } } } }
     });
 
     if (!evidence) return res.status(404).json({ error: 'Evidence not found' });
@@ -337,8 +348,16 @@ router.delete('/appraisal/kpi/:kpiCode/evidence/:fileId', async (req: any, res) 
     if (evidence.kpiScore.appraisal.status !== 'DRAFT') {
       return res.status(403).json({ error: 'Cannot delete evidence after submission' });
     }
+    if (['CLOSED', 'LOCKED'].includes(evidence.kpiScore.appraisal.cycle.status) || isCycleDeadlinePassed(evidence.kpiScore.appraisal.cycle.selfDeadline)) {
+      return res.status(403).json({ error: 'This appraisal cycle is closed for evidence changes.' });
+    }
 
-    await prisma.evidenceFile.delete({ where: { id: fileId } });
+    await prisma.$transaction(async (tx) => {
+      const live = await tx.appraisal.findUnique({ where: { id: evidence.kpiScore.appraisalId }, select: { status: true, cycle: { select: { status: true, selfDeadline: true } } } });
+      if (!live || live.status !== 'DRAFT' || live.cycle.status !== 'OPEN' || isCycleDeadlinePassed(live.cycle.selfDeadline)) throw Object.assign(new Error('This appraisal cycle is closed for evidence changes.'), { statusCode: 403 });
+      await tx.evidenceFile.delete({ where: { id: fileId } });
+      await writeAppraisalAudit({ appraisalId: evidence.kpiScore.appraisalId, actorId: req.user.id, actorRole: req.user.role, action: 'EVIDENCE_DELETED', kpiCode: evidence.kpiScore.kpiCode, oldValue: { evidenceId: evidence.id, fileName: evidence.fileName } }, tx);
+    }, { isolationLevel: 'Serializable' });
     await deleteEvidence(evidence.filePath);
 
     if (evidence.kpiScore.kpiCode === '2.1') await recalculateAppraisalTotals(evidence.kpiScore.appraisalId);
@@ -366,9 +385,10 @@ router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
+    const isSpreadsheet = ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(evidence.fileType);
     res.set({
       'Content-Type': evidence.fileType,
-      'Content-Disposition': 'inline',
+      'Content-Disposition': isSpreadsheet ? `attachment; filename*=UTF-8''${encodeURIComponent(evidence.fileName)}` : 'inline',
       'X-Content-Type-Options': 'nosniff'
     });
     res.send(await readEvidence(evidence.filePath));
@@ -390,7 +410,7 @@ router.post('/appraisal/submit', async (req: any, res) => {
         facultyId: req.user.id,
         cycleId: cycle.id
       },
-    include: { kpiScores: { include: { evidenceFiles: true } }, cycle: true }
+    include: { kpiScores: { include: { evidenceFiles: { select: { id: true, fileName: true, fileType: true, fileSizeKb: true, uploadedAt: true } } } }, cycle: true }
     });
 
     if (!appraisal || appraisal.status !== 'DRAFT') {
@@ -398,10 +418,16 @@ router.post('/appraisal/submit', async (req: any, res) => {
     }
     if (isCycleDeadlinePassed(appraisal.cycle.selfDeadline)) return res.status(403).json({ error: 'The self-appraisal deadline has passed' });
 
-    const updated = await prisma.appraisal.update({
-      where: { id: appraisal.id },
-      data: { status: 'SUBMITTED' }
-    });
+    const updated = await prisma.$transaction(async (tx) => {
+      const live = await tx.appraisal.findUnique({ where: { id: appraisal.id }, select: { status: true, cycleId: true } });
+      const liveCycle = live ? await tx.appraisalCycle.findUnique({ where: { id: live.cycleId }, select: { status: true, selfDeadline: true } }) : null;
+      if (!live || live.status !== 'DRAFT' || !liveCycle || liveCycle.status !== 'OPEN') throw Object.assign(new Error('The appraisal cycle is closed or the appraisal is no longer editable.'), { statusCode: 403 });
+      if (isCycleDeadlinePassed(liveCycle.selfDeadline)) throw Object.assign(new Error('The self-appraisal deadline has passed'), { statusCode: 403 });
+      const result = await tx.appraisal.updateMany({ where: { id: appraisal.id, status: 'DRAFT' }, data: { status: 'SUBMITTED' } });
+      if (result.count !== 1) throw Object.assign(new Error('Appraisal state changed. Refresh and try again.'), { statusCode: 409 });
+      await writeAppraisalAudit({ appraisalId: appraisal.id, actorId: req.user.id, actorRole: req.user.role, action: 'FACULTY_SUBMITTED', oldValue: { status: 'DRAFT' }, newValue: { status: 'SUBMITTED' } }, tx);
+      return tx.appraisal.findUniqueOrThrow({ where: { id: appraisal.id } });
+    }, { isolationLevel: 'Serializable' });
 
     res.json({ appraisal: updated });
   } catch (error: any) {

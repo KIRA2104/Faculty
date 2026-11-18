@@ -97,6 +97,11 @@ export default function DeanDashboard() {
   }, [facultyList]);
 
   const handleDownloadCSV = () => {
+    const csvCell = (value: unknown) => {
+      let text = String(value ?? '');
+      if (/^[=+@-]/.test(text.trimStart())) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
     const headers = [
       "Faculty Name", "Employee ID", "Department", "Designation", "Status",
       "S1 (Self)", "S2 (Self)", "S3 (Self)", "S4 (Self)",
@@ -140,8 +145,8 @@ export default function DeanDashboard() {
     });
 
     const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(val => `"${val}"`).join(','))
+      headers.map(csvCell).join(','),
+      ...rows.map(row => row.map(csvCell).join(','))
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

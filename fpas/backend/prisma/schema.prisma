@@ -25,6 +25,7 @@ model Faculty {
   metadata       Json?        @default("{}")
   isActive       Boolean      @default(true)
   passwordHash   String?
+  tokenVersion   Int          @default(0)
   passwordResetTokenHash String? @unique @map("passwordResetToken")
   passwordResetExpiresAt DateTime?
   createdAt      DateTime     @default(now())
@@ -172,6 +173,9 @@ model SystemAdmin {
   username  String   @unique
   fullName  String
   email     String   @unique
+  passwordHash String?
+  tokenVersion Int    @default(0)
+  notificationsClearedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -185,6 +189,21 @@ model Notification {
   createdAt DateTime @default(now())
   
   user      Faculty  @relation(fields: [userId], references: [id])
+}
+
+model AppraisalAuditLog {
+  id          String   @id @default(uuid())
+  appraisalId String
+  actorId     String
+  actorRole   String
+  action      String
+  kpiCode     String?
+  oldValue    Json?
+  newValue    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([appraisalId, createdAt])
+  @@index([actorId, createdAt])
 }
 
 enum Designation {

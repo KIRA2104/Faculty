@@ -99,7 +99,7 @@ router.post('/faculty/import-preview', upload.single('file'), async (req: any, r
 
     if (records.length > 2000) throw new Error('CSV import is limited to 2,000 rows per upload');
 
-    const previewRows = await Promise.all(records.map(async (record) => {
+    const normalizedRecords = records.map((record) => {
       // Normalize keys
       const normalizedRecord: any = {};
       Object.keys(record).forEach(k => {
@@ -116,8 +116,23 @@ router.post('/faculty/import-preview', upload.single('file'), async (req: any, r
         else if (key === 'deanid' || key === 'deanemployeeid') normalizedRecord.dean_employee_id = record[k];
       });
 
+      return normalizedRecord;
+    });
+    const departmentNames = [...new Set(normalizedRecords.map((row) => String(row.departmentName || '').trim()).filter(Boolean))];
+    const employeeIds = [...new Set(normalizedRecords.map((row) => String(row.employeeId || '').trim()).filter(Boolean))];
+    const [departments, existingFaculty] = await Promise.all([
+      prisma.department.findMany({ where: { name: { in: departmentNames, mode: 'insensitive' } }, select: { id: true, name: true, school: { select: { name: true } } } }),
+      prisma.faculty.findMany({ where: { employeeId: { in: employeeIds } }, select: { employeeId: true } })
+    ]);
+    const departmentByName = new Map<string, typeof departments>();
+    departments.forEach((department) => {
+      const key = department.name.toLowerCase();
+      departmentByName.set(key, [...(departmentByName.get(key) || []), department]);
+    });
+    const existingEmployeeIds = new Set(existingFaculty.map((faculty) => faculty.employeeId));
+
+    const previewRows = normalizedRecords.map((normalizedRecord) => {
       const validation = FacultyImportRowSchema.safeParse(normalizedRecord);
-      
       if (!validation.success) {
         return {
           row: normalizedRecord,
@@ -126,33 +141,33 @@ router.post('/faculty/import-preview', upload.single('file'), async (req: any, r
         };
       }
 
-      const dept = await prisma.department.findFirst({
-        where: { name: { equals: normalizedRecord.departmentName, mode: 'insensitive' } }
-      });
-
-      if (!dept) {
+      const candidates = departmentByName.get(String(normalizedRecord.departmentName).trim().toLowerCase()) || [];
+      const matches = normalizedRecord.schoolName
+        ? candidates.filter((department) => department.school.name.toLowerCase() === String(normalizedRecord.schoolName).trim().toLowerCase())
+        : candidates;
+      if (matches.length === 0) {
         return {
           row: normalizedRecord,
           status: 'invalid',
           reason: `Department '${normalizedRecord.departmentName}' not found`
         };
       }
-
-      const existing = await prisma.faculty.findUnique({
-        where: { employeeId: String(normalizedRecord.employeeId) }
-      });
+      if (matches.length > 1) return { row: normalizedRecord, status: 'invalid', reason: `Department '${normalizedRecord.departmentName}' is ambiguous. Include its school name.` };
 
       return {
         row: normalizedRecord,
-        status: existing ? 'update' : 'valid'
+        status: existingEmployeeIds.has(String(normalizedRecord.employeeId)) ? 'update' : 'valid'
       };
-    }));
+    });
 
-    fs.unlinkSync(req.file.path);
     res.json({ rows: previewRows });
   } catch (error: any) {
-    if (req.file) fs.unlinkSync(req.file.path);
     return handleRouteError(res, error, 'faculty import preview', 'Import preview failed.');
+  } finally {
+    if (req.file?.path) {
+      try { fs.unlinkSync(req.file.path); }
+      catch (cleanupError: any) { if (cleanupError?.code !== 'ENOENT') console.error('CSV preview cleanup failed:', cleanupError); }
+    }
   }
 });
 
@@ -160,6 +175,7 @@ router.post('/faculty/import-preview', upload.single('file'), async (req: any, r
 router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) => {
   const { rows, filename } = req.body;
   if (!rows || !Array.isArray(rows)) return res.status(400).json({ error: 'Valid rows array required' });
+  if (rows.length > 2000) return res.status(400).json({ error: 'Faculty import is limited to 2,000 rows per upload.' });
 
   let successCount = 0;
   let failureCount = 0;
@@ -179,11 +195,18 @@ router.post('/faculty/import-confirm', async (req: AuthRequest, res: Response) =
            throw new Error(`Data corruption: ${validation.error.issues.map(e => e.message).join(", ")}`);
         }
 
-        const dept = await prisma.department.findFirst({
-          where: { name: { equals: row.departmentName, mode: 'insensitive' } }
+        const matchingDepartments = await prisma.department.findMany({
+          where: {
+            name: { equals: row.departmentName, mode: 'insensitive' },
+            ...(row.schoolName ? { school: { name: { equals: row.schoolName, mode: 'insensitive' } } } : {})
+          },
+          take: 2,
+          select: { id: true, schoolId: true }
         });
 
-        if (!dept) throw new Error(`Department ${row.departmentName} was removed or modified during import`);
+        if (matchingDepartments.length === 0) throw new Error(`Department ${row.departmentName} was removed or modified during import`);
+        if (matchingDepartments.length > 1) throw new Error(`Department ${row.departmentName} is ambiguous; include the school name.`);
+        const dept = matchingDepartments[0];
 
         // Normalize Designation mapping
         const rawDesig = String(row.designation || '').toLowerCase().trim();
@@ -391,7 +414,7 @@ router.put('/faculty/:id', async (req, res) => {
         phoneNumber,
         departmentId
       },
-      include: { department: true }
+      select: { id: true, employeeId: true, fullName: true, email: true, designation: true, qualification: true, phoneNumber: true, departmentId: true, isActive: true, department: { select: { id: true, name: true, schoolId: true } } }
     });
     res.json(updated);
   } catch (err: any) {
@@ -403,11 +426,13 @@ router.put('/faculty/:id', async (req, res) => {
 router.patch('/faculty/:id/status', async (req, res) => {
   const { id } = req.params;
   const { isActive } = req.body;
+  if (typeof isActive !== 'boolean') return res.status(400).json({ error: 'isActive must be a boolean.' });
   
   try {
     const updated = await prisma.faculty.update({
       where: { id },
-      data: { isActive }
+      data: { isActive },
+      select: { id: true, employeeId: true, fullName: true, isActive: true }
     });
     res.json(updated);
   } catch (err: any) {
@@ -461,8 +486,10 @@ router.delete('/faculty/:id', async (req, res) => {
 // 6. GET /api/admin/faculty (Must come after specific sub-paths)
 router.get('/faculty', async (req: any, res: Response) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 20;
+    const requestedPage = Number.parseInt(req.query.page as string, 10);
+    const requestedLimit = Number.parseInt(req.query.limit as string, 10);
+    const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 100) : 20;
     const search = (req.query.search as string || '').toLowerCase();
     const department = req.query.department as string;
     const school = req.query.school as string;
@@ -502,10 +529,12 @@ router.get('/faculty', async (req: any, res: Response) => {
         where,
         skip,
         take: limit,
-        include: { 
-          department: true,
-          hodDepartments: true,
-          deanSchools: true
+        select: {
+          id: true, employeeId: true, fullName: true, email: true, designation: true, qualification: true,
+          phoneNumber: true, departmentId: true, isActive: true,
+          department: { select: { id: true, name: true, schoolId: true } },
+          hodDepartments: { select: { id: true, name: true } },
+          deanSchools: { select: { id: true, name: true } }
         },
         orderBy: { fullName: 'asc' }
       }),
@@ -594,7 +623,7 @@ router.get('/analytics', async (req: any, res: Response) => {
     const recentAppraisals = await prisma.appraisal.findMany({
       take: 10,
       orderBy: { updatedAt: 'desc' },
-      include: { faculty: { include: { department: true } } }
+      include: { faculty: { select: { id: true, employeeId: true, fullName: true, designation: true, department: { select: { id: true, name: true } } } } }
     });
 
     res.json({
@@ -639,6 +668,7 @@ router.patch('/cycles/:id/status', async (req, res) => {
     const updated = await prisma.$transaction(async (tx) => {
       const cycle = await tx.appraisalCycle.findUnique({ where: { id } });
       if (!cycle) throw Object.assign(new Error('Cycle not found'), { statusCode: 404 });
+      if (['CLOSED', 'LOCKED'].includes(cycle.status)) throw Object.assign(new Error('A closed appraisal cycle cannot be reconfigured.'), { statusCode: 403 });
       if (status === 'OPEN') {
         const otherOpen = await tx.appraisalCycle.findFirst({ where: { status: 'OPEN', id: { not: id } } });
         if (otherOpen) throw Object.assign(new Error(`Cycle ${otherOpen.academicYear} is already OPEN`), { statusCode: 409 });
@@ -682,6 +712,7 @@ router.patch('/cycles/:id', async (req, res) => {
     const updated = await prisma.$transaction(async (tx) => {
       const cycle = await tx.appraisalCycle.findUnique({ where: { id } });
       if (!cycle) throw Object.assign(new Error('Cycle not found'), { statusCode: 404 });
+      if (['CLOSED', 'LOCKED'].includes(cycle.status)) throw Object.assign(new Error('A closed appraisal cycle cannot be reconfigured.'), { statusCode: 403 });
       const duplicateYear = await tx.appraisalCycle.findFirst({
         where: { academicYear: academicYear.trim(), id: { not: id } }
       });
@@ -786,7 +817,17 @@ router.put('/kpi-master/:kpiCode', async (req: any, res: Response) => {
         targetDesignations
       }
     });
-    const affectedScores = await prisma.kpiScore.findMany({ where: { kpiCode }, select: { appraisalId: true }, distinct: ['appraisalId'] });
+    const affectedScores = await prisma.kpiScore.findMany({
+      where: {
+        kpiCode,
+        appraisal: {
+          status: { not: 'LOCKED' },
+          cycle: { status: { notIn: ['CLOSED', 'LOCKED'] } }
+        }
+      },
+      select: { appraisalId: true },
+      distinct: ['appraisalId']
+    });
     await Promise.all(affectedScores.map(({ appraisalId }) => recalculateAppraisalTotals(appraisalId)));
     res.json({ kpi });
   } catch (error: any) {
@@ -797,17 +838,28 @@ router.put('/kpi-master/:kpiCode', async (req: any, res: Response) => {
 router.post('/appraisal/:appraisalId/reset', async (req: any, res: Response) => {
   const { appraisalId } = req.params;
   try {
-    const appraisal = await prisma.appraisal.update({
-      where: { id: appraisalId },
-      data: { 
-        status: 'DRAFT',
-        aiReportText: null,
-        aiGeneratedAt: null
-      }
+    const appraisal = await prisma.$transaction(async (tx) => {
+      const current = await tx.appraisal.findUnique({ where: { id: appraisalId }, include: { cycle: { select: { status: true } } } });
+      if (!current) throw Object.assign(new Error('Appraisal not found'), { statusCode: 404 });
+      if (['CLOSED', 'LOCKED'].includes(current.cycle.status)) throw Object.assign(new Error('A closed appraisal cycle cannot be reset.'), { statusCode: 403 });
+      const updated = await tx.appraisal.update({ where: { id: appraisalId }, data: { status: 'DRAFT', aiReportText: null, aiGeneratedAt: null } });
+      await tx.appraisalAuditLog.create({ data: { appraisalId, actorId: req.user.id, actorRole: 'ADMIN', action: 'ADMIN_RESET', oldValue: { status: current.status }, newValue: { status: 'DRAFT' } } });
+      return updated;
     });
     res.json({ message: 'Appraisal reset to DRAFT status', appraisal });
   } catch (error: any) {
     return handleRouteError(res, error, 'admin route');
+  }
+});
+
+router.get('/appraisal/:appraisalId/audit', async (req: any, res: Response) => {
+  try {
+    const appraisal = await prisma.appraisal.findUnique({ where: { id: req.params.appraisalId }, select: { id: true } });
+    if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    const events = await prisma.appraisalAuditLog.findMany({ where: { appraisalId: appraisal.id }, orderBy: { createdAt: 'desc' }, take: 100 });
+    return res.json({ events });
+  } catch (error: any) {
+    return handleRouteError(res, error, 'admin appraisal audit');
   }
 });
 
@@ -827,7 +879,7 @@ router.get('/audit/reports', async (_req: any, res: Response) => {
   try {
     const appraisals = await prisma.appraisal.findMany({
       where: { status: { not: 'DRAFT' } },
-      include: { faculty: { include: { department: true } }, cycle: true },
+      include: { faculty: { select: { id: true, employeeId: true, fullName: true, email: true, designation: true, department: { select: { id: true, name: true } } } }, cycle: true },
       orderBy: { updatedAt: 'desc' }
     });
     res.json({ appraisals });
@@ -843,10 +895,15 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res: Res
       include: { faculty: { include: { department: true, appraisals: { where: { status: 'LOCKED' }, orderBy: { createdAt: 'desc' }, take: 2 } } }, cycle: true, kpiScores: true }
     });
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found' });
+    if (appraisal.status === 'DRAFT') return res.status(403).json({ error: 'Reports are available after the faculty submits the appraisal.' });
     const weights = await prisma.designationWeight.findUnique({ where: { designation: appraisal.faculty.designation } });
     const report = await tryGenerateAiReport(appraisal.faculty, appraisal, appraisal.kpiScores, appraisal.faculty.appraisals, weights);
     if (!report) return res.status(503).json({ error: 'AI report generation is currently unavailable. Please try again later.' });
-    const updated = await prisma.appraisal.update({ where: { id: appraisal.id }, data: { aiReportText: report, aiGeneratedAt: new Date() } });
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.appraisal.update({ where: { id: appraisal.id }, data: { aiReportText: report, aiGeneratedAt: new Date() } });
+      await tx.appraisalAuditLog.create({ data: { appraisalId: appraisal.id, actorId: req.user.id, actorRole: 'ADMIN', action: 'AI_REPORT_GENERATED', oldValue: { aiGeneratedAt: appraisal.aiGeneratedAt }, newValue: { aiGeneratedAt: result.aiGeneratedAt } } });
+      return result;
+    });
     res.json({ appraisal: updated });
   } catch (error: any) {
     console.error('Gemini report persistence failed:', error);

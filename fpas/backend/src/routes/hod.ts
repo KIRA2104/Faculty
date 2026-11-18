@@ -7,6 +7,8 @@ import { authenticate, requireRole } from '../middleware/auth';
 import { recalculateAppraisalTotals } from '../services/scoringEngine';
 import { tryGenerateAiReport, tryGetGrowthInsights } from '../services/aiReportService';
 import { readEvidence } from '../services/evidenceStorage';
+import { writeAppraisalAudit } from '../services/appraisalAudit';
+import { validateKpiData } from '../schemas/kpiSchemas';
 
 const router = Router();
 
@@ -24,10 +26,11 @@ const getScopedHodAppraisal = async (appraisalId: string, hodId: string) => {
       }
     },
     include: {
-      kpiScores: { include: { evidenceFiles: true } },
+      kpiScores: { include: { evidenceFiles: { select: { id: true, fileName: true, fileType: true, fileSizeKb: true, uploadedAt: true, aiVerification: true, aiVerifiedAt: true } } } },
       faculty: {
-        include: {
-          department: true,
+        select: {
+          id: true, employeeId: true, fullName: true, email: true, designation: true, departmentId: true,
+          department: { select: { id: true, name: true, schoolId: true } },
           appraisals: {
             where: { status: 'LOCKED', NOT: { id: appraisalId } },
             orderBy: { createdAt: 'desc' },
@@ -63,10 +66,12 @@ router.get('/department/faculty', async (req: any, res) => {
         deanSchools: { none: {} },
         isActive: true
       },
-      include: { 
+      select: {
+        id: true, employeeId: true, fullName: true, email: true, departmentId: true, designation: true, qualification: true, isActive: true,
         appraisals: {
           where: { cycle: { status: 'OPEN' } },
-          orderBy: { createdAt: 'desc' }
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, cycleId: true, status: true, grandTotal: true, performanceBand: true, s1Weighted: true, s2Weighted: true, s3Weighted: true, s4Weighted: true, s5Weighted: true, createdAt: true, updatedAt: true }
         }
       }
     });
@@ -122,9 +127,20 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
     if (!['SUBMITTED', 'HOD_REVIEW'].includes(appraisal.status)) {
       return res.status(403).json({ error: 'HoD scoring is allowed only during the HoD review stage' });
     }
+    if (['CLOSED', 'LOCKED'].includes(appraisal.cycle.status)) return res.status(403).json({ error: 'This appraisal cycle is closed and cannot be changed.' });
     if (isCycleDeadlinePassed(appraisal.cycle.hodDeadline)) return res.status(403).json({ error: 'The HoD review deadline has passed' });
+    if (dataInput !== undefined && !kpiCode.startsWith('5.')) return res.status(400).json({ error: 'Reviewer changes to faculty KPI claims are not allowed.' });
+    if (dataInput !== undefined) {
+      const validation = validateKpiData(kpiCode, dataInput);
+      if (validation.success === false) return res.status(400).json({ error: 'Invalid reviewer rating data.', details: validation.errors });
+    }
 
-    const parsedScore = (hodScore !== undefined && hodScore !== null && hodScore !== "") ? parseFloat(hodScore) : undefined;
+    const hasScore = hodScore !== undefined && hodScore !== null && hodScore !== '';
+    const parsedScore = hasScore ? Number(hodScore) : undefined;
+    if (hasScore && (typeof hodScore !== 'number' && typeof hodScore !== 'string' || typeof hodScore === 'string' && !/^(?:\d+\.?\d*|\.\d+)$/.test(hodScore.trim()))) {
+      return res.status(400).json({ error: 'Score must be a valid number.' });
+    }
+    if (remarks !== undefined && (typeof remarks !== 'string' || remarks.length > 4000)) return res.status(400).json({ error: 'Remarks must be text no longer than 4,000 characters.' });
 
     // VALIDATION: Check against maxMarks
     if (parsedScore !== undefined) {
@@ -134,23 +150,23 @@ router.put('/appraisal/:appraisalId/kpi/:kpiCode', async (req: any, res) => {
       }
     }
 
-    await prisma.kpiScore.upsert({
-      where: { 
-        appraisalId_kpiCode: { appraisalId, kpiCode } 
-      },
-      update: { 
-        hodScore: parsedScore,
-        remarks,
-        dataInput: dataInput || undefined
-      },
-      create: {
-        appraisalId,
-        kpiCode,
-        hodScore: parsedScore,
-        remarks,
-        dataInput: dataInput || {}
-      }
-    });
+    const prior = appraisal.kpiScores.find((score: any) => score.kpiCode === kpiCode);
+    await prisma.$transaction(async (tx) => {
+      const live = await tx.appraisal.findUnique({ where: { id: appraisalId }, select: { status: true, cycleId: true } });
+      const cycle = live ? await tx.appraisalCycle.findUnique({ where: { id: live.cycleId }, select: { status: true } }) : null;
+      if (!live || !['SUBMITTED', 'HOD_REVIEW'].includes(live.status)) throw Object.assign(new Error('Appraisal state changed. Refresh and review it again.'), { statusCode: 409 });
+      if (!cycle || ['CLOSED', 'LOCKED'].includes(cycle.status)) throw Object.assign(new Error('This appraisal cycle is closed and cannot be changed.'), { statusCode: 403 });
+      const saved = await tx.kpiScore.upsert({
+        where: { appraisalId_kpiCode: { appraisalId, kpiCode } },
+        update: { hodScore: parsedScore, remarks, dataInput: dataInput === undefined ? undefined : dataInput },
+        create: { appraisalId, kpiCode, hodScore: parsedScore, remarks, dataInput: dataInput || {} }
+      });
+      await writeAppraisalAudit({
+        appraisalId, actorId: req.user.id, actorRole: 'HOD', action: 'KPI_REVIEW_UPDATED', kpiCode,
+        oldValue: prior ? { score: prior.hodScore, remarks: prior.remarks, ...(kpiCode.startsWith('5.') ? { dataInput: prior.dataInput } : {}) } : null,
+        newValue: { score: saved.hodScore, remarks: saved.remarks, ...(kpiCode.startsWith('5.') ? { dataInput: saved.dataInput } : {}) }
+      }, tx);
+    }, { isolationLevel: 'Serializable' });
 
     await recalculateAppraisalTotals(appraisalId);
     res.json({ message: 'Score updated and totals recalculated' });
@@ -169,6 +185,7 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     if (!['SUBMITTED', 'HOD_REVIEW'].includes(initialAppraisal.status)) {
       return res.status(400).json({ error: 'Only submitted appraisals can be forwarded to the Dean' });
     }
+    if (['CLOSED', 'LOCKED'].includes(initialAppraisal.cycle.status)) return res.status(403).json({ error: 'This appraisal cycle is closed and cannot be changed.' });
     if (isCycleDeadlinePassed(initialAppraisal.cycle.hodDeadline)) return res.status(403).json({ error: 'The HoD review deadline has passed' });
 
     // Recalculate, then reload so the report uses the persisted totals and scores.
@@ -191,14 +208,14 @@ router.post('/appraisal/:appraisalId/forward', async (req: any, res) => {
     );
 
     // 5. Update status and save AI report
-    const updated = await prisma.appraisal.update({
-      where: { id: appraisalId },
-      data: {
-        status: 'DEAN_REVIEW',
-        aiReportText: aiText,
-        aiGeneratedAt: aiText ? new Date() : undefined
-      }
-    });
+    const updated = await prisma.$transaction(async (tx) => {
+      const cycle = await tx.appraisalCycle.findUnique({ where: { id: appraisal.cycleId }, select: { status: true } });
+      if (!cycle || ['CLOSED', 'LOCKED'].includes(cycle.status)) throw Object.assign(new Error('This appraisal cycle is closed and cannot be changed.'), { statusCode: 403 });
+      const changed = await tx.appraisal.updateMany({ where: { id: appraisalId, status: { in: ['SUBMITTED', 'HOD_REVIEW'] } }, data: { status: 'DEAN_REVIEW', aiReportText: aiText ?? undefined, aiGeneratedAt: aiText ? new Date() : undefined } });
+      if (changed.count !== 1) throw Object.assign(new Error('Appraisal state changed. Refresh and review it again.'), { statusCode: 409 });
+      await writeAppraisalAudit({ appraisalId, actorId: req.user.id, actorRole: 'HOD', action: 'FORWARDED_TO_DEAN', oldValue: { status: initialAppraisal.status }, newValue: { status: 'DEAN_REVIEW' } }, tx);
+      return tx.appraisal.findUniqueOrThrow({ where: { id: appraisalId } });
+    }, { isolationLevel: 'Serializable' });
 
     res.json({ appraisal: updated, aiReportUnavailable: !aiText });
   } catch (error: any) {
@@ -237,7 +254,7 @@ router.get('/audit/reports', async (req: any, res) => {
         status: { not: 'DRAFT' } // Show everything that started the workflow
       },
       include: {
-        faculty: { include: { department: true } },
+        faculty: { select: { id: true, employeeId: true, fullName: true, email: true, designation: true, department: { select: { id: true, name: true } } } },
         cycle: true
       },
       orderBy: { createdAt: 'desc' }
@@ -256,6 +273,7 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
     const appraisal = await getScopedHodAppraisal(appraisalId, req.user.id);
 
     if (!appraisal) return res.status(404).json({ error: 'Appraisal not found in your department' });
+    if (appraisal.status === 'DRAFT') return res.status(403).json({ error: 'Reports are available after the faculty submits the appraisal.' });
 
     const weights = await prisma.designationWeight.findUnique({
       where: { designation: appraisal.faculty.designation }
@@ -269,12 +287,12 @@ router.post('/appraisal/:appraisalId/generate-report', async (req: any, res) => 
       weights
     );
 
-    const updated = await prisma.appraisal.update({
-      where: { id: appraisalId },
-      data: {
-        aiReportText: aiText,
-        aiGeneratedAt: aiText ? new Date() : undefined
-      }
+    if (!aiText) return res.json({ appraisal, aiReportUnavailable: true });
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.appraisal.update({ where: { id: appraisalId }, data: { aiReportText: aiText, aiGeneratedAt: new Date() } });
+      await writeAppraisalAudit({ appraisalId, actorId: req.user.id, actorRole: 'HOD', action: 'AI_REPORT_GENERATED', oldValue: { aiGeneratedAt: appraisal.aiGeneratedAt }, newValue: { aiGeneratedAt: result.aiGeneratedAt } }, tx);
+      return result;
     });
 
     res.json({ appraisal: updated, aiReportUnavailable: !aiText });
@@ -307,9 +325,11 @@ router.get('/appraisal/evidence/:fileId', async (req: any, res) => {
       return res.status(403).json({ error: 'Unauthorized: Not in your department and strictly not the HoD for this faculty member.' });
     }
 
+    const isSpreadsheet = ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(evidence.fileType);
     res.set({
       'Content-Type': evidence.fileType,
-      'Content-Disposition': 'inline'
+      'Content-Disposition': isSpreadsheet ? `attachment; filename*=UTF-8''${encodeURIComponent(evidence.fileName)}` : 'inline',
+      'X-Content-Type-Options': 'nosniff'
     });
     res.send(await readEvidence(evidence.filePath));
   } catch (error: any) {

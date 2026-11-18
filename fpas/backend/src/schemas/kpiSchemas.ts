@@ -282,6 +282,44 @@ export function validateKpiData(kpiCode: string, data: any): { success: true; da
   const result = schema.safeParse(data);
 
   if (result.success) {
+    const errors: string[] = [];
+    const inspect = (value: unknown, path: string, depth = 0): void => {
+      if (depth > 10) { errors.push(`${path}: nesting is too deep`); return; }
+      if (typeof value === 'string') {
+        if (value.length > 5000) errors.push(`${path}: text is too long`);
+      } else if (typeof value === 'number') {
+        if (!Number.isFinite(value) || value < 0) errors.push(`${path}: must be a finite non-negative number`);
+      } else if (Array.isArray(value)) {
+        if (value.length > 200) errors.push(`${path}: too many entries`);
+        value.slice(0, 200).forEach((item, index) => inspect(item, `${path}[${index}]`, depth + 1));
+      } else if (value && typeof value === 'object') {
+        for (const [key, nested] of Object.entries(value)) inspect(nested, path ? `${path}.${key}` : key, depth + 1);
+      }
+    };
+    inspect(result.data, 'data');
+
+    const rows = (result.data as any)?.rows;
+    if (Array.isArray(rows)) {
+      rows.forEach((row: any, index: number) => {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) {
+          errors.push(`rows[${index}]: each entry must be an object`);
+          return;
+        }
+        if (kpiCode === '1.5') {
+          const appeared = Number(String(row.studentsAppeared ?? '').replace(/,/g, ''));
+          const passed = Number(String(row.studentsPassed ?? '').replace(/,/g, ''));
+          if (Number.isFinite(appeared) && Number.isFinite(passed) && passed > appeared) {
+            errors.push(`rows[${index}]: students passed cannot exceed students appeared`);
+          }
+        }
+        if (kpiCode === '1.6') {
+          const rating = Number(String(row.averageRating ?? '').replace(/,/g, ''));
+          if (Number.isFinite(rating) && rating > 5) errors.push(`rows[${index}]: average rating cannot exceed 5`);
+        }
+      });
+    }
+
+    if (errors.length) return { success: false, errors: [...new Set(errors)].slice(0, 30) };
     return { success: true, data: result.data };
   } else {
     const errors = result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`);
