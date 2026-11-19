@@ -77,7 +77,7 @@ const rateLimitCleanup = setInterval(() => {
     .catch((error) => console.error('Rate limiter cleanup failed:', error));
 }, 15 * 60 * 1000);
 rateLimitCleanup.unref();
-app.use('/api/auth/login', rateLimit(15 * 60 * 1000, 10));
+app.use('/api/auth/login', rateLimit(15 * 60 * 1000, 100));
 app.use('/api/auth/set-password', rateLimit(15 * 60 * 1000, 10));
 app.use('/api/auth/forgot-password', rateLimit(15 * 60 * 1000, 5));
 app.use('/api/auth/admin/change-password', rateLimit(15 * 60 * 1000, 5));

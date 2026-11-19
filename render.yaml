@@ -28,9 +28,9 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.1-flash-lite
-      - key: RESEND_API_KEY
+      - key: GMAIL_USER
         sync: false
-      - key: EMAIL_FROM
+      - key: GMAIL_APP_PASSWORD
         sync: false
       - key: EVIDENCE_BUCKET
         value: fpas-evidence
